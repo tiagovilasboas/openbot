@@ -3,6 +3,7 @@ import test from "node:test";
 import { CREW_PRESETS } from "../../../bots/crew-presets.ts";
 import type { ChannelMessage } from "../channel-message.ts";
 import {
+  groupRule,
   isSkip,
   parsePickerAnswer,
   pickResponders,
@@ -81,4 +82,14 @@ test("a member sees itself as the assistant and the others as data", () => {
 test("only the bare skip token counts as nothing to add", () => {
   assert.equal(isSkip(" [[skip]]. "), true);
   assert.equal(isSkip("[[skip]] but also"), false);
+});
+
+test("every language tells a member not to loop on thanks or confirmations", () => {
+  const [speaker] = members;
+  const expected = { pt: /agradecer/, en: /thank/, es: /agradecer/ } as const;
+  for (const language of ["pt", "en", "es"] as const) {
+    const rule = groupRule(speaker, members, language);
+    assert.match(rule, expected[language]);
+    assert.match(rule, /confirm/);
+  }
 });

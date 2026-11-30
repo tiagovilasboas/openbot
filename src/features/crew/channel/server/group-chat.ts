@@ -109,11 +109,11 @@ export function parsePickerAnswer(
 
 const RULE = {
   pt: (names: string) =>
-    `Você está num chat em grupo com a pessoa e com: ${names}. Responda só pela sua parte, em poucas linhas, sem repetir o que outro membro já disse. Mensagens de outros membros chegam marcadas com o nome deles. Se não tiver nada útil a acrescentar, responda exatamente ${SKIP_TOKEN}.`,
+    `Você está num chat em grupo com a pessoa e com: ${names}. Responda só pela sua parte, em poucas linhas, sem repetir o que outro membro já disse. Mensagens de outros membros chegam marcadas com o nome deles. Nunca responda só para agradecer, concordar ou confirmar o que outro membro disse, e não peça a outro membro que confirme. Se não tiver nada útil a acrescentar, responda exatamente ${SKIP_TOKEN}.`,
   en: (names: string) =>
-    `You are in a group chat with the person and with: ${names}. Answer only for your part, in a few lines, without repeating what another member already said. Other members' messages come marked with their name. If you have nothing useful to add, answer exactly ${SKIP_TOKEN}.`,
+    `You are in a group chat with the person and with: ${names}. Answer only for your part, in a few lines, without repeating what another member already said. Other members' messages come marked with their name. Never reply only to thank, agree with or confirm what another member said, and do not ask another member to confirm. If you have nothing useful to add, answer exactly ${SKIP_TOKEN}.`,
   es: (names: string) =>
-    `Estás en un chat en grupo con la persona y con: ${names}. Responde solo por tu parte, en pocas líneas, sin repetir lo que otro miembro ya dijo. Los mensajes de otros miembros llegan marcados con su nombre. Si no tienes nada útil que aportar, responde exactamente ${SKIP_TOKEN}.`,
+    `Estás en un chat en grupo con la persona y con: ${names}. Responde solo por tu parte, en pocas líneas, sin repetir lo que otro miembro ya dijo. Los mensajes de otros miembros llegan marcados con su nombre. Nunca respondas solo para agradecer, estar de acuerdo o confirmar lo que dijo otro miembro, y no pidas a otro miembro que confirme. Si no tienes nada útil que aportar, responde exactamente ${SKIP_TOKEN}.`,
 } as const;
 
 /** What goes after a member's own prompt in a group. */

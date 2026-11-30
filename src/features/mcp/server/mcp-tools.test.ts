@@ -14,7 +14,7 @@ import {
   migrateMcp,
   upsertMcpServer,
 } from "./mcp-repository.ts";
-import { clearMcpToolCache, loadMcpTools } from "./mcp-tools.ts";
+import { clearMcpToolCache, loadMcpToolCatalog } from "./mcp-tools.ts";
 
 type Seen = { headers: Headers; body: Record<string, unknown> };
 
@@ -93,7 +93,7 @@ const ctx = { botId: "b", signal: new AbortController().signal };
 test("tools load, ask first and return the server's text", async () => {
   clearMcpToolCache();
   const server = fakeServer();
-  const tools = await loadMcpTools(env(), {
+  const tools = await loadMcpToolCatalog(env(), {
     fetchImpl: server.fetchImpl,
     vault: null,
   });
@@ -120,7 +120,9 @@ test("tools load, ask first and return the server's text", async () => {
 test("an SSE answer works the same", async () => {
   clearMcpToolCache();
   const server = fakeServer({ sse: true });
-  const tools = await loadMcpTools(env(), { fetchImpl: server.fetchImpl });
+  const tools = await loadMcpToolCatalog(env(), {
+    fetchImpl: server.fetchImpl,
+  });
   const result = await tools[0].run({ title: "X" }, ctx);
   assert.ok(result.ok && result.text.includes("made X"));
 });
@@ -129,24 +131,33 @@ test("a failing server only drops its own tools", async () => {
   clearMcpToolCache();
   const server = fakeServer({ failList: true });
   assert.deepEqual(
-    await loadMcpTools(env(), { fetchImpl: server.fetchImpl }),
+    await loadMcpToolCatalog(env(), { fetchImpl: server.fetchImpl }),
     [],
   );
-  assert.deepEqual(await loadMcpTools({ OPENBOT_MCP_SERVERS: "{" }), []);
+  assert.deepEqual(await loadMcpToolCatalog({ OPENBOT_MCP_SERVERS: "{" }), []);
 });
 
 test("the tool list is cached for five minutes", async () => {
   clearMcpToolCache();
   const server = fakeServer();
   let now = 0;
-  await loadMcpTools(env(), { fetchImpl: server.fetchImpl, now: () => now });
+  await loadMcpToolCatalog(env(), {
+    fetchImpl: server.fetchImpl,
+    now: () => now,
+  });
   now = 60_000;
-  await loadMcpTools(env(), { fetchImpl: server.fetchImpl, now: () => now });
+  await loadMcpToolCatalog(env(), {
+    fetchImpl: server.fetchImpl,
+    now: () => now,
+  });
   const lists = () =>
     server.seen.filter((s) => s.body.method === "tools/list").length;
   assert.equal(lists(), 1);
   now = 6 * 60_000;
-  await loadMcpTools(env(), { fetchImpl: server.fetchImpl, now: () => now });
+  await loadMcpToolCatalog(env(), {
+    fetchImpl: server.fetchImpl,
+    now: () => now,
+  });
   assert.equal(lists(), 2);
 });
 
@@ -176,7 +187,7 @@ test("rpc messages are found by id in JSON and SSE bodies", () => {
   );
 });
 
-test("loadMcpTools merges env and enabled DB servers with bearer and oauth tokens", async () => {
+test("loadMcpToolCatalog merges env and enabled DB servers with bearer and oauth tokens", async () => {
   clearMcpToolCache();
   const dir = mkdtempSync(join(tmpdir(), "openbot-mcp-tools-"));
   const db = openLocalStore(dir);
@@ -236,7 +247,7 @@ test("loadMcpTools merges env and enabled DB servers with bearer and oauth token
       return Response.json({ jsonrpc: "2.0", id: body.id, result });
     }) as typeof fetch;
 
-    const tools = await loadMcpTools(env(), {
+    const tools = await loadMcpToolCatalog(env(), {
       fetchImpl,
       vault: { db, masterKey },
     });

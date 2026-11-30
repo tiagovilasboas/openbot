@@ -13,7 +13,7 @@ import { resolveOAuthAuth } from "../../../model/resolve-oauth-auth.ts";
 import { selectAdapter } from "../../../model/select-adapter.ts";
 import { createStreamSignal } from "../../../model/stream-signal.ts";
 import type { ToolRegistry } from "../../../tools/tool-registry.ts";
-import { loadMcpTools } from "../../../mcp/server/mcp-tools.ts";
+import { loadMcpTools } from "../../../mcp/server/mcp-on-demand-tools.ts";
 import { toolsGateOn } from "../../../tools/server/parse-tool-turn.ts";
 import {
   catalogCapability,
