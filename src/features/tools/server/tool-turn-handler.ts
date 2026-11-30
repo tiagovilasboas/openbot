@@ -45,7 +45,7 @@ import {
 import { checkResume, claimTurn, recordGrants } from "./resume-turn.ts";
 import { runToolTurn, type ToolTurnRun } from "./run-tool-turn.ts";
 import { serverToolRegistry } from "./server-tools.ts";
-import { loadMcpTools } from "../../mcp/server/mcp-tools.ts";
+import { loadMcpTools } from "../../mcp/server/mcp-on-demand-tools.ts";
 import { createToolStep } from "./tool-step.ts";
 
 export type ToolTurnOptions = StreamChatOptions & {
