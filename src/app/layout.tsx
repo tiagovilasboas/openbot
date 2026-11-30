@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { DeviceCacheGuard } from "@/features/device-cache/DeviceCacheGuard";
 import { RegisterServiceWorker } from "@/features/pwa/RegisterServiceWorker";
 import "./globals.css";
 
@@ -52,6 +53,7 @@ export default async function RootLayout({
       </head>
       <body className="bg-background text-foreground antialiased">
         <RegisterServiceWorker />
+        <DeviceCacheGuard />
         {children}
       </body>
     </html>

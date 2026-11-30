@@ -5,6 +5,7 @@ import { attachmentCopy } from "../attachments/attachment-copy.ts";
 import { getLockCopy } from "../auth/auth-copy.ts";
 import { securityCopy } from "../auth/security-copy.ts";
 import { backupCopy } from "../backup/backup-copy.ts";
+import { deviceCacheCopy } from "../device-cache/device-cache-copy.ts";
 import { getBotTemplateFileCopy } from "../bot-sharing/bot-template-file-copy.ts";
 import { getBotsCopy } from "../bots/bots-copy.ts";
 import { chatCopy } from "../chat/chat-copy.ts";
@@ -36,6 +37,7 @@ const DICTIONARIES: Record<string, (language: Language) => unknown> = {
   chat: (l) => chatCopy[l],
   security: (l) => securityCopy[l],
   backup: (l) => backupCopy[l],
+  deviceCache: (l) => deviceCacheCopy[l],
   connections: (l) => connectionsCopy[l],
   settings: (l) => settingsCopy[l],
   skills: (l) => skillsCopy[l],
