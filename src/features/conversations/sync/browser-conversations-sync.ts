@@ -149,3 +149,8 @@ export function loadConversationsFromServer(): Promise<void> {
 export function resyncConversationsFromServer(): boolean {
   return resync.trigger();
 }
+
+/** After a reconnect: delivers the queued writes, then merges the server's view. */
+export function resyncConversationsNow(): Promise<void> {
+  return resync.force();
+}

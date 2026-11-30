@@ -27,6 +27,7 @@ import { ChatSidebar } from "./ChatSidebar.tsx";
 import { ChatSyncNotices } from "./ChatSyncNotices.tsx";
 import { NewChatUndoNotice } from "./NewChatUndoNotice.tsx";
 import { rollbackBlock } from "./roll-back-thread.ts";
+import { useOfflineComposerReason } from "@/features/connectivity/use-offline-composer-reason.ts";
 import { useActiveModel } from "./use-active-model.ts";
 import { useBotEditor } from "./use-bot-editor.ts";
 import { useBotMessages } from "./use-bot-messages.ts";
@@ -93,6 +94,7 @@ export function ChatExperience() {
     activeModelLabel,
   } = useActiveModel(modelConfig, language);
   const gate = useConnectGate(language, isConfigured, serverModel !== null);
+  const offlineReason = useOfflineComposerReason(language);
   useMigrateLocalKeys();
   useAgentShortcuts({
     language,
@@ -314,7 +316,7 @@ export function ChatExperience() {
           attachments={attachments}
           composerModel={composerModel}
           locked={gate.locked}
-          composerLockedReason={gate.composerReason}
+          composerLockedReason={gate.composerReason ?? offlineReason}
           connectChecking={gate.checking}
           rollbackBlocked={blockedRollback}
           toolTurn={toolTurn}

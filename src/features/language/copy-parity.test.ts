@@ -10,6 +10,7 @@ import { getBotTemplateFileCopy } from "../bot-sharing/bot-template-file-copy.ts
 import { getBotsCopy } from "../bots/bots-copy.ts";
 import { chatCopy } from "../chat/chat-copy.ts";
 import { connectionsCopy } from "../connections/copy.ts";
+import { connectivityCopy } from "../connectivity/connectivity-copy.ts";
 import { crewCopy } from "../crew/crew-copy.ts";
 import { crewRoomCopy } from "../crew/crew-room-copy.ts";
 import { getMemoryCopy } from "../memory/memory-copy.ts";
@@ -51,6 +52,7 @@ const DICTIONARIES: Record<string, (language: Language) => unknown> = {
   lock: (l) => getLockCopy(l),
   usage: (l) => getUsageCopy(l),
   summary: (l) => getSummaryCopy(l),
+  connectivity: (l) => connectivityCopy[l],
   tools: (l) => toolsCopy[l],
   automation: (l) => automationCopy[l],
 };

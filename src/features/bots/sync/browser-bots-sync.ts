@@ -78,6 +78,13 @@ export function loadBotsFromServer(): Promise<LoadOutcome> {
   return loading;
 }
 
+/** After a reconnect: delivers local bot edits the server never confirmed. */
+export function retryBotsIfUnsynced(): Promise<unknown> {
+  if (!isUnsynced(storage())) return Promise.resolve();
+  loading = null;
+  return loadBotsFromServer();
+}
+
 /** Reloads the crew after a server-side change; see refreshBots. */
 export function refreshBotsFromServer(): Promise<boolean> {
   return refreshBots({

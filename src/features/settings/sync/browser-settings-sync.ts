@@ -27,6 +27,7 @@ import {
 } from "./settings-sync-failure.ts";
 import type { SyncFailure } from "./settings-sync-types.ts";
 import {
+  SETTINGS_UNSYNCED_KEY,
   isSettingUnsynced,
   setSettingUnsynced,
 } from "./local-settings-port.ts";
@@ -105,6 +106,15 @@ export function loadSettingsFromServer(): Promise<void> {
     // Loading never throws: the browser's values are used as they are.
   });
   return loading;
+}
+
+/** After a reconnect: delivers settings the server never confirmed. */
+export function retrySettingsIfUnsynced(): Promise<void> {
+  if (storage().getItem(SETTINGS_UNSYNCED_KEY) === null) {
+    return Promise.resolve();
+  }
+  loading = null;
+  return loadSettingsFromServer();
 }
 
 /**

@@ -51,6 +51,22 @@ test("a trigger during an in-flight load does not start a second", async () => {
   assert.equal(d.calls(), 2);
 });
 
+test("force ignores the throttle and runs after a load in flight", async () => {
+  let t = 0;
+  const d = deferredLoad();
+  const resync = createResync({ load: d.load, now: () => t });
+  const first = resync.first();
+  t = 1_000;
+  const forced = resync.force();
+  assert.equal(d.calls(), 1);
+  d.release();
+  await first;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(d.calls(), 2);
+  d.release();
+  await forced;
+});
+
 const msg = (id: number) => ({ id }) as unknown as MessageData;
 
 function harness(initialServer: MessageData[]) {

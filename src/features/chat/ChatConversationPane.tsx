@@ -124,6 +124,7 @@ export function ChatConversationPane({
           bots={mentionableBots}
           attachments={attachments}
           messagesEndRef={messagesEndRef}
+          composerLockedReason={composerLockedReason}
           onDraftChange={onDraftChange}
           onSend={() => void onSend()}
           onOpenSettings={onOpenSettings}
