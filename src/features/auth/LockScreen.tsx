@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FormField } from "@/shared/ui/FormField.tsx";
 import { SecretInput } from "@/shared/ui/SecretInput.tsx";
+import { BrandMark } from "@/shared/brand/BrandMark.tsx";
 import { SpinnerIcon } from "@/shared/ui/FieldIcons.tsx";
 import type { ChatLanguage } from "../chat/respond-to-message.ts";
 import { getLockCopy } from "./auth-copy.ts";
@@ -48,14 +49,7 @@ export function LockScreen({ language, hint, onUnlock }: LockScreenProps) {
   return (
     <div className="fixed inset-0 z-50 animate-fade-in overflow-y-auto bg-background pt-safe pb-safe text-foreground">
       <div className="mx-auto flex min-h-full w-full max-w-sm flex-col items-center justify-center px-5 py-10">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/openbot-icon.svg"
-          alt=""
-          width={56}
-          height={56}
-          className="mb-6 size-14 rounded-2xl"
-        />
+        <BrandMark className="mb-6 size-14" />
         <h1 className="mb-1.5 text-balance text-center text-[26px] font-semibold tracking-[-0.02em] md:text-[32px] md:tracking-[-0.025em]">
           {copy.title}
         </h1>
