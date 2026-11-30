@@ -7,6 +7,7 @@ import type { ThreadsSyncPort } from "../../threads/threads-sync-port.ts";
 import { createThreadIndexApi } from "./thread-index-api.ts";
 import { createThreadIndexPutQueue } from "./thread-index-put-queue.ts";
 import { syncThreadList, type ThreadListDeps } from "./sync-thread-list.ts";
+import { currentRoutineNews } from "../../notifications/routine-news-handler.ts";
 import { loadBotsFromStorage } from "../../bots/bot-storage.ts";
 import type { MessagesSyncPort } from "../../chat/messages-sync-port.ts";
 import {
@@ -116,6 +117,9 @@ const threadListDeps: ThreadListDeps = {
   forgetThread: (botId, threadId) => forgetThreadMessages(botId, threadId),
 };
 
+/** What a later load brings is news; what the first brings is just the state. */
+let firstLoadDone = false;
+
 const resync = createResync({
   now: () => Date.now(),
   load: () =>
@@ -128,8 +132,17 @@ const resync = createResync({
         isMessagesUnsynced(storage(), botId, threadId),
       setUnsynced: (botId, value, threadId) =>
         setMessagesUnsynced(storage(), botId, value, threadId),
-      mirror: (botId, messages, threadId) =>
-        saveBotMessages(botId, messages, { sync: false, threadId }),
+      mirror: (botId, messages, threadId) => {
+        const before = loadBotMessages(botId, threadId);
+        saveBotMessages(botId, messages, { sync: false, threadId });
+        currentRoutineNews()?.mirrored({
+          botId,
+          threadId,
+          before,
+          after: messages,
+          afterFirstLoad: firstLoadDone,
+        });
+      },
       reportFailure: report,
       setVersion: (botId, version, threadId) =>
         writeThreadVersion(storage(), botId, version, threadId),
@@ -142,7 +155,9 @@ const resync = createResync({
 
 /** Loads every bot's thread; shares a load already in flight. */
 export function loadConversationsFromServer(): Promise<void> {
-  return resync.first();
+  return resync.first().then(() => {
+    firstLoadDone = true;
+  });
 }
 
 /** Reloads on return to the tab; throttled, never concurrent. */

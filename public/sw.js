@@ -26,6 +26,41 @@ self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
+// A click on a routine's notification brings the app forward on that thread.
+// An open page is told by message; with none open, the page that opens reads
+// the request from its address (see notification-open.ts).
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const botId = data.botId;
+  const threadId = data.threadId;
+  const wanted = typeof botId === "string" && typeof threadId === "string";
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      const target =
+        windows.find((client) => client.visibilityState === "visible") ||
+        windows[0];
+      if (target) {
+        if (wanted) {
+          target.postMessage({ type: "OPEN_THREAD", botId, threadId });
+        }
+        return target.focus();
+      }
+      const query = wanted
+        ? "?notifyBot=" +
+          encodeURIComponent(botId) +
+          "&notifyThread=" +
+          encodeURIComponent(threadId)
+        : "";
+      return self.clients.openWindow("/" + query);
+    })(),
+  );
+});
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     Promise.all([

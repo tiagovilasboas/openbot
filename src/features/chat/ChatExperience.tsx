@@ -9,6 +9,7 @@ import { useComposerAttachments } from "@/features/attachments/use-composer-atta
 import { useAttention } from "@/features/attention/use-attention.ts";
 import { LockScreen } from "@/features/auth/LockScreen.tsx";
 import { useLocalAuth } from "@/features/auth/use-local-auth.ts";
+import { useRoutineNews } from "@/features/notifications/use-routine-news.ts";
 import { useConversationsSync } from "@/features/conversations/sync/use-conversations-sync.ts";
 import { useSettingsSync } from "@/features/settings/sync/use-settings-sync.ts";
 import { useUsageSync } from "@/features/usage/sync/use-usage-sync.ts";
@@ -205,6 +206,12 @@ export function ChatExperience() {
 
   const threadList = useBotThreads(activeBot.id, language);
   const threadsLocked = blockedRollback !== null;
+  useRoutineNews(activeBot.id, bots, ({ botId, threadId }) => {
+    if (gate.locked || threadsLocked) return;
+    clearQueue();
+    setActiveBotId(botId);
+    selectThread(botId, threadId);
+  });
 
   const newChatUndo = useNewChatUndo({
     language,

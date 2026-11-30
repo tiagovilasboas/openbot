@@ -8,6 +8,11 @@ function shortHash(value: string): string {
   return (h >>> 0).toString(36);
 }
 
+/** Whether a thread is one a routine writes its runs to. */
+export function isRoutineThreadId(threadId: string): boolean {
+  return threadId.startsWith(PREFIX);
+}
+
 /** The thread a routine's runs go to; the same routine always maps to it. */
 export function routineThreadId(routineId: string): string {
   const id = `${PREFIX}${routineId}`;

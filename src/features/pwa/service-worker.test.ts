@@ -14,6 +14,8 @@ function loadWorker(
     cacheKeys?: string[];
     deletedKeys?: string[];
     navigationPreloadSupported?: boolean;
+    windows?: unknown[];
+    opened?: string[];
   } = {},
 ) {
   const {
@@ -24,6 +26,8 @@ function loadWorker(
     cacheKeys = [],
     deletedKeys = [],
     navigationPreloadSupported = true,
+    windows = [],
+    opened = [],
   } = options;
   const listeners: Record<string, Listener> = {};
   const fetched: string[] = [];
@@ -36,7 +40,13 @@ function loadWorker(
       listeners[type] = listener;
     },
     skipWaiting: async () => {},
-    clients: { claim: async () => {} },
+    clients: {
+      claim: async () => {},
+      matchAll: async () => windows,
+      openWindow: async (url: string) => {
+        opened.push(url);
+      },
+    },
     registration: navigationPreloadSupported
       ? {
           navigationPreload: {
@@ -226,4 +236,71 @@ test("static shell assets use stale-while-revalidate", async () => {
   assert.equal(((await manifest.responded()) as { ok: boolean }).ok, true);
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(missPuts, ["https://bot.local/manifest.webmanifest"]);
+});
+
+function clickNotification(
+  listeners: Record<string, Listener>,
+  data: unknown,
+): { closed: () => boolean; done: () => Promise<unknown> } {
+  let closed = false;
+  let waited: Promise<unknown> = Promise.resolve();
+  listeners.notificationclick({
+    notification: {
+      data,
+      close: () => {
+        closed = true;
+      },
+    },
+    waitUntil: (p: Promise<unknown>) => {
+      waited = p;
+    },
+  });
+  return { closed: () => closed, done: () => waited };
+}
+
+test("a notification click focuses an open page and tells it which thread", async () => {
+  const messages: unknown[] = [];
+  let focused = 0;
+  const page = {
+    visibilityState: "visible",
+    postMessage: (m: unknown) => messages.push(m),
+    focus: async () => {
+      focused++;
+    },
+  };
+  const opened: string[] = [];
+  const { listeners } = loadWorker({ windows: [page], opened });
+  const click = clickNotification(listeners, {
+    botId: "b1",
+    threadId: "routine-r1",
+  });
+  await click.done();
+  assert.equal(click.closed(), true);
+  assert.equal(focused, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(messages)), [
+    { type: "OPEN_THREAD", botId: "b1", threadId: "routine-r1" },
+  ]);
+  assert.deepEqual(opened, []);
+});
+
+test("a notification click with no page open opens one on the thread", async () => {
+  const opened: string[] = [];
+  const { listeners } = loadWorker({ windows: [], opened });
+  await clickNotification(listeners, {
+    botId: "b 1",
+    threadId: "routine-r1",
+  }).done();
+  assert.deepEqual(opened, ["/?notifyBot=b%201&notifyThread=routine-r1"]);
+});
+
+test("a notification click without a thread just brings the app forward", async () => {
+  const messages: unknown[] = [];
+  const page = {
+    visibilityState: "hidden",
+    postMessage: (m: unknown) => messages.push(m),
+    focus: async () => {},
+  };
+  const { listeners } = loadWorker({ windows: [page] });
+  await clickNotification(listeners, undefined).done();
+  assert.deepEqual(messages, []);
 });
