@@ -14,7 +14,12 @@ import {
 // crew turns run past fake runners. The saved model settings are shared, so
 // the tests run one after the other.
 test.describe.configure({ mode: "serial" });
-test.use({ realBotsStore: true, realSettingsStore: true });
+test.use({
+  realBotsStore: true,
+  realSettingsStore: true,
+  // Routine runs land in a thread the server writes; the browser must read it.
+  realConversationsStore: true,
+});
 
 test("a routine that runs in its own thread shows its output in history and in a thread", async ({
   page,
