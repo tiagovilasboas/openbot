@@ -1,5 +1,6 @@
 import type { ChatLanguage } from "../chat/respond-to-message.ts";
 import type { UsagePeriod } from "./usage-aggregate.ts";
+import type { UsageOrigin } from "./usage-origin.ts";
 
 /** Copy for the Usage tab of Settings. One entry per language. */
 export interface UsageCopy {
@@ -28,6 +29,9 @@ export interface UsageCopy {
   periodLabel: Record<UsagePeriod, string>;
   byModelTitle: string;
   byModelHint: string;
+  byOriginTitle: string;
+  byOriginHint: string;
+  originLabel: Record<UsageOrigin, string>;
   noRepliesInPeriod: string;
   unknownModel: string;
   otherModels: string;
@@ -48,7 +52,7 @@ const PT: UsageCopy = {
   description:
     "Quantos tokens cada bot usou. O número vem do provedor; quando ele não informa, nada é estimado.",
   deviceNote:
-    "Fica só neste navegador e não entra no backup. Chamadas feitas pelo servidor (rotinas e grupos) também entram na conta.",
+    "Fica só neste navegador e não entra no backup. Chamadas feitas pelo servidor (rotinas, grupos e automação) também entram na conta.",
   noBots: "Nenhum bot ainda.",
   noReplies: "Nenhuma resposta contada ainda.",
   overallTotal: "Total geral",
@@ -77,6 +81,14 @@ const PT: UsageCopy = {
   },
   byModelTitle: "Por modelo",
   byModelHint: "Modelo que respondeu, no período escolhido.",
+  byOriginTitle: "Onde rodou",
+  byOriginHint: "De onde vieram as chamadas, no período escolhido.",
+  originLabel: {
+    chat: "Chat no navegador",
+    routine: "Rotinas",
+    group: "Grupos",
+    automation: "Automação",
+  },
   noRepliesInPeriod: "Nenhuma resposta neste período.",
   unknownModel: "Modelo não registrado",
   otherModels: "Outros modelos",
@@ -100,7 +112,7 @@ const EN: UsageCopy = {
   description:
     "How many tokens each bot used. The number comes from the provider; when it reports none, nothing is guessed.",
   deviceNote:
-    "It stays in this browser and is not part of the backup. Calls the server makes (routines and groups) are counted too.",
+    "It stays in this browser and is not part of the backup. Calls the server makes (routines, groups and automation) are counted too.",
   noBots: "No bots yet.",
   noReplies: "No replies counted yet.",
   overallTotal: "Grand total",
@@ -129,6 +141,14 @@ const EN: UsageCopy = {
   },
   byModelTitle: "By model",
   byModelHint: "The model that answered, over the chosen period.",
+  byOriginTitle: "Where it ran",
+  byOriginHint: "Where the calls came from, over the chosen period.",
+  originLabel: {
+    chat: "Browser chat",
+    routine: "Routines",
+    group: "Groups",
+    automation: "Automation",
+  },
   noRepliesInPeriod: "No replies in this period.",
   unknownModel: "Model not recorded",
   otherModels: "Other models",
@@ -152,7 +172,7 @@ const ES: UsageCopy = {
   description:
     "Cuántos tokens usó cada bot. El número viene del proveedor; cuando no lo informa, no se estima nada.",
   deviceNote:
-    "Se queda solo en este navegador y no entra en la copia de seguridad. Las llamadas que hace el servidor (rutinas y grupos) también cuentan.",
+    "Se queda solo en este navegador y no entra en la copia de seguridad. Las llamadas que hace el servidor (rutinas, grupos y automatización) también cuentan.",
   noBots: "Aún no hay bots.",
   noReplies: "Aún no hay respuestas contadas.",
   overallTotal: "Total general",
@@ -181,6 +201,14 @@ const ES: UsageCopy = {
   },
   byModelTitle: "Por modelo",
   byModelHint: "El modelo que respondió, en el período elegido.",
+  byOriginTitle: "Dónde se ejecutó",
+  byOriginHint: "De dónde vinieron las llamadas, en el período elegido.",
+  originLabel: {
+    chat: "Chat en el navegador",
+    routine: "Rutinas",
+    group: "Grupos",
+    automation: "Automatización",
+  },
   noRepliesInPeriod: "Ninguna respuesta en este período.",
   unknownModel: "Modelo no registrado",
   otherModels: "Otros modelos",

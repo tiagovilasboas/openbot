@@ -9,7 +9,12 @@ import {
 import { addToModels } from "./usage-model.ts";
 import { capDaysPerBot, type UsageRecord } from "./usage-record.ts";
 
-export type ServerUsageSource = "routine" | "group";
+export type ServerUsageSource = "routine" | "group" | "automation";
+
+/** A stored or received source; anything unknown counts as a routine. */
+export function parseServerUsageSource(value: unknown): ServerUsageSource {
+  return value === "group" || value === "automation" ? value : "routine";
+}
 
 /** One bot's calls made on the server: a day, a model and a source. */
 export interface ServerUsageRow extends UsageCounts {
@@ -40,7 +45,7 @@ export function sanitizeServerUsage(value: unknown): ServerUsageRow[] {
       botId: row.botId,
       day: row.day,
       model: row.model,
-      source: row.source === "group" ? "group" : "routine",
+      source: parseServerUsageSource(row.source),
       calls,
       inputTokens: count(row.inputTokens),
       outputTokens: count(row.outputTokens),
