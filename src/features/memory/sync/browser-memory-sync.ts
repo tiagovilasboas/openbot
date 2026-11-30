@@ -3,7 +3,11 @@ import type { SyncFailure } from "../../conversations/sync/conversations-sync-ty
 import type { MemoryEntry } from "../memory-entries.ts";
 import type { MemorySyncPort } from "../memory-sync-port.ts";
 import { loadMemoryEntries, saveMemoryEntries } from "../memory-storage.ts";
-import { isMemoryUnsynced, setMemoryUnsynced } from "./local-memory-port.ts";
+import {
+  MEMORY_UNSYNCED_KEY,
+  isMemoryUnsynced,
+  setMemoryUnsynced,
+} from "./local-memory-port.ts";
 import { createMemoryApi } from "./memory-api.ts";
 import { createMemoryPutQueue } from "./memory-put-queue.ts";
 import {
@@ -73,6 +77,13 @@ export function refreshMemoryFromServer(botId: string): Promise<void> {
 }
 
 let loading: Promise<void> | null = null;
+
+/** After a reconnect: delivers notes the server never confirmed. */
+export function retryMemoryIfUnsynced(): Promise<void> {
+  if (storage().getItem(MEMORY_UNSYNCED_KEY) === null) return Promise.resolve();
+  loading = null;
+  return loadMemoryFromServer();
+}
 
 /** Loads every bot's notes once per page; safe to call repeatedly. */
 export function loadMemoryFromServer(): Promise<void> {

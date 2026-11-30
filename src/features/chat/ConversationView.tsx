@@ -40,6 +40,8 @@ export interface ConversationViewProps {
   messagesEndRef: RefObject<HTMLDivElement | null>;
   onDraftChange: (val: string) => void;
   onSend: () => void;
+  /** Why the composer is locked (offline); set, it is disabled and says so. */
+  composerLockedReason?: string;
   onOpenSettings: () => void;
   onCancel: () => void;
   onSteer?: () => void;
@@ -71,6 +73,7 @@ export function ConversationView({
   messagesEndRef,
   onDraftChange,
   onSend,
+  composerLockedReason,
   onOpenSettings,
   onCancel,
   onSteer,
@@ -234,6 +237,7 @@ export function ConversationView({
             attachments={attachments}
             onDraftChange={onDraftChange}
             onSend={onSend}
+            disabledReason={composerLockedReason}
           />
         </div>
       </footer>

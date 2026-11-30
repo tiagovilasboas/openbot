@@ -48,6 +48,13 @@ export const browserUsageSyncPort: UsageSyncPort = {
 
 let loading: Promise<void> | null = null;
 
+/** After a reconnect: delivers a usage log the server never confirmed. */
+export function retryUsageIfUnsynced(): Promise<void> {
+  if (!isUsageUnsynced(storage())) return Promise.resolve();
+  loading = null;
+  return loadUsageFromServer();
+}
+
 /** Loads the usage log once per page; safe to call repeatedly. */
 export function loadUsageFromServer(): Promise<void> {
   loading ??= syncUsageOnLoad({

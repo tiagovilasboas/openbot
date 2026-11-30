@@ -14,6 +14,8 @@ export interface Resync {
   first(): Promise<void>;
   /** A focus or visibility trigger; true when it started a load. */
   trigger(): boolean;
+  /** Ignores the throttle (a reconnect): waits for a load in flight, then loads. */
+  force(): Promise<void>;
 }
 
 export function createResync(deps: ResyncDeps): Resync {
@@ -33,6 +35,11 @@ export function createResync(deps: ResyncDeps): Resync {
 
   return {
     first: () => (firstLoad ??= start()),
+    async force() {
+      // A load that began offline may have failed: run a fresh one after it.
+      if (inFlight) await inFlight.catch(() => undefined);
+      return start();
+    },
     trigger() {
       if (inFlight) return false;
       if (deps.now() - lastStart < minInterval) return false;
