@@ -5,7 +5,7 @@ import { memo, useEffect } from "react";
 import { chatCopy } from "./chat-copy.ts";
 import { SidebarPanel, type SidebarNavProps } from "./SidebarPanel.tsx";
 import { RailButton, SidebarRail } from "./SidebarRail.tsx";
-import { BrandMark } from "@/shared/brand/BrandMark.tsx";
+import { OpenBotAvatar } from "@/features/bots/OpenBotAvatar.tsx";
 import { CloseIcon, SidebarToggleIcon } from "./ShellIcons.tsx";
 
 export interface ChatSidebarProps extends SidebarNavProps {
@@ -26,8 +26,8 @@ const APP_VERSION = process.env.APP_VERSION;
 
 function SidebarBrand({ name }: { name: string }) {
   return (
-    <span className="flex min-w-0 items-center gap-2.5 px-1">
-      <BrandMark />
+    <span className="flex min-w-0 items-center gap-2.5 px-1 [--brand-avatar:32px] md:[--brand-avatar:38px]">
+      <OpenBotAvatar size="var(--brand-avatar)" />
       <span className="truncate text-[15px] font-semibold tracking-tight text-foreground">
         {name}
       </span>

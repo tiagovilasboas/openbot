@@ -15,6 +15,8 @@ interface BotAvatarProps {
   className?: string;
   /** Marks the active bot: an accent line that follows the blob. */
   active?: boolean;
+  /** Body fill that overrides the colour's own, as the Open Bot mark does. */
+  fill?: string;
 }
 
 // The shade side, bottom right: a darker band and a few pencil hatches.
@@ -34,6 +36,7 @@ export function BotAvatar({
   size = 32,
   className = "",
   active,
+  fill,
 }: BotAvatarProps) {
   const uid = useId().replace(/:/g, "");
   const clipId = `blob-clip-${uid}`;
@@ -59,7 +62,7 @@ export function BotAvatar({
       <clipPath id={clipId}>
         <path d={art.body} />
       </clipPath>
-      <path d={art.body} fill={tones.base} />
+      <path d={art.body} fill={fill ?? tones.base} />
       <g clipPath={`url(#${clipId})`}>
         <ellipse cx={66} cy={90} rx={48} ry={27} fill="#000" opacity={0.14} />
         {detailed && (
