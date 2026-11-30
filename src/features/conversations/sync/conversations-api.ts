@@ -48,6 +48,12 @@ async function request(
   };
 }
 
+/** The server's `updatedAt`; null when the body has none (no such thread). */
+function readVersion(data: unknown): number | null {
+  const value = (data as { updatedAt?: unknown } | null)?.updatedAt;
+  return typeof value === "number" ? value : null;
+}
+
 /** The HTTP client for /api/conversations; fetch is injected for tests. */
 export function createConversationsApi(
   fetchFn: typeof fetch = (...args) => fetch(...args),
@@ -58,21 +64,33 @@ export function createConversationsApi(
       if (!result.ok) return result;
       const messages = (result.data as { messages?: unknown } | null)?.messages;
       // The client sanitizes what the server already validated.
-      return Array.isArray(messages)
-        ? { ok: true, messages: sanitizeStoredMessages(messages) }
-        : { ok: false, failure: { kind: "network" } };
+      if (!Array.isArray(messages)) {
+        return { ok: false, failure: { kind: "network" } };
+      }
+      return {
+        ok: true,
+        messages: sanitizeStoredMessages(messages),
+        updatedAt: readVersion(result.data),
+      };
     },
     async put(
       botId,
       messages: MessageData[],
       threadId = DEFAULT_THREAD_ID,
+      baseUpdatedAt?: number | null,
     ): Promise<WriteResult> {
       const result = await request(fetchFn, botId, threadId, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages }),
+        body: JSON.stringify(
+          baseUpdatedAt === undefined
+            ? { messages }
+            : { messages, baseUpdatedAt },
+        ),
       });
-      return result.ok ? { ok: true } : result;
+      return result.ok
+        ? { ok: true, updatedAt: readVersion(result.data) }
+        : result;
     },
     async remove(botId, threadId = DEFAULT_THREAD_ID): Promise<WriteResult> {
       const result = await request(fetchFn, botId, threadId, {

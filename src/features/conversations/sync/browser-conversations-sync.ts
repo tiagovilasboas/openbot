@@ -21,6 +21,11 @@ import {
   isMessagesUnsynced,
   setMessagesUnsynced,
 } from "./local-conversations-port.ts";
+import { createThreadSender } from "./conversations-stale-resolve.ts";
+import {
+  readThreadVersion,
+  writeThreadVersion,
+} from "./conversations-versions.ts";
 import { syncConversationsOnLoad } from "./sync-conversations-on-load.ts";
 
 /** The browser's wiring of the conversation sync: real fetch and storage. */
@@ -45,11 +50,19 @@ function report(failure: SyncFailure): void {
 const storage = (): Storage => window.localStorage;
 const api = createConversationsApi();
 
+const sender = createThreadSender({
+  api,
+  readLocal: (botId, threadId) => loadBotMessages(botId, threadId),
+  mirror: (botId, messages, threadId) =>
+    saveBotMessages(botId, messages, { sync: false, threadId }),
+  getVersion: (botId, threadId) =>
+    readThreadVersion(storage(), botId, threadId),
+  setVersion: (botId, version, threadId) =>
+    writeThreadVersion(storage(), botId, version, threadId),
+});
+
 const queue = createConversationsPutQueue({
-  send: (botId, op, threadId) =>
-    op.kind === "delete"
-      ? api.remove(botId, threadId)
-      : api.put(botId, op.messages, threadId),
+  send: sender.send,
   onResult: (botId, result: WriteResult, settled, threadId) => {
     if (!result.ok) report(result.failure);
     else if (settled) setMessagesUnsynced(storage(), botId, false, threadId);
@@ -106,6 +119,9 @@ const resync = createResync({
       mirror: (botId, messages, threadId) =>
         saveBotMessages(botId, messages, { sync: false, threadId }),
       reportFailure: report,
+      setVersion: (botId, version, threadId) =>
+        writeThreadVersion(storage(), botId, version, threadId),
+      put: sender.put,
       syncThreadList: (botId) => syncThreadList(threadListDeps, botId),
     }).catch(() => {
       // Loading never throws: the cache is used as it is.
