@@ -1,10 +1,10 @@
 import { createElement } from "react";
 import { brandMarkLayers } from "./brand-mark-layers.ts";
 
-/* The Open Bot mark: the ghost sketched in graphite, drawn in the text colour on
-   a clear ground. At this size the outline is pressed a little harder and the
-   viewBox hugs the ghost. */
-const LAYERS = brandMarkLayers({ tile: "none", weight: 1.25 });
+/* The Open Bot mark inside the app: the ghost as one solid shape in the text
+   colour (white on the dark theme, graphite on the light one), eyes punched
+   out, on a clear ground. The viewBox hugs the ghost. */
+const LAYERS = brandMarkLayers({ tile: "none", cut: "solid" });
 
 export function BrandMark({ className = "size-7" }: { className?: string }) {
   return (
