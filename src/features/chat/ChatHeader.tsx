@@ -10,7 +10,7 @@ import {
 import { chatCopy } from "./chat-copy.ts";
 import { LanguageToggle } from "./LanguageToggle.tsx";
 import type { ChatLanguage } from "./respond-to-message.ts";
-import { BrandMark } from "@/shared/brand/BrandMark.tsx";
+import { OpenBotAvatar } from "@/features/bots/OpenBotAvatar.tsx";
 import { MenuIcon, NewChatIcon } from "./ShellIcons.tsx";
 
 interface ChatHeaderProps {
@@ -64,7 +64,7 @@ export function ChatHeader({
           size="var(--header-avatar)"
         />
       ) : (
-        <BrandMark />
+        <OpenBotAvatar size="var(--header-avatar)" />
       )}
       <span className="flex min-w-0 flex-col">
         <span className="truncate text-[15px] leading-5 font-semibold text-foreground md:font-medium">
