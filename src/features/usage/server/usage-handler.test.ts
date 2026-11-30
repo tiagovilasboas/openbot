@@ -48,7 +48,11 @@ test("GET on an empty store returns no records, uncached", async () => {
     const response = handleGetUsage(db);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "no-store");
-    assert.deepEqual(await response.json(), { records: [], updatedAt: null });
+    assert.deepEqual(await response.json(), {
+      records: [],
+      server: [],
+      updatedAt: null,
+    });
   });
 });
 
@@ -98,6 +102,7 @@ test("PUT with nothing valid clears the log", async () => {
     assert.deepEqual(await response.json(), { updatedAt: null, count: 0 });
     assert.deepEqual(await handleGetUsage(db).json(), {
       records: [],
+      server: [],
       updatedAt: null,
     });
   });
@@ -109,6 +114,7 @@ test("PUT with an empty list clears the log", async () => {
     await put(db, { records: [] });
     assert.deepEqual(await handleGetUsage(db).json(), {
       records: [],
+      server: [],
       updatedAt: null,
     });
   });
@@ -149,6 +155,7 @@ test("DELETE clears the log and is idempotent", async () => {
     assert.equal(handleDeleteUsage(db).status, 204);
     assert.deepEqual(await handleGetUsage(db).json(), {
       records: [],
+      server: [],
       updatedAt: null,
     });
   });
@@ -162,6 +169,7 @@ test("damaged stored data reads as an empty log", async () => {
     ).run();
     assert.deepEqual(await handleGetUsage(db).json(), {
       records: [],
+      server: [],
       updatedAt: 5,
     });
   });

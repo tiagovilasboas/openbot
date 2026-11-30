@@ -21,6 +21,8 @@ import { UsageModelList } from "./UsageModelList.tsx";
 import { UsagePeriodSwitch } from "./UsagePeriodSwitch.tsx";
 import { UsageResetControl } from "./UsageResetControl.tsx";
 import { UsageSummaryCard } from "./UsageSummaryCard.tsx";
+import { mergeServerUsage } from "./server-usage-merge.ts";
+import { useServerUsage } from "./use-server-usage.ts";
 import { useUsage } from "./use-usage.ts";
 
 const NO_BOTS: BotProfile[] = [];
@@ -38,7 +40,12 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
     loadBotsFromStorage,
     getServerBots,
   );
-  const records = useUsage();
+  const local = useUsage();
+  const server = useServerUsage();
+  const records = useMemo(
+    () => mergeServerUsage(local, server.rows),
+    [local, server.rows],
+  );
   const format = useMemo(() => {
     const formatter = new Intl.NumberFormat(FORMAT_LOCALE[language]);
     return (value: number) => formatter.format(value);
@@ -109,7 +116,10 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
               models={modelBreakdown(
                 inPeriod.filter((r) => r.botId === bot.id),
               )}
-              onReset={() => clearBotUsage(bot.id)}
+              onReset={() => {
+                clearBotUsage(bot.id);
+                server.clear(bot.id);
+              }}
             />
           ))}
         </ul>
@@ -122,7 +132,10 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
           confirmLabel={copy.confirmAction}
           cancelLabel={copy.cancel}
           disabled={records.length === 0}
-          onConfirm={clearAllUsage}
+          onConfirm={() => {
+            clearAllUsage();
+            server.clear();
+          }}
         />
       </div>
     </section>

@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { sanitizeUsage } from "../sanitize-usage.ts";
 import type { UsageRecord } from "../usage-record.ts";
+import { clearServerUsage } from "./server-usage-repository.ts";
 import { ensureUsageSchema } from "./usage-schema.ts";
 
 export type StoredUsage = { records: UsageRecord[]; updatedAt: number | null };
@@ -55,4 +56,5 @@ export function replaceUsage(
 export function clearUsage(db: DatabaseSync): void {
   ensureUsageSchema(db);
   db.exec("DELETE FROM usage_log");
+  clearServerUsage(db);
 }
