@@ -64,7 +64,7 @@ These instructions apply to any AI coding agent and harness (Antigravity, Claude
 - **Slicing & Estimation:** Cap every delivery at a maximum of **5 Story Points**. Tasks exceeding 5 points must be decomposed into independent PRs before coding.
 - **One Reason, One PR:** Each pull request must compile, pass tests, and deliver independent, reviewable value.
 - **Max 3 Open PRs:** Never have more than three pull requests open simultaneously for this repository. Focus on merging green PRs before opening new ones.
-- **Standard Loop:** Small slice → English commit message → push → local gates & CI green → squash-merge → prune local & remote branch.
+- **Standard Loop:** Small slice → English commit message → push → local gates & CI green → squash-merge → publish a GitHub release when the merge changes app behaviour (see `docs/git-conventions.md#releases`) → prune local & remote branch.
 
 ### B. Merge Gate: Green CI Required
 

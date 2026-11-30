@@ -177,7 +177,7 @@ La [hoja de ruta](docs/roadmap/README.md) y el [plan para desarrolladores](docs/
 | [Candidatos de stack](docs/stacks/README.md)   | El primer spike y la decisión del kit de UI                          |
 | [DESIGN.md](DESIGN.md)                         | Color, tipografía, áreas táctiles, movimiento y voz                  |
 | [Harness](docs/harness/README.md)              | Guías, sensores y límites de los agentes                             |
-| [Convenciones de Git](docs/git-conventions.md) | Commits, ramas y pull requests                                       |
+| [Convenciones de Git](docs/git-conventions.md) | Commits, ramas, pull requests y releases                             |
 
 ## Por qué Open Bot
 

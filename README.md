@@ -177,7 +177,7 @@ The [roadmap](docs/roadmap/README.md) and the [developer-first plan](docs/roadma
 | [Stack candidates](docs/stacks/README.md)   | The first spike and the UI kit decision                       |
 | [DESIGN.md](DESIGN.md)                      | Color, type, touch targets, motion and voice                  |
 | [Harness](docs/harness/README.md)           | Guides, sensors and agent boundaries                          |
-| [Git conventions](docs/git-conventions.md)  | Commits, branches and pull requests                           |
+| [Git conventions](docs/git-conventions.md)  | Commits, branches, pull requests and releases                 |
 
 ## Why Open Bot
 

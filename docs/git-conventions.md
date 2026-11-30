@@ -20,3 +20,12 @@ These conventions apply to human and automated contributions.
 - Follow repository protections and wait for actual passing CI checks before merging. A pull request with no CI execution is not green.
 
 The English-language rule is a contributor and agent guide; the current documentation gate does not automatically verify commit language.
+
+## Releases
+
+- Publish a GitHub release after each merged delivery that changes what the app does (a feature or a fix). Documentation-only or CI-only merges do not get one. Merges that land together may share a release.
+- Versions follow SemVer with a `vX.Y.Z` tag. Before 1.0, a release with any feature bumps the minor version; a release with only fixes bumps the patch.
+- The tag is the version. `package.json` is a private app manifest and its `version` is not bumped per release.
+- Tag the merge commit on `main` and let GitHub write the notes from the merged pull requests:
+  `gh release create vX.Y.Z --repo tiagovilasboas/openbot --target <merge-sha> --title vX.Y.Z --generate-notes`
+- Read the release back (`gh release view vX.Y.Z`) and report its URL.
