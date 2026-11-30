@@ -42,8 +42,9 @@ export function deliverRunToThread(
   end: RunEnd,
 ): void {
   if (!routine.runInThread) return;
-  if (end.status !== "succeeded" || end.nothingNew) return;
-  const output = end.output.trim();
+  if (end.status === "failed" && !end.reported) return;
+  if (end.status === "succeeded" && end.nothingNew) return;
+  const output = (end.status === "failed" ? end.reason : end.output).trim();
   if (!output) return;
   try {
     port(routine, output);

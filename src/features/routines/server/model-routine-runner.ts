@@ -4,7 +4,11 @@ import { readSettings } from "../../settings/server/settings-repository.ts";
 import { listBots } from "../../bots/server/bots-repository.ts";
 import { chainedPrompt } from "../routine-chain.ts";
 import { withGoalContext } from "./routine-goal.ts";
-import { routinePrompt } from "../silent-run.ts";
+import {
+  failureReason,
+  isReportedFailure,
+  routinePrompt,
+} from "../silent-run.ts";
 import {
   externalDataRule,
   wrapExternalText,
@@ -34,12 +38,20 @@ export function createModelRoutineRunner(
       ? listBots(db).find((bot) => bot.id === routine.botId)?.goal
       : undefined;
     const text = withGoalContext(base, goal, language);
-    return askBotOnServer(
+    const result = await askBotOnServer(
       db,
       routine.botId,
       [{ role: "user", text }],
       env,
       previousOutput ? externalDataRule : undefined,
     );
+    // The bot said it could not do the job: a failed run that keeps its reason.
+    if (result.kind === "replied" && isReportedFailure(result.text))
+      return {
+        kind: "failed",
+        reason: failureReason(result.text, language),
+        reported: true,
+      };
+    return result;
   };
 }

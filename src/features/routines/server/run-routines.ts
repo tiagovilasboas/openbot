@@ -19,7 +19,8 @@ import { listRoutines, type StoredRoutine } from "./routines-repository.ts";
 
 /** What running a routine produced: the model's reply, or why it failed. */
 export type RoutineRunResult =
-  { kind: "replied"; text: string } | { kind: "failed"; reason: string };
+  | { kind: "replied"; text: string }
+  | { kind: "failed"; reason: string; reported?: boolean };
 
 /**
  * Runs one routine's prompt; the scheduler does not know how. A chained run
@@ -36,7 +37,11 @@ function toEnd(
   origin: RunOrigin,
 ): RunEnd {
   if (result.kind === "failed")
-    return { status: "failed", reason: result.reason };
+    return {
+      status: "failed",
+      reason: result.reason,
+      reported: result.reported,
+    };
   // A manual run is never silent: the user asked to see the answer.
   const nothingNew =
     origin !== "manual" &&

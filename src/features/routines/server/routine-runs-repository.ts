@@ -96,7 +96,8 @@ export function startRun(
 
 export type RunEnd =
   | { status: "succeeded"; nothingNew: boolean; output: string }
-  | { status: "failed"; reason: string };
+  // reported: the routine itself said it failed, and the reason is for the thread.
+  | { status: "failed"; reason: string; reported?: boolean };
 
 /**
  * Closes a run, clears the running flag and schedules the next run from the
