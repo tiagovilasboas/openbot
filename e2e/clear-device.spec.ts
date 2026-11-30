@@ -1,7 +1,22 @@
 import { appPage, expect, test } from "./app-fixture.ts";
+import { CLIENT_HEADERS } from "./stub-model.ts";
 
 // Talks to the real /api/conversations route (temporary data dir).
 test.use({ realConversationsStore: true });
+
+// The server store is shared with the other real-store specs: leave no thread.
+test.afterEach(async ({ request }) => {
+  const list = await request.get("/api/conversations", {
+    headers: CLIENT_HEADERS,
+  });
+  const { threads } = (await list.json()) as { threads: { botId: string }[] };
+  for (const { botId } of threads) {
+    await request.delete(
+      `/api/conversations?botId=${encodeURIComponent(botId)}`,
+      { headers: CLIENT_HEADERS },
+    );
+  }
+});
 
 test("clearing this device wipes the local copy and reloads from the server", async ({
   page,
