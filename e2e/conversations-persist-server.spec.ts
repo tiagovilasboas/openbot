@@ -1,8 +1,14 @@
 import { appPage, expect, test } from "./app-fixture.ts";
+import { deleteServerThreads } from "./server-threads.ts";
 
 // Talks to the real /api/conversations route; the e2e server keeps its
 // data in a temporary dir, never in the user's home.
 test.use({ realConversationsStore: true });
+
+// The server store is shared with the other real-store specs: leave no thread.
+test.afterEach(async ({ request }) => {
+  await deleteServerThreads(request);
+});
 
 const isThreadSave = (response: {
   url(): string;

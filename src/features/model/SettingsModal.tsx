@@ -133,9 +133,6 @@ export function SettingsModal({
               onReset={onReset}
               onOpenConnections={() => setActiveTab("connections")}
             />
-            <div className="mt-4 md:mt-6">
-              <ClearDeviceSection language={language} />
-            </div>
           </div>
         )}
 
@@ -165,6 +162,9 @@ export function SettingsModal({
                 <BackupSection language={language} />
                 <AutomationTokenSection language={language} />
               </Disclosure>
+            </div>
+            <div className="mt-4 md:mt-6">
+              <ClearDeviceSection language={language} />
             </div>
           </div>
         )}
