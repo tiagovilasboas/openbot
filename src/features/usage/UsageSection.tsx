@@ -1,20 +1,24 @@
 "use client";
 
 import { FORMAT_LOCALE } from "../language/language.ts";
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { loadBotsFromStorage, subscribeBots } from "../bots/bot-storage.ts";
 import type { BotProfile } from "../bots/bot-types.ts";
 import type { ChatLanguage } from "../chat/respond-to-message.ts";
 import { getUsageCopy } from "./usage-copy.ts";
-import { localDay } from "./usage-day.ts";
 import {
-  lastSevenDays,
-  lastSevenDaysAcrossBots,
-  totalAcrossBots,
-  totalForBot,
-} from "./usage-record.ts";
+  dailyBreakdown,
+  modelBreakdown,
+  recordsInPeriod,
+  totalsOf,
+  type UsagePeriod,
+} from "./usage-aggregate.ts";
+import { localDay } from "./usage-day.ts";
 import { clearAllUsage, clearBotUsage } from "./usage-storage.ts";
 import { UsageBotRow } from "./UsageBotRow.tsx";
+import { UsageDailyList } from "./UsageDailyList.tsx";
+import { UsageModelList } from "./UsageModelList.tsx";
+import { UsagePeriodSwitch } from "./UsagePeriodSwitch.tsx";
 import { UsageResetControl } from "./UsageResetControl.tsx";
 import { UsageSummaryCard } from "./UsageSummaryCard.tsx";
 import { useUsage } from "./use-usage.ts";
@@ -40,6 +44,8 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
     return (value: number) => formatter.format(value);
   }, [language]);
   const today = localDay(new Date());
+  const [period, setPeriod] = useState<UsagePeriod>("week");
+  const inPeriod = recordsInPeriod(records, period, today);
 
   return (
     <section
@@ -56,12 +62,35 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
       </div>
 
       {records.length > 0 && (
-        <UsageSummaryCard
-          copy={copy}
-          format={format}
-          total={totalAcrossBots(records)}
-          lastSevenDays={lastSevenDaysAcrossBots(records, today)}
-        />
+        <>
+          <UsagePeriodSwitch copy={copy} period={period} onChange={setPeriod} />
+          <UsageSummaryCard
+            copy={copy}
+            format={format}
+            period={period}
+            total={totalsOf(records)}
+            inPeriod={totalsOf(inPeriod)}
+          />
+          <div className="flex flex-col gap-1.5 rounded-2xl bg-surface px-3 py-2.5 md:p-3.5">
+            <h4 className="text-sm font-semibold text-foreground md:text-[15px]">
+              {copy.byModelTitle}
+            </h4>
+            <p className="text-xs text-subtle md:text-[13px]">
+              {copy.byModelHint}
+            </p>
+            <UsageModelList
+              copy={copy}
+              format={format}
+              models={modelBreakdown(inPeriod)}
+              label={copy.byModelTitle}
+            />
+          </div>
+          <UsageDailyList
+            copy={copy}
+            format={format}
+            days={dailyBreakdown(records, today)}
+          />
+        </>
       )}
 
       {bots.length === 0 ? (
@@ -74,8 +103,12 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
               bot={bot}
               copy={copy}
               format={format}
-              total={totalForBot(records, bot.id)}
-              lastSevenDays={lastSevenDays(records, bot.id, today)}
+              period={period}
+              total={totalsOf(records.filter((r) => r.botId === bot.id))}
+              inPeriod={totalsOf(inPeriod.filter((r) => r.botId === bot.id))}
+              models={modelBreakdown(
+                inPeriod.filter((r) => r.botId === bot.id),
+              )}
               onReset={() => clearBotUsage(bot.id)}
             />
           ))}

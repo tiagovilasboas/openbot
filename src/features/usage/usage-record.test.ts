@@ -37,6 +37,7 @@ describe("adding a call", () => {
         outputTokens: 7,
         calls: 2,
         callsWithoutUsage: 0,
+        callsWithoutCost: 2,
       },
     ]);
   });
@@ -127,6 +128,7 @@ describe("reading usage", () => {
       outputTokens: 0,
       calls: 0,
       callsWithoutUsage: 0,
+      callsWithoutCost: 0,
     });
   });
 
@@ -218,6 +220,7 @@ describe("cross-bot totals", () => {
       outputTokens: 70,
       calls: 4,
       callsWithoutUsage: 1,
+      callsWithoutCost: 0,
       costUsd: 0.13,
     });
     assert.deepEqual(totalAcrossBots(NONE), {
@@ -225,6 +228,7 @@ describe("cross-bot totals", () => {
       outputTokens: 0,
       calls: 0,
       callsWithoutUsage: 0,
+      callsWithoutCost: 0,
     });
   });
 
@@ -253,6 +257,7 @@ describe("cross-bot totals", () => {
       outputTokens: 15,
       calls: 2,
       callsWithoutUsage: 0,
+      callsWithoutCost: 0,
       costUsd: 0.1,
     });
   });

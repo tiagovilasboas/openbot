@@ -166,3 +166,55 @@ test("damaged stored data reads as an empty log", async () => {
     });
   });
 });
+
+test("PUT round-trips the per-model breakdown and the cost gaps", async () => {
+  await withDb(async (db) => {
+    const record = {
+      ...rec("a"),
+      callsWithoutCost: 1,
+      costUsd: 0.25,
+      byModel: [
+        {
+          model: "openai/gpt-x",
+          inputTokens: 10,
+          outputTokens: 5,
+          calls: 1,
+          callsWithoutUsage: 0,
+          callsWithoutCost: 1,
+          costUsd: 0.25,
+        },
+      ],
+    };
+    const response = await put(db, { records: [record] });
+    assert.equal(response.status, 200);
+    const read = (await handleGetUsage(db).json()) as {
+      records: UsageRecord[];
+    };
+    assert.deepEqual(read.records, [record]);
+  });
+});
+
+test("PUT keeps old records and sanitizes a hostile breakdown", async () => {
+  await withDb(async (db) => {
+    const hostile = {
+      ...rec("a"),
+      byModel: [
+        { model: "m".repeat(5000), inputTokens: 1e30, calls: 1 },
+        "nope",
+        { model: "ok", calls: 1, inputTokens: 1, outputTokens: 1 },
+      ],
+    };
+    await put(db, { records: [rec("b"), hostile] });
+    const read = (await handleGetUsage(db).json()) as {
+      records: UsageRecord[];
+    };
+    const old = read.records.find((r) => r.botId === "b");
+    assert.equal(old?.byModel, undefined);
+    const stored = read.records.find((r) => r.botId === "a")?.byModel ?? [];
+    assert.deepEqual(
+      stored.map((m) => m.model.length),
+      [120, 2],
+    );
+    assert.equal(stored[0]?.inputTokens, 10);
+  });
+});

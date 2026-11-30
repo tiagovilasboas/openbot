@@ -81,18 +81,20 @@ export function saveUsage(
 }
 
 /**
- * Notes one finished reply of `botId`, on the local day of `now`. Never
- * throws: counting usage must not break a chat turn.
+ * Notes one finished reply of `botId`, on the local day of `now`. `model` is
+ * the model that answered, when known. Never throws: counting usage must not
+ * break a chat turn.
  */
 export function recordUsageCall(
   botId: string,
   usage: TokenUsage | undefined,
   now: Date = new Date(),
   storage: UsageStorage | undefined = browserStorage(),
+  model?: string,
 ): void {
   try {
     saveUsage(
-      addCall(loadUsage(storage), botId, usage, localDay(now)),
+      addCall(loadUsage(storage), botId, usage, localDay(now), model),
       storage,
     );
   } catch {

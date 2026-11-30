@@ -2,57 +2,35 @@
 
 import { BotAvatar } from "../bots/BotAvatar.tsx";
 import type { BotProfile } from "../bots/bot-types.ts";
+import type { UsagePeriod } from "./usage-aggregate.ts";
 import type { UsageCopy } from "./usage-copy.ts";
-import type { UsageTotals } from "./usage-record.ts";
+import type { ModelUsage, UsageTotals } from "./usage-counts.ts";
+import { UsageCostGap, UsageTokens } from "./UsageCost.tsx";
+import { UsageModelList } from "./UsageModelList.tsx";
 import { UsageResetControl } from "./UsageResetControl.tsx";
 
 interface UsageBotRowProps {
   bot: BotProfile;
   copy: UsageCopy;
   format: (value: number) => string;
+  period: UsagePeriod;
   total: UsageTotals;
-  lastSevenDays: UsageTotals;
+  /** What the bot used in `period`. */
+  inPeriod: UsageTotals;
+  /** The bot's models in `period`. */
+  models: readonly ModelUsage[];
   onReset: () => void;
 }
 
-const usdFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-});
-
-export function formatUsd(costUsd: number): string {
-  return usdFormatter.format(costUsd);
-}
-
-export function UsageTokens({
-  copy,
-  format,
-  totals,
-}: {
-  copy: UsageCopy;
-  format: (value: number) => string;
-  totals: UsageTotals;
-}) {
-  return (
-    <span className="tabular-nums">
-      {format(totals.inputTokens)} {copy.input} · {format(totals.outputTokens)}{" "}
-      {copy.output}
-      {totals.costUsd !== undefined && totals.costUsd > 0 && (
-        <span className="text-muted"> · {formatUsd(totals.costUsd)}</span>
-      )}
-    </span>
-  );
-}
-
-/** One bot: what it used in total and over the last week, with its own reset. */
+/** One bot: what it used in total and in the chosen period, with its own reset. */
 export function UsageBotRow({
   bot,
   copy,
   format,
+  period,
   total,
-  lastSevenDays,
+  inPeriod,
+  models,
   onReset,
 }: UsageBotRowProps) {
   return (
@@ -92,11 +70,29 @@ export function UsageBotRow({
             <UsageTokens copy={copy} format={format} totals={total} />
             <span className="text-muted"> · {copy.replies(total.calls)}</span>
           </dd>
-          <dt className="text-muted">{copy.lastSevenDays}</dt>
-          <dd className="text-foreground">
-            <UsageTokens copy={copy} format={format} totals={lastSevenDays} />
-          </dd>
+          {period !== "all" && (
+            <>
+              <dt className="text-muted">{copy.periodLabel[period]}</dt>
+              <dd className="text-foreground">
+                <UsageTokens copy={copy} format={format} totals={inPeriod} />
+              </dd>
+            </>
+          )}
         </dl>
+      )}
+      <UsageCostGap copy={copy} totals={total} />
+      {total.calls > 0 && (
+        <details className="text-xs md:text-[13px]">
+          <summary className="flex min-h-10 cursor-pointer items-center font-medium text-muted hover:text-foreground">
+            {copy.modelsToggle}
+          </summary>
+          <UsageModelList
+            copy={copy}
+            format={format}
+            models={models}
+            label={`${copy.byModelTitle}: ${bot.name}`}
+          />
+        </details>
       )}
 
       {total.callsWithoutUsage > 0 && (

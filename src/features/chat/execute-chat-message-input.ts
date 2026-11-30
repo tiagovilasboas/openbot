@@ -35,7 +35,11 @@ export interface ExecuteChatMessageInput {
   /** Client id of this send; only the user's own model call carries it. */
   clientMessageId?: string;
   /** Hears each finished reply of a bot; defaults to the device's usage log. */
-  onUsage?: (botId: string, usage: TokenUsage | undefined) => void;
+  onUsage?: (
+    botId: string,
+    usage: TokenUsage | undefined,
+    model?: string,
+  ) => void;
   /** A tool changed the bot's notes on the server. */
   onMemoryChanged?: (botId: string) => void;
   /** Follows the tool calls of a tool turn as they run. */

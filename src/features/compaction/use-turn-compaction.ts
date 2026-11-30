@@ -2,6 +2,7 @@ import { buildBotSystemPrompt } from "../bots/bot-system-prompt.ts";
 import type { MessageData } from "../chat/ChatMessageItem.tsx";
 import type { TurnSettings } from "../chat/turn-settings.ts";
 import { loadBotMessages } from "../chat/use-bot-messages.ts";
+import { answeringModel } from "../usage/answering-model.ts";
 import { recordUsageCall } from "../usage/usage-storage.ts";
 import { compactBeforeTurn } from "./compact-before-turn.ts";
 
@@ -31,7 +32,14 @@ export function useTurnCompaction(
       botId: activeBot.id,
       signal,
       persist: persistMessages,
-      onUsage: recordUsageCall,
+      onUsage: (botId, usage) =>
+        recordUsageCall(
+          botId,
+          usage,
+          undefined,
+          undefined,
+          answeringModel(undefined, activeBot.modelId, modelConfig?.model),
+        ),
     });
   };
 }

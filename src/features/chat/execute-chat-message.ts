@@ -13,6 +13,7 @@ import type { ModelFailure } from "@/features/model/classify-model-failure.ts";
 import type { ClientModelConfig } from "@/features/model/model-config.ts";
 import { memoryTextsForRequest } from "@/features/memory/memory-request.ts";
 import type { TokenUsage } from "@/features/model/token-usage.ts";
+import { answeringModel } from "@/features/usage/answering-model.ts";
 import { recordUsageCall } from "@/features/usage/usage-storage.ts";
 import { detectSummaryRequest } from "@/features/summary/detect-summary-request.ts";
 import { executeSummary } from "@/features/summary/execute-summary.ts";
@@ -52,7 +53,8 @@ export async function executeChatMessage({
   memoryFor = memoryTextsForRequest,
   attachments = [],
   clientMessageId,
-  onUsage = recordUsageCall,
+  onUsage = (botId, usage, model) =>
+    recordUsageCall(botId, usage, undefined, undefined, model),
   onMemoryChanged = () => undefined,
   onToolSteps,
 }: ExecuteChatMessageInput): Promise<ChatReplyOutcome> {
@@ -63,9 +65,13 @@ export async function executeChatMessage({
     attachments.length > 0
       ? fitHistoryToBytes(limited, historyByteBudget(attachments))
       : limited;
-  const countUsage = (botId: string, usage: TokenUsage | undefined) => {
+  const countUsage = (
+    botId: string,
+    usage: TokenUsage | undefined,
+    model: string | undefined,
+  ) => {
     try {
-      onUsage(botId, usage);
+      onUsage(botId, usage, model);
     } catch {
       // Counting must never break the turn.
     }
@@ -153,7 +159,17 @@ export async function executeChatMessage({
       onMemoryChanged,
       onToolSteps,
     });
-    if (result.produced) countUsage(executingBot.id, result.usage);
+    if (result.produced) {
+      countUsage(
+        executingBot.id,
+        result.usage,
+        answeringModel(
+          result.reply.failover,
+          executingBot.modelId,
+          modelConfig?.model,
+        ),
+      );
+    }
     return { ...result.reply, delegatedBot };
   }
   /** One model call; with a live board its text shows as it arrives. */
@@ -201,7 +217,16 @@ export async function executeChatMessage({
     if (outcome.kind === "text" || outcome.kind === "partial") {
       const usage = outcome.kind === "text" ? outcome.usage : undefined;
       const speaker: BotProfile | undefined = args[4];
-      countUsage((speaker ?? executingBot).id, usage);
+      const counted = speaker ?? executingBot;
+      countUsage(
+        counted.id,
+        usage,
+        answeringModel(
+          outcome.kind === "text" ? outcome.failover : undefined,
+          counted.modelId,
+          modelConfig?.model,
+        ),
+      );
     }
     return outcome;
   };
