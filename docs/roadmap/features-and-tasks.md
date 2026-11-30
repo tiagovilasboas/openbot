@@ -36,13 +36,13 @@ Este documento rastreia todas as features e casos de uso (UC-01 a UC-12) derivad
 
 | ID          | Caso de Uso | Feature                                         | Pontos | Dependência |         Status         |
 | :---------- | :---------- | :---------------------------------------------- | :----: | :---------: | :--------------------: |
-| **FEAT-08** | UC-10       | **Anexos de Arquivos e Repositórios Locais**    |   5    |   FEAT-06   |       Planejado        |
+| **FEAT-08** | UC-10       | **Anexos de Arquivos e Repositórios Locais**    |   5    |   FEAT-06   |      Em andamento      |
 | **FEAT-09** | UC-09       | **Monitoramento de Contexto & Auto-Compaction** |   5    |      —      | Concluído (#128, #129) |
 | **FEAT-10** | UC-02       | **Instalação PWA Real e HTTPS Local**           |   3    |      —      |       Planejado        |
 
 ### Tarefas da Wave 2:
 
-- [ ] **TASK-08.1**: Suporte a upload/leitura de arquivos locais de texto/código no `ChatComposer`.
+- [x] **TASK-08.1**: Suporte a upload/leitura de arquivos locais de texto/código no `ChatComposer`.
 - [ ] **TASK-08.2**: Armazenamento indexado local dos arquivos atrelados ao workspace do bot.
 - [ ] **TASK-08.3**: Injeção ponderada de trechos relevantes no contexto do modelo.
 - [x] **TASK-09.1** (#128): Contador de bytes e estimativa de tokens acumulados na conversa.
@@ -53,16 +53,16 @@ Este documento rastreia todas as features e casos de uso (UC-01 a UC-12) derivad
 
 ## 3. Wave 3: Colaboração e Multi-Agente Avançado
 
-| ID          | Caso de Uso | Feature                             | Pontos | Dependência |  Status   |
-| :---------- | :---------- | :---------------------------------- | :----: | :---------: | :-------: |
-| **FEAT-11** | UC-05       | **Canais de Equipe Compartilhados** |   5    |   FEAT-05   | Planejado |
-| **FEAT-12** | UC-05       | **Anti-Loop entre Bots Teammates**  |   3    |   FEAT-11   | Planejado |
-| **FEAT-13** | UC-01       | **Threads Paralelas de Execução**   |   3    |   FEAT-04   | Planejado |
+| ID          | Caso de Uso | Feature                             | Pontos | Dependência |      Status      |
+| :---------- | :---------- | :---------------------------------- | :----: | :---------: | :--------------: |
+| **FEAT-11** | UC-05       | **Canais de Equipe Compartilhados** |   5    |   FEAT-05   | Concluído (#236) |
+| **FEAT-12** | UC-05       | **Anti-Loop entre Bots Teammates**  |   3    |   FEAT-11   |   Em andamento   |
+| **FEAT-13** | UC-01       | **Threads Paralelas de Execução**   |   3    |   FEAT-04   |    Planejado     |
 
 ### Tarefas da Wave 3:
 
-- [ ] **TASK-11.1**: Interface de canal unificado onde múltiplos bots coexistem na mesma timeline.
-- [ ] **TASK-11.2**: Mecanismo de reatribuição e delegação de dono da tarefa (task owner).
+- [x] **TASK-11.1**: Interface de canal unificado onde múltiplos bots coexistem na mesma timeline.
+- [x] **TASK-11.2** (#236): Mecanismo de reatribuição e delegação de dono da tarefa (task owner).
 - [ ] **TASK-12.1**: Regra e instrução no prompt impedindo loops infinitos de confirmação entre agentes.
 - [ ] **TASK-13.1**: Sub-threads para rotinas ou tarefas específicas que não poluem o chat principal.
 
@@ -70,28 +70,28 @@ Este documento rastreia todas as features e casos de uso (UC-01 a UC-12) derivad
 
 ## 4. Wave 4: Automação, Rotinas e Extensões
 
-| ID          | Caso de Uso | Feature                                  | Pontos | Dependência |  Status   |
-| :---------- | :---------- | :--------------------------------------- | :----: | :---------: | :-------: |
-| **FEAT-14** | UC-06       | **Rotinas Silenciosas em Segundo Plano** |   5    |   FEAT-04   | Planejado |
-| **FEAT-15** | UC-07       | **Loopback Automation API Local**        |   3    |   FEAT-01   | Planejado |
-| **FEAT-16** | UC-11       | **Cliente MCP Dinâmico Local**           |   5    |      —      | Planejado |
+| ID          | Caso de Uso | Feature                                  | Pontos | Dependência |    Status    |
+| :---------- | :---------- | :--------------------------------------- | :----: | :---------: | :----------: |
+| **FEAT-14** | UC-06       | **Rotinas Silenciosas em Segundo Plano** |   5    |   FEAT-04   | Em andamento |
+| **FEAT-15** | UC-07       | **Loopback Automation API Local**        |   3    |   FEAT-01   |  Concluído   |
+| **FEAT-16** | UC-11       | **Cliente MCP Dinâmico Local**           |   5    |      —      | Em andamento |
 
 ### Tarefas da Wave 4:
 
-- [ ] **TASK-14.1**: Suporte aos marcadores `routine_no_update` e `routine_report_failure`.
+- [x] **TASK-14.1** (#234): Suporte aos marcadores `routine_no_update` e `routine_report_failure`.
 - [ ] **TASK-14.2**: Execução agendada via Web Workers e notificação apenas quando houver novidade.
-- [ ] **TASK-15.1**: Endpoint HTTP local para disparos vindos de scripts bash/python do usuário.
+- [x] **TASK-15.1**: Endpoint HTTP local para disparos vindos de scripts bash/python do usuário.
 - [ ] **TASK-16.1**: Descoberta e execução sob demanda de ferramentas de servidores MCP locais.
 
 ---
 
 ## 5. Wave 5: Navegação e Inspeção Web
 
-| ID          | Caso de Uso | Feature                                 | Pontos | Dependência |  Status   |
-| :---------- | :---------- | :-------------------------------------- | :----: | :---------: | :-------: |
-| **FEAT-17** | UC-08       | **Ferramenta de Inspeção de Navegador** |   5    |      —      | Planejado |
+| ID          | Caso de Uso | Feature                                 | Pontos | Dependência |    Status    |
+| :---------- | :---------- | :-------------------------------------- | :----: | :---------: | :----------: |
+| **FEAT-17** | UC-08       | **Ferramenta de Inspeção de Navegador** |   5    |      —      | Em andamento |
 
 ### Tarefas da Wave 5:
 
 - [ ] **TASK-17.1**: Conector headless CDP/Playwright local com respeito estrito a zero janelas paralelas.
-- [ ] **TASK-17.2**: Extração de DOM e resumo de páginas web sob demanda do agente.
+- [x] **TASK-17.2**: Extração de DOM e resumo de páginas web sob demanda do agente.
