@@ -33,6 +33,7 @@ import { serverToolRegistry } from "../../../tools/server/server-tools.ts";
 import { createToolStep } from "../../../tools/server/tool-step.ts";
 import { externalDataRule } from "../../../untrusted-text/wrap-external-text.ts";
 import type { AskCrewModel } from "../../run-crew-turn.ts";
+import { withHandOffTool } from "./hand-off-task-tool.ts";
 import { buildChannelRequest } from "./model-channel-asker.ts";
 
 export type ToolChannelAskerOptions = {
@@ -88,7 +89,7 @@ export function createToolChannelAsker(
       env,
     ).catch(() => "none" as const);
     const now = options.now ?? Date.now;
-    const tools =
+    const base =
       options.tools ??
       serverToolRegistry({
         db,
@@ -97,6 +98,9 @@ export function createToolChannelAsker(
         workspaceRoot: env.OPENBOT_WORKSPACE_DIR,
         extraTools: await loadMcpTools(env),
       });
+    const tools = call.channelId
+      ? withHandOffTool(base, db, call.channelId, options.now)
+      : base;
     const digest = requestDigest(
       speaker.id,
       request.language,

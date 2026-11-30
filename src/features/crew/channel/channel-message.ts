@@ -13,7 +13,9 @@ export type ChannelAuthor =
   | { kind: "specialist"; botId: string; task: string; ok: boolean }
   | { kind: "leader"; botId: string }
   /** A group member speaking for itself; `ok` false marks a failed answer. */
-  | { kind: "member"; botId: string; ok: boolean };
+  | { kind: "member"; botId: string; ok: boolean }
+  /** A line the app writes into the timeline, e.g. an owner change. */
+  | { kind: "system"; ownerBotId: string | null };
 
 /** One message of a channel. `seq` orders it: 1, 2, 3… per channel. */
 export type ChannelMessage = {
@@ -55,6 +57,9 @@ function isAuthor(value: unknown): value is ChannelAuthor {
   const raw = value as Record<string, unknown>;
   if (raw.kind === "human") {
     return raw.replyToSeq === undefined || Number.isSafeInteger(raw.replyToSeq);
+  }
+  if (raw.kind === "system") {
+    return raw.ownerBotId === null || typeof raw.ownerBotId === "string";
   }
   if (typeof raw.botId !== "string") return false;
   if (raw.kind === "leader") return true;

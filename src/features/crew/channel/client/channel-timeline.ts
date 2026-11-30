@@ -17,6 +17,8 @@ export type ChannelEntry = {
   room?: CrewRoomView;
   /** A member's answer that failed. */
   failed?: boolean;
+  /** A line the app wrote (an owner change): no author, no reply buttons. */
+  system?: boolean;
   /** The message this post answered, when the person replied to one. */
   replyTo?: { seq: number; bot: BotProfile | null; text: string };
   /** How many thread replies this message has; absent when none. */
@@ -31,6 +33,9 @@ function asRoomMessage(
   if (author.kind === "human") {
     return { id: message.seq, role: "user", text: message.text };
   }
+  if (author.kind === "system") {
+    return { id: message.seq, role: "assistant", text: message.text };
+  }
   const bot = byId.get(author.botId);
   return {
     id: message.seq,
@@ -43,6 +48,29 @@ function asRoomMessage(
         }
       : {}),
   };
+}
+
+/**
+ * Who owns the task now: the newest owner line of the loaded messages, else
+ * the owner saved with the channel (older lines may be off the page).
+ */
+export function currentOwnerId(
+  messages: readonly ChannelMessage[],
+  saved: string | undefined,
+): string | null {
+  const last = inChannelOrder(messages)
+    .filter((m) => m.author.kind === "system")
+    .at(-1);
+  if (last && last.author.kind === "system") return last.author.ownerBotId;
+  return saved ?? null;
+}
+
+function botOf(
+  author: ChannelMessage["author"],
+  byId: Map<string, BotProfile>,
+): BotProfile | null {
+  if (author.kind === "human" || author.kind === "system") return null;
+  return byId.get(author.botId) ?? null;
 }
 
 /**
@@ -76,9 +104,9 @@ export function buildChannelTimeline(
           : ordered.find((other) => other.seq === replyToSeq);
       return {
         seq: m.seq,
-        bot:
-          m.author.kind === "human" ? null : (byId.get(m.author.botId) ?? null),
+        bot: botOf(m.author, byId),
         fromPerson: m.author.kind === "human",
+        ...(m.author.kind === "system" ? { system: true } : {}),
         text: m.text,
         ...(room ? { room } : {}),
         ...(threadCounts[m.seq] ? { replyCount: threadCounts[m.seq] } : {}),
@@ -87,10 +115,7 @@ export function buildChannelTimeline(
           ? {
               replyTo: {
                 seq: target.seq,
-                bot:
-                  target.author.kind === "human"
-                    ? null
-                    : (byId.get(target.author.botId) ?? null),
+                bot: botOf(target.author, byId),
                 text: target.text,
               },
             }
