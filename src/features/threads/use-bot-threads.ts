@@ -11,6 +11,10 @@ import {
   saveBotMessages,
 } from "../chat/use-bot-messages.ts";
 import {
+  clearThreadDeletions,
+  recordThreadDeletion,
+} from "./thread-deletions.ts";
+import {
   DEFAULT_THREAD_ID,
   newThread,
   removeThread,
@@ -108,6 +112,7 @@ export function useBotThreads(botId: string, language: ChatLanguage) {
       setRemoved({ botId, thread, messages: loadBotMessages(botId, id) });
       if (selectedThreadId(botId) === id)
         selectThread(botId, DEFAULT_THREAD_ID);
+      recordThreadDeletion(botId, id);
       saveThreads(botId, removeThread(loadThreads(botId), id));
       forgetThreadMessages(botId, id);
     },
@@ -118,7 +123,11 @@ export function useBotThreads(botId: string, language: ChatLanguage) {
     if (removed?.botId !== botId) return;
     const { thread, messages } = removed;
     saveBotMessages(botId, messages, { threadId: thread.id });
-    saveThreads(botId, [...loadThreads(botId), thread]);
+    clearThreadDeletions(botId, [thread.id]);
+    saveThreads(botId, [
+      ...loadThreads(botId),
+      { ...thread, updatedAt: Date.now() },
+    ]);
     selectThread(botId, thread.id);
     setRemoved(null);
   }, [botId, removed]);

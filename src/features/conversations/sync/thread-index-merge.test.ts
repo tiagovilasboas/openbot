@@ -79,3 +79,29 @@ test("toIndexEntry shapes a thread for the server", () => {
     updatedAt: 2,
   });
 });
+
+test("a local thread the server deleted is dropped; a newer one stays", () => {
+  const th = (id: string, updatedAt: number): Thread => ({
+    id,
+    botId: "b",
+    title: id,
+    createdAt: 1,
+    updatedAt,
+  });
+  const result = mergeThreadLists(
+    "b",
+    [th("old", 5), th("same", 9), th("newer", 20)],
+    [],
+    [
+      { id: "old", deletedAt: 9 },
+      { id: "same", deletedAt: 9 },
+      { id: "newer", deletedAt: 9 },
+    ],
+  );
+  assert.deepEqual(
+    result.threads.map((x) => x.id),
+    ["newer"],
+  );
+  assert.deepEqual(result.dropped, ["old", "same"]);
+  assert.equal(result.serverStale, true);
+});

@@ -10,7 +10,7 @@ import {
   THREAD_INDEX_TITLE_MAX,
   ensureThreadIndexEntry,
   readThreadIndex,
-  replaceThreadIndex,
+  mergeThreadIndex,
 } from "./thread-index-repository.ts";
 
 function withDb(run: (db: DatabaseSync) => void) {
@@ -34,7 +34,7 @@ const entry = (id: string) => ({
 
 test("ensure adds a missing thread once, after the others", () => {
   withDb((db) => {
-    replaceThreadIndex(db, "a", [entry("x")]);
+    mergeThreadIndex(db, "a", [entry("x")]);
     assert.deepEqual(
       ensureThreadIndexEntry(db, "a", { id: "r", title: "Daily" }, 50),
       { ok: true },
@@ -75,7 +75,7 @@ test("ensure respects the per-bot cap", () => {
     const full = Array.from({ length: THREAD_INDEX_MAX_PER_BOT }, (_, i) =>
       entry(`t${i}`),
     );
-    replaceThreadIndex(db, "a", full);
+    mergeThreadIndex(db, "a", full);
     const result = ensureThreadIndexEntry(db, "a", { id: "r", title: "R" });
     assert.deepEqual(result, { ok: false, error: "too_many_threads" });
     assert.equal(readThreadIndex(db, "a").length, THREAD_INDEX_MAX_PER_BOT);

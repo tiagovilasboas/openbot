@@ -11,6 +11,10 @@ export interface ThreadListDeps {
   pushToServer(botId: string, threads: readonly Thread[]): void;
   /** Lets list changes still waiting reach the server before it is read. */
   flushPending(): Promise<void>;
+  /** Deletions made here that the server has not confirmed yet. */
+  pendingDeletions(botId: string): readonly string[];
+  /** Drops a thread the server reports deleted: its local messages go too. */
+  forgetThread(botId: string, threadId: string): void;
 }
 
 /**
@@ -25,14 +29,20 @@ export async function syncThreadList(
   const remote = await deps.api.get(botId);
   if (!remote.ok) return;
   const local = deps.loadLocal(botId).filter((t) => !isDefaultThread(t.id));
-  const { threads, serverStale } = mergeThreadLists(
+  // A deletion the server has not confirmed must not bring the thread back.
+  const pending = new Set(deps.pendingDeletions(botId));
+  const { threads, serverStale, dropped } = mergeThreadLists(
     botId,
     local,
-    remote.entries,
+    remote.entries.filter((e) => !pending.has(e.id)),
+    remote.deleted,
   );
+  dropped.forEach((id) => deps.forgetThread(botId, id));
   // Local threads come back as the same objects unless the server won.
   const changed =
-    threads.length !== local.length || threads.some((t, i) => t !== local[i]);
+    dropped.length > 0 ||
+    threads.length !== local.length ||
+    threads.some((t, i) => t !== local[i]);
   if (changed) deps.saveLocal(botId, threads);
   if (serverStale) deps.pushToServer(botId, threads);
 }

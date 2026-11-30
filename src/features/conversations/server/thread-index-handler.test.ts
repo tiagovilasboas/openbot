@@ -52,10 +52,12 @@ test("PUT then GET returns the list with no-store", async () => {
     assert.deepEqual(await read.json(), {
       botId: "b1",
       threads: [entry("default")],
+      deleted: [],
     });
     assert.deepEqual(await (await get(db, "?botId=b2")).json(), {
       botId: "b2",
       threads: [],
+      deleted: [],
     });
   });
 });
@@ -98,5 +100,40 @@ test("an oversized body is a 413", async () => {
       pad: "x".repeat(70 * 1024),
     });
     assert.equal(res.status, 413);
+  });
+});
+
+test("deleted ids are applied and GET reports the tombstones", async () => {
+  await withDb(async (db) => {
+    await put(db, "?botId=b", { threads: [entry("a"), entry("x")] });
+    const res = await put(db, "?botId=b", { threads: [], deleted: ["a"] });
+    assert.equal(res.status, 200);
+    const body = await (await get(db, "?botId=b")).json();
+    assert.deepEqual(body.threads, [entry("x")]);
+    assert.equal(body.deleted.length, 1);
+    assert.equal(body.deleted[0].id, "a");
+    assert.equal(typeof body.deleted[0].deletedAt, "number");
+    // A stale device PUTs the deleted thread back: it stays gone.
+    await put(db, "?botId=b", { threads: [entry("a")] });
+    assert.deepEqual((await (await get(db, "?botId=b")).json()).threads, [
+      entry("x"),
+    ]);
+  });
+});
+
+test("deleted must be a list of valid thread ids", async () => {
+  await withDb(async (db) => {
+    const bad = [
+      "a",
+      [1],
+      ["a/b"],
+      [null],
+      Array.from({ length: THREAD_INDEX_MAX_PER_BOT + 1 }, (_, i) => `t${i}`),
+    ];
+    for (const deleted of bad) {
+      const res = await put(db, "?botId=b", { threads: [], deleted });
+      assert.equal(res.status, 400);
+      assert.deepEqual(await res.json(), { error: "invalid_deleted" });
+    }
   });
 });
