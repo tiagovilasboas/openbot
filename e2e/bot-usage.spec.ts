@@ -41,6 +41,14 @@ test("usage per bot is summed from what the provider reported, kept on reload, a
   // Today counts inside the last 7 days.
   await expect(chiefRow.getByText("Últimos 7 dias")).toBeVisible();
   await expect(chiefRow).toContainText("2.000 entrada · 500 saída");
+  // The same replies, by the model that answered. The stub reports no cost,
+  // so it says so instead of showing $0.
+  const byModel = panel.getByRole("list", { name: "Por modelo", exact: true });
+  await expect(byModel).toContainText("e2e/stub-model");
+  await expect(byModel).toContainText("2.000 entrada · 500 saída");
+  await expect(byModel).toContainText("3 respostas");
+  await expect(byModel).toContainText("custo não informado");
+  await expect(byModel).not.toContainText("$0");
   // Other bots have not replied: nothing counted for them.
   await expect(
     panel.getByText("Nenhuma resposta contada ainda.").first(),

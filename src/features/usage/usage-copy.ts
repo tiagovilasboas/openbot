@@ -1,4 +1,5 @@
 import type { ChatLanguage } from "../chat/respond-to-message.ts";
+import type { UsagePeriod } from "./usage-aggregate.ts";
 
 /** Copy for the Usage tab of Settings. One entry per language. */
 export interface UsageCopy {
@@ -9,7 +10,6 @@ export interface UsageCopy {
   noReplies: string;
   overallTotal: string;
   total: string;
-  lastSevenDays: string;
   input: string;
   output: string;
   replies: (count: number) => string;
@@ -22,6 +22,25 @@ export interface UsageCopy {
   confirmAll: string;
   confirmAction: string;
   cancel: string;
+  periodGroup: string;
+  /** Short label on the switch; `periodLabel` names the window in the totals. */
+  periodShort: Record<UsagePeriod, string>;
+  periodLabel: Record<UsagePeriod, string>;
+  byModelTitle: string;
+  byModelHint: string;
+  noRepliesInPeriod: string;
+  unknownModel: string;
+  otherModels: string;
+  /** Shown where the provider gave no USD figure; never a $0. */
+  costNotReported: string;
+  costMissing: (count: number) => string;
+  costNote: string;
+  modelsToggle: string;
+  byDayTitle: string;
+  byDayCaption: string;
+  dayHeader: string;
+  tokensHeader: string;
+  costHeader: string;
 }
 
 const PT: UsageCopy = {
@@ -33,7 +52,6 @@ const PT: UsageCopy = {
   noReplies: "Nenhuma resposta contada ainda.",
   overallTotal: "Total geral",
   total: "Total",
-  lastSevenDays: "Últimos 7 dias",
   input: "entrada",
   output: "saída",
   replies: (count) => (count === 1 ? "1 resposta" : `${count} respostas`),
@@ -48,6 +66,32 @@ const PT: UsageCopy = {
   confirmAll: "Zerar o uso de todos os bots?",
   confirmAction: "Sim, zerar",
   cancel: "Cancelar",
+  periodGroup: "Período",
+  periodShort: { today: "Hoje", week: "7 dias", month: "30 dias", all: "Tudo" },
+  periodLabel: {
+    today: "Hoje",
+    week: "Últimos 7 dias",
+    month: "Últimos 30 dias",
+    all: "Todo o período",
+  },
+  byModelTitle: "Por modelo",
+  byModelHint: "Modelo que respondeu, no período escolhido.",
+  noRepliesInPeriod: "Nenhuma resposta neste período.",
+  unknownModel: "Modelo não registrado",
+  otherModels: "Outros modelos",
+  costNotReported: "custo não informado",
+  costMissing: (count) =>
+    count === 1
+      ? "custo não informado em 1 resposta"
+      : `custo não informado em ${count} respostas`,
+  costNote:
+    "O valor em USD é o que o provedor informou em cada resposta (o OpenRouter informa; outros provedores, como um endpoint compatível com OpenAI ou o login do ChatGPT, não). Nada é estimado.",
+  modelsToggle: "Modelos",
+  byDayTitle: "Por dia",
+  byDayCaption: "Uso dos últimos 14 dias, de todos os bots",
+  dayHeader: "Dia",
+  tokensHeader: "Tokens (entrada · saída)",
+  costHeader: "USD informado",
 };
 
 const EN: UsageCopy = {
@@ -59,7 +103,6 @@ const EN: UsageCopy = {
   noReplies: "No replies counted yet.",
   overallTotal: "Grand total",
   total: "Total",
-  lastSevenDays: "Last 7 days",
   input: "in",
   output: "out",
   replies: (count) => (count === 1 ? "1 reply" : `${count} replies`),
@@ -74,6 +117,32 @@ const EN: UsageCopy = {
   confirmAll: "Reset the usage of all bots?",
   confirmAction: "Yes, reset",
   cancel: "Cancel",
+  periodGroup: "Period",
+  periodShort: { today: "Today", week: "7 days", month: "30 days", all: "All" },
+  periodLabel: {
+    today: "Today",
+    week: "Last 7 days",
+    month: "Last 30 days",
+    all: "All time",
+  },
+  byModelTitle: "By model",
+  byModelHint: "The model that answered, over the chosen period.",
+  noRepliesInPeriod: "No replies in this period.",
+  unknownModel: "Model not recorded",
+  otherModels: "Other models",
+  costNotReported: "cost not reported",
+  costMissing: (count) =>
+    count === 1
+      ? "cost not reported for 1 reply"
+      : `cost not reported for ${count} replies`,
+  costNote:
+    "The USD figure is what the provider reported for each reply (OpenRouter does; others, such as an OpenAI-compatible endpoint or the ChatGPT sign-in, do not). Nothing is estimated.",
+  modelsToggle: "Models",
+  byDayTitle: "By day",
+  byDayCaption: "Usage over the last 14 days, all bots",
+  dayHeader: "Day",
+  tokensHeader: "Tokens (in · out)",
+  costHeader: "USD reported",
 };
 
 const ES: UsageCopy = {
@@ -86,7 +155,6 @@ const ES: UsageCopy = {
   noReplies: "Aún no hay respuestas contadas.",
   overallTotal: "Total general",
   total: "Total",
-  lastSevenDays: "Últimos 7 días",
   input: "entrada",
   output: "salida",
   replies: (count) => (count === 1 ? "1 respuesta" : `${count} respuestas`),
@@ -101,6 +169,32 @@ const ES: UsageCopy = {
   confirmAll: "¿Reiniciar el uso de todos los bots?",
   confirmAction: "Sí, reiniciar",
   cancel: "Cancelar",
+  periodGroup: "Período",
+  periodShort: { today: "Hoy", week: "7 días", month: "30 días", all: "Todo" },
+  periodLabel: {
+    today: "Hoy",
+    week: "Últimos 7 días",
+    month: "Últimos 30 días",
+    all: "Todo el período",
+  },
+  byModelTitle: "Por modelo",
+  byModelHint: "El modelo que respondió, en el período elegido.",
+  noRepliesInPeriod: "Ninguna respuesta en este período.",
+  unknownModel: "Modelo no registrado",
+  otherModels: "Otros modelos",
+  costNotReported: "costo no informado",
+  costMissing: (count) =>
+    count === 1
+      ? "costo no informado en 1 respuesta"
+      : `costo no informado en ${count} respuestas`,
+  costNote:
+    "El valor en USD es lo que el proveedor informó en cada respuesta (OpenRouter lo informa; otros, como un endpoint compatible con OpenAI o el inicio de sesión de ChatGPT, no). No se estima nada.",
+  modelsToggle: "Modelos",
+  byDayTitle: "Por día",
+  byDayCaption: "Uso de los últimos 14 días, de todos los bots",
+  dayHeader: "Día",
+  tokensHeader: "Tokens (entrada · salida)",
+  costHeader: "USD informado",
 };
 
 const USAGE_COPY: Record<ChatLanguage, UsageCopy> = { pt: PT, en: EN, es: ES };
