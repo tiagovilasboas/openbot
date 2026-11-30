@@ -9,6 +9,7 @@ import { SettingsSecuritySection } from "@/features/auth/SettingsSecuritySection
 import { IntegrationsSection } from "../integrations/client/IntegrationsSection.tsx";
 import { AutomationTokenSection } from "@/features/automation/client/AutomationTokenSection.tsx";
 import { BackupSection } from "@/features/backup/BackupSection.tsx";
+import { ClearDeviceSection } from "@/features/device-cache/ClearDeviceSection.tsx";
 import { chatCopy } from "@/features/chat/chat-copy.ts";
 import { LanguageToggle } from "@/features/chat/LanguageToggle.tsx";
 import type { ChatLanguage } from "@/features/chat/respond-to-message.ts";
@@ -152,6 +153,9 @@ export function SettingsModal({
               <BackupSection language={language} />
               <AutomationTokenSection language={language} />
             </Disclosure>
+          </div>
+          <div className="mt-4 md:mt-6">
+            <ClearDeviceSection language={language} />
           </div>
         </div>
 
