@@ -51,14 +51,14 @@ function request(path: string, baseUrl: string) {
 }
 
 test("a request with no key is served with the vault key for its origin", async () => {
-  saveRouterKey("https://router.test", "vault-key");
-  const response = await chat(request("/api/chat", "https://router.test/v1"));
+  saveRouterKey("https://93.184.216.34", "vault-key");
+  const response = await chat(request("/api/chat", "https://93.184.216.34/v1"));
   assert.equal(response.status, 200);
   assert.deepEqual(authorizations, ["Bearer vault-key"]);
 });
 
 test("the streaming route resolves the vault key too", async () => {
-  saveRouterKey("https://router.test", "vault-key");
+  saveRouterKey("https://93.184.216.34", "vault-key");
   globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
     authorizations.push(new Headers(init?.headers).get("authorization"));
     return new Response("data: [DONE]\n\n", {
@@ -66,7 +66,7 @@ test("the streaming route resolves the vault key too", async () => {
     });
   }) as typeof fetch;
   const response = await stream(
-    request("/api/chat/stream", "https://router.test/v1"),
+    request("/api/chat/stream", "https://93.184.216.34/v1"),
   );
   await response.text();
   // An empty stream may be retried on the failover model; both calls carry it.
@@ -75,7 +75,7 @@ test("the streaming route resolves the vault key too", async () => {
 });
 
 test("the vault key is not released to another origin, nor the env key", async () => {
-  saveRouterKey("https://router.test", "vault-key");
-  await chat(request("/api/chat", "https://other.test/v1"));
+  saveRouterKey("https://93.184.216.34", "vault-key");
+  await chat(request("/api/chat", "https://1.1.1.1/v1"));
   assert.deepEqual(authorizations, [null]);
 });

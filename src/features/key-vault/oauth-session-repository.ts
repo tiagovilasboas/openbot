@@ -15,7 +15,10 @@ export type OAuthSessionSecret = {
   accountLabel?: string | null;
   needsReauth?: boolean;
 };
-
+export type OAuthSessionRecord = {
+  session: OAuthSessionSecret;
+  updatedAt: number;
+};
 export type OAuthSessionSummary = {
   provider: string;
   origin: string;
@@ -24,13 +27,11 @@ export type OAuthSessionSummary = {
   needsReauth: boolean;
   accountLabel: string | null;
 };
-
 export type OAuthSessionInput = {
   provider: string;
   origin: string;
   session: OAuthSessionSecret;
 };
-
 export type OAuthClientIdentity = {
   provider: string;
   hostId: string;
@@ -49,17 +50,6 @@ type SessionRow = {
   account_label: string | null;
   updated_at: number;
 };
-
-type SummaryRow = Pick<
-  SessionRow,
-  | "provider"
-  | "origin"
-  | "expires_at"
-  | "needs_reauth"
-  | "account_label"
-  | "updated_at"
->;
-
 type IdentityRow = {
   provider: string;
   host_id: string;
@@ -67,36 +57,43 @@ type IdentityRow = {
   updated_at: number;
 };
 
+const mutationListeners = new Set<(provider: string) => void>();
+export function onOAuthSessionMutated(
+  listener: (provider: string) => void,
+): () => void {
+  mutationListeners.add(listener);
+  return () => mutationListeners.delete(listener);
+}
+const notifyMutated = (provider: string) =>
+  mutationListeners.forEach((fn) => fn(provider));
+
 function requireProvider(provider: string): string {
   const trimmed = provider.trim();
-  if (!trimmed || /[\p{Cc}\s]/u.test(trimmed)) {
+  if (!trimmed || /[\p{Cc}\s]/u.test(trimmed))
     throw new Error("invalid_provider");
-  }
   return trimmed;
 }
 
-function finiteOrNull(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function nonEmptyString(value: unknown): string | undefined {
-  return typeof value === "string" && value ? value : undefined;
-}
+const finiteOrNull = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
+const nonEmpty = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
 function normalizeSecret(
   raw: Record<string, unknown>,
 ): OAuthSessionSecret | undefined {
-  const accessToken = nonEmptyString(raw.accessToken);
+  const accessToken = nonEmpty(raw.accessToken);
   if (!accessToken) return undefined;
-  const refreshToken = nonEmptyString(raw.refreshToken);
-  const clientId = nonEmptyString(raw.clientId);
-  const hostId = nonEmptyString(raw.hostId);
+  const [rt, cid, hid] = [
+    nonEmpty(raw.refreshToken),
+    nonEmpty(raw.clientId),
+    nonEmpty(raw.hostId),
+  ];
   return {
     accessToken,
-    ...(refreshToken ? { refreshToken } : {}),
+    ...(rt ? { refreshToken: rt } : {}),
     expiresAt: finiteOrNull(raw.expiresAt),
-    ...(clientId ? { clientId } : {}),
-    ...(hostId ? { hostId } : {}),
+    ...(cid ? { clientId: cid } : {}),
+    ...(hid ? { hostId: hid } : {}),
     accountLabel:
       typeof raw.accountLabel === "string" ? raw.accountLabel : null,
     needsReauth: raw.needsReauth === true,
@@ -106,77 +103,47 @@ function normalizeSecret(
 function parseSessionSecret(plaintext: string): OAuthSessionSecret | undefined {
   try {
     const parsed: unknown = JSON.parse(plaintext);
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      Array.isArray(parsed)
-    ) {
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
       return undefined;
-    }
     return normalizeSecret(parsed as Record<string, unknown>);
   } catch {
     return undefined;
   }
 }
 
-function toIdentity(row: IdentityRow): OAuthClientIdentity {
-  return {
-    provider: row.provider,
-    hostId: row.host_id,
-    clientId: row.client_id ?? null,
-    updatedAt: row.updated_at,
-  };
-}
+const toIdentity = (r: IdentityRow): OAuthClientIdentity => ({
+  provider: r.provider,
+  hostId: r.host_id,
+  clientId: r.client_id ?? null,
+  updatedAt: r.updated_at,
+});
 
-export function saveOAuthSession(
-  db: DatabaseSync,
+function prepareSealed(
   masterKey: Buffer,
   input: OAuthSessionInput,
-  now: number = Date.now(),
-): OAuthSessionSummary {
+  now: number,
+) {
   const provider = requireProvider(input.provider);
   const origin = validateOrigin(input.origin);
   if (!origin.ok) throw new Error(origin.code);
   const payload = normalizeSecret(input.session as Record<string, unknown>);
   if (!payload) throw new Error("invalid_access_token");
-
   const serialized = JSON.stringify(payload);
   if (Buffer.byteLength(serialized, "utf8") > MAX_OAUTH_SESSION_BYTES) {
     throw new Error("oauth_session_too_large");
   }
-
-  const sealed = sealKey(
+  const s = sealKey(
     masterKey,
     provider,
     origin.value,
     serialized,
     OAUTH_SESSION_AAD_PREFIX,
   );
-  const accountLabel = payload.accountLabel ?? null;
-  const needsReauth = payload.needsReauth === true;
-
-  db.prepare(
-    `INSERT INTO oauth_sessions
-       (provider, origin, iv, tag, ciphertext, expires_at, needs_reauth, account_label, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(provider) DO UPDATE SET
-       origin = excluded.origin, iv = excluded.iv, tag = excluded.tag,
-       ciphertext = excluded.ciphertext, expires_at = excluded.expires_at,
-       needs_reauth = excluded.needs_reauth, account_label = excluded.account_label,
-       updated_at = excluded.updated_at`,
-  ).run(
-    provider,
-    origin.value,
-    sealed.iv,
-    sealed.tag,
-    sealed.ciphertext,
-    payload.expiresAt,
-    needsReauth ? 1 : 0,
-    accountLabel,
-    now,
-  );
-
-  return {
+  const [accountLabel, needsReauth] = [
+    payload.accountLabel ?? null,
+    payload.needsReauth === true,
+  ];
+  const summary: OAuthSessionSummary = {
     provider,
     origin: origin.value,
     updatedAt: now,
@@ -184,95 +151,157 @@ export function saveOAuthSession(
     needsReauth,
     accountLabel,
   };
+  const cols = [
+    origin.value,
+    s.iv,
+    s.tag,
+    s.ciphertext,
+    payload.expiresAt,
+    needsReauth ? 1 : 0,
+    accountLabel,
+    now,
+  ] as const;
+  return { provider, summary, cols };
 }
 
-export function readOAuthSession(
+export function saveOAuthSession(
+  db: DatabaseSync,
+  masterKey: Buffer,
+  input: OAuthSessionInput,
+  now = Date.now(),
+): OAuthSessionSummary {
+  const p = prepareSealed(masterKey, input, now);
+  const sql =
+    "INSERT INTO oauth_sessions (provider, origin, iv, tag, ciphertext, expires_at, needs_reauth, account_label, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(provider) DO UPDATE SET origin=excluded.origin, iv=excluded.iv, tag=excluded.tag, ciphertext=excluded.ciphertext, expires_at=excluded.expires_at, needs_reauth=excluded.needs_reauth, account_label=excluded.account_label, updated_at=excluded.updated_at";
+  db.prepare(sql).run(p.provider, ...p.cols);
+  notifyMutated(p.provider);
+  return p.summary;
+}
+
+export function updateOAuthSessionIfUnchanged(
+  db: DatabaseSync,
+  masterKey: Buffer,
+  input: OAuthSessionInput,
+  expectedUpdatedAt: number,
+  now = Date.now(),
+): boolean {
+  const p = prepareSealed(masterKey, input, now);
+  const sql =
+    "UPDATE oauth_sessions SET origin=?, iv=?, tag=?, ciphertext=?, expires_at=?, needs_reauth=?, account_label=?, updated_at=? WHERE provider = ? AND updated_at = ?";
+  return (
+    Number(
+      db.prepare(sql).run(...p.cols, p.provider, expectedUpdatedAt).changes,
+    ) > 0
+  );
+}
+
+export function readOAuthSessionRecord(
   db: DatabaseSync,
   masterKey: Buffer,
   provider: string,
   origin: string,
-): OAuthSessionSecret | undefined {
+): OAuthSessionRecord | undefined {
   const requested = validateOrigin(origin);
   if (!requested.ok) return undefined;
   const row = db
     .prepare("SELECT * FROM oauth_sessions WHERE provider = ?")
     .get(provider) as SessionRow | undefined;
   if (!row || row.origin !== requested.value) return undefined;
+  const sealed = {
+    iv: Buffer.from(row.iv),
+    tag: Buffer.from(row.tag),
+    ciphertext: Buffer.from(row.ciphertext),
+  };
   const plaintext = openKey(
     masterKey,
     row.provider,
     row.origin,
-    {
-      iv: Buffer.from(row.iv),
-      tag: Buffer.from(row.tag),
-      ciphertext: Buffer.from(row.ciphertext),
-    },
+    sealed,
     OAUTH_SESSION_AAD_PREFIX,
   );
-  if (!plaintext) return undefined;
-  const parsed = parseSessionSecret(plaintext);
+  const parsed = plaintext ? parseSessionSecret(plaintext) : undefined;
   if (!parsed) return undefined;
   return {
-    ...parsed,
-    needsReauth: Boolean(row.needs_reauth) || Boolean(parsed.needsReauth),
-    accountLabel: row.account_label ?? parsed.accountLabel ?? null,
-    expiresAt: parsed.expiresAt ?? row.expires_at ?? null,
+    session: {
+      ...parsed,
+      needsReauth: Boolean(row.needs_reauth) || Boolean(parsed.needsReauth),
+      accountLabel: row.account_label ?? parsed.accountLabel ?? null,
+      expiresAt: parsed.expiresAt ?? row.expires_at ?? null,
+    },
+    updatedAt: row.updated_at,
   };
 }
+
+export const readOAuthSession = (
+  db: DatabaseSync,
+  mk: Buffer,
+  provider: string,
+  origin: string,
+) => readOAuthSessionRecord(db, mk, provider, origin)?.session;
 
 // Never selects iv, tag, or ciphertext.
 export function listOAuthSessionSummaries(
   db: DatabaseSync,
 ): OAuthSessionSummary[] {
-  const rows = db
-    .prepare(
-      `SELECT provider, origin, expires_at, needs_reauth, account_label, updated_at
-       FROM oauth_sessions ORDER BY provider`,
-    )
-    .all() as SummaryRow[];
-  return rows.map((row) => ({
-    provider: row.provider,
-    origin: row.origin,
-    updatedAt: row.updated_at,
-    expiresAt: row.expires_at ?? null,
-    needsReauth: Boolean(row.needs_reauth),
-    accountLabel: row.account_label ?? null,
+  const sql =
+    "SELECT provider, origin, expires_at, needs_reauth, account_label, updated_at FROM oauth_sessions ORDER BY provider";
+  return (
+    db.prepare(sql).all() as Omit<SessionRow, "iv" | "tag" | "ciphertext">[]
+  ).map((r) => ({
+    provider: r.provider,
+    origin: r.origin,
+    updatedAt: r.updated_at,
+    expiresAt: r.expires_at ?? null,
+    needsReauth: Boolean(r.needs_reauth),
+    accountLabel: r.account_label ?? null,
   }));
 }
 
 export function deleteOAuthSession(db: DatabaseSync, provider: string): void {
   db.prepare("DELETE FROM oauth_sessions WHERE provider = ?").run(provider);
+  notifyMutated(provider);
 }
 
 export function markOAuthSessionNeedsReauth(
   db: DatabaseSync,
   provider: string,
-  now: number = Date.now(),
+  now = Date.now(),
 ): void {
   db.prepare(
     "UPDATE oauth_sessions SET needs_reauth = 1, updated_at = ? WHERE provider = ?",
   ).run(now, provider);
 }
 
+export function markOAuthSessionNeedsReauthIfUnchanged(
+  db: DatabaseSync,
+  provider: string,
+  expectedUpdatedAt: number,
+  now = Date.now(),
+): boolean {
+  const sql =
+    "UPDATE oauth_sessions SET needs_reauth = 1, updated_at = ? WHERE provider = ? AND updated_at = ?";
+  return (
+    Number(db.prepare(sql).run(now, provider, expectedUpdatedAt).changes) > 0
+  );
+}
+
 export function readOrCreateOAuthHostIdentity(
   db: DatabaseSync,
   provider: string,
-  now: number = Date.now(),
+  now = Date.now(),
 ): OAuthClientIdentity {
-  const cleanProvider = requireProvider(provider);
+  const p = requireProvider(provider);
   const existing = db
     .prepare("SELECT * FROM oauth_client_identities WHERE provider = ?")
-    .get(cleanProvider) as IdentityRow | undefined;
+    .get(p) as IdentityRow | undefined;
   if (existing) return toIdentity(existing);
-  db.prepare(
-    `INSERT INTO oauth_client_identities (provider, host_id, client_id, updated_at)
-     VALUES (?, ?, NULL, ?)
-     ON CONFLICT(provider) DO NOTHING`,
-  ).run(cleanProvider, randomUUID(), now);
+  const ins =
+    "INSERT INTO oauth_client_identities (provider, host_id, client_id, updated_at) VALUES (?, ?, NULL, ?) ON CONFLICT(provider) DO NOTHING";
+  db.prepare(ins).run(p, randomUUID(), now);
   return toIdentity(
     db
       .prepare("SELECT * FROM oauth_client_identities WHERE provider = ?")
-      .get(cleanProvider) as IdentityRow,
+      .get(p) as IdentityRow,
   );
 }
 
@@ -280,14 +309,14 @@ export function saveOAuthClientId(
   db: DatabaseSync,
   provider: string,
   clientId: string,
-  now: number = Date.now(),
+  now = Date.now(),
 ): OAuthClientIdentity {
-  const cleanProvider = requireProvider(provider);
-  const trimmedClientId = clientId.trim();
-  if (!trimmedClientId) throw new Error("invalid_client_id");
-  const current = readOrCreateOAuthHostIdentity(db, cleanProvider, now);
+  const p = requireProvider(provider);
+  const trimmed = clientId.trim();
+  if (!trimmed) throw new Error("invalid_client_id");
+  const current = readOrCreateOAuthHostIdentity(db, p, now);
   db.prepare(
     "UPDATE oauth_client_identities SET client_id = ?, updated_at = ? WHERE provider = ?",
-  ).run(trimmedClientId, now, cleanProvider);
-  return { ...current, clientId: trimmedClientId, updatedAt: now };
+  ).run(trimmed, now, p);
+  return { ...current, clientId: trimmed, updatedAt: now };
 }

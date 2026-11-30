@@ -27,6 +27,11 @@ test("only local host names pass, port and case ignored", () => {
     "0.0.0.0:3000",
     "192.168.1.5:3000",
     "[::2]",
+    "localhost:3000, evil.com",
+    "[::1]evil",
+    "localhost:0",
+    "localhost:70000",
+    "localhost:abc",
   ]) {
     assert.equal(isLocalHostHeader(host), false, String(host));
   }
@@ -39,6 +44,12 @@ test("each proxy marker is detected", () => {
   assert.equal(
     hasProxyMarker(new Headers({ "x-forwarded-for": "::1" })),
     false,
+  );
+  assert.equal(
+    hasProxyMarker(
+      new Headers({ "x-forwarded-for": "203.0.113.5, 127.0.0.1" }),
+    ),
+    true,
   );
 });
 
@@ -86,6 +97,17 @@ test("a direct request needs loopback, local host, no proxy, no trust flag", () 
   );
   assert.equal(
     isDirectLocalRequest(local, "::1", { OPENBOT_TRUST_PROXY: "1" }),
+    false,
+  );
+  assert.equal(
+    isDirectLocalRequest(
+      new Headers({
+        host: "localhost:3000",
+        "x-forwarded-for": "203.0.113.5",
+      }),
+      "127.0.0.1",
+      {},
+    ),
     false,
   );
 });

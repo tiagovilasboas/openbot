@@ -50,6 +50,7 @@ test("chatgpt adapter calls OpenAI chat completions with bearer token and redire
 });
 
 test("chatgpt adapter streams SSE chunks and maps upstream errors without leaking token", async () => {
+  let seenBody: unknown;
   const adapter = createChatGptAdapter({
     accessToken: "siwc-stream-secret",
     model: "gpt-4o",
@@ -59,6 +60,7 @@ test("chatgpt adapter streams SSE chunks and maps upstream errors without leakin
         (init?.headers as Record<string, string>).authorization,
         "Bearer siwc-stream-secret",
       );
+      seenBody = JSON.parse(String(init?.body));
       return streamResponse(
         routerSse(["Hello", " world"], {
           usage: { prompt_tokens: 5, completion_tokens: 2 },
@@ -69,6 +71,10 @@ test("chatgpt adapter streams SSE chunks and maps upstream errors without leakin
 
   const open = await adapter.streamReply(request);
   assert.equal(open.ok, true);
+  assert.equal((seenBody as Record<string, unknown>).stream, true);
+  assert.deepEqual((seenBody as Record<string, unknown>).stream_options, {
+    include_usage: true,
+  });
   if (!open.ok) return;
   const chunks = [];
   for await (const chunk of open.chunks) chunks.push(chunk);

@@ -60,6 +60,7 @@ export async function startOAuthConnect(
     verifier,
     redirectUri: built.redirectUri,
     ...(built.nonce ? { nonce: built.nonce } : {}),
+    ...(built.clientId ? { clientId: built.clientId } : {}),
     createdAt: deps.clock(),
   });
   return { ok: true, authorizeUrl: built.authorizeUrl };

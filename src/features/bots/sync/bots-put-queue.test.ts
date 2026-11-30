@@ -124,3 +124,101 @@ test("flushing an empty queue reports nothing", async () => {
   await queue.flush();
   assert.deepEqual(drained, []);
 });
+
+test("concurrent enqueue during in-flight PUT completes before flush resolves", async () => {
+  let releaseFirst!: () => void;
+  const firstGate = new Promise<void>((resolve) => {
+    releaseFirst = resolve;
+  });
+  const sent: BotsPayload[] = [];
+  const queue = createBotsPutQueue({
+    delayMs: 50,
+    send: async (p) => {
+      sent.push(p);
+      if (sent.length === 1) await firstGate;
+      return {
+        ok: true,
+        state: {
+          bots: p.bots,
+          activeBotId: p.activeBotId,
+          mainBotId: p.mainBotId,
+        },
+      };
+    },
+  });
+  queue.noteServerMain(a!.id);
+  queue.enqueue(payload([a!], a!.id));
+  const firstFlush = queue.flush();
+  await Promise.resolve();
+  queue.enqueue(payload([a!, b!], a!.id));
+  releaseFirst();
+  await firstFlush;
+  // A second flush immediately after or the original flush when enqueued mid-flight must have sent both.
+  assert.deepEqual(
+    sent.map((p) => p.bots.length),
+    [1, 2],
+  );
+});
+
+test("flush waits for writes enqueued right as the in-flight PUT finishes", async () => {
+  const sent: BotsPayload[] = [];
+  let triggerConcurrent = true;
+  const queue = createBotsPutQueue({
+    delayMs: 50,
+    send: async (p) => {
+      sent.push(p);
+      await Promise.resolve();
+      return {
+        ok: true,
+        state: {
+          bots: p.bots,
+          activeBotId: p.activeBotId,
+          mainBotId: p.mainBotId,
+        },
+      };
+    },
+    onResult: () => {
+      if (triggerConcurrent) {
+        triggerConcurrent = false;
+        queue.enqueue(payload([a!, b!], a!.id));
+      }
+    },
+  });
+  queue.noteServerMain(a!.id);
+  queue.enqueue(payload([a!], a!.id));
+  await queue.flush();
+  assert.deepEqual(
+    sent.map((p) => p.bots.length),
+    [1, 2],
+  );
+});
+
+test("send rejection clears inFlight so subsequent writes still coalesce properly", async () => {
+  let attempt = 0;
+  const sent: BotsPayload[] = [];
+  const queue = createBotsPutQueue({
+    delayMs: 5,
+    send: async (p) => {
+      attempt += 1;
+      sent.push(p);
+      if (attempt === 1) throw new Error("network down");
+      return {
+        ok: true,
+        state: {
+          bots: p.bots,
+          activeBotId: p.activeBotId,
+          mainBotId: p.mainBotId,
+        },
+      };
+    },
+  });
+  queue.noteServerMain(a!.id);
+  queue.enqueue(payload([a!], a!.id));
+  await assert.rejects(() => queue.flush(), /network down/);
+
+  queue.enqueue(payload([a!, b!], a!.id));
+  queue.enqueue(payload([a!, b!, c!], a!.id));
+  await queue.flush();
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1]!.bots.length, 3);
+});

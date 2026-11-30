@@ -60,7 +60,10 @@ test("usage from several chunks is merged without losing earlier counts", async 
   const events = await run(
     adapter("m", async () =>
       opened(
-        { type: "usage", usage: { inputTokens: 5, outputTokens: 1 } },
+        {
+          type: "usage",
+          usage: { inputTokens: 5, outputTokens: 1, costUsd: 0.002 },
+        },
         { type: "delta", text: "a" },
         { type: "usage", usage: { inputTokens: undefined, outputTokens: 8 } },
       ),
@@ -71,8 +74,37 @@ test("usage from several chunks is merged without losing earlier counts", async 
     type: "done",
     provider: "local",
     model: "m",
-    usage: { inputTokens: 5, outputTokens: 8 },
+    usage: { inputTokens: 5, outputTokens: 8, costUsd: 0.002 },
   });
+});
+
+test("explicit fallback: null skips resolveAutoFallbackAdapter even with chatgpt fallbackConfig", async () => {
+  let fetched = false;
+  const events: ChatStreamEvent[] = [];
+  for await (const event of streamWithFailover({
+    request: {
+      ...request,
+      fallbackConfig: { provider: "chatgpt", model: "gpt-4o" },
+    },
+    primary: adapter("m", async () => ({
+      ok: false,
+      code: "provider_rejected",
+      provider: "local",
+      detail: "429: rate_limited",
+    })),
+    fallback: null,
+    fetchImpl: async () => {
+      fetched = true;
+      throw new Error("must not call fallback fetch");
+    },
+    signal: new AbortController().signal,
+  })) {
+    events.push(event);
+  }
+  assert.equal(fetched, false);
+  assert.deepEqual(events, [
+    { type: "error", code: "rate_limit", provider: "local", status: 429 },
+  ]);
 });
 
 test("without a fallback, the primary's failure is the final error", async () => {

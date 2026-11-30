@@ -39,7 +39,7 @@ afterEach(() => {
 
 const routerConfig = {
   provider: "router",
-  baseUrl: "https://router.test/v1",
+  baseUrl: "https://93.184.216.34/v1",
   model: "vendor/model-a",
   apiKey: "client-key",
 };
@@ -100,7 +100,7 @@ test("a valid request streams start, deltas and done as NDJSON", async () => {
     },
   ]);
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].url, "https://router.test/v1/chat/completions");
+  assert.equal(sent[0].url, "https://93.184.216.34/v1/chat/completions");
   assert.equal(sent[0].body.stream, true);
   assert.deepEqual((sent[0].body.messages as unknown[])[0], {
     role: "system",

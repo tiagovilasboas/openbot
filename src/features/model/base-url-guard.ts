@@ -5,7 +5,11 @@ import { classifyIpLiteral } from "./ip-address-policy.ts";
 export type HostResolver = (hostname: string) => Promise<string[]>;
 
 export type BlockReason =
-  "invalid_url" | "credentials" | "blocked_host" | "blocked_address";
+  | "invalid_url"
+  | "credentials"
+  | "blocked_host"
+  | "blocked_address"
+  | "dns_failed";
 
 /**
  * The addresses a hostname was checked against. The connection must use
@@ -44,8 +48,7 @@ function isLoopbackName(hostname: string): boolean {
 }
 
 function isAllowedAddress(address: string): boolean {
-  const verdict = classifyIpLiteral(address);
-  return verdict === "public" || verdict === "loopback";
+  return classifyIpLiteral(address) === "public";
 }
 
 /**
@@ -98,8 +101,10 @@ export async function checkBaseUrl(
   try {
     addresses = await resolver(hostname);
   } catch {
-    // Unresolvable: an empty pin makes the connection fail as unreachable.
-    return { ok: true, pin: { hostname, addresses: [] } };
+    return { ok: false, reason: "dns_failed" };
+  }
+  if (addresses.length === 0) {
+    return { ok: false, reason: "dns_failed" };
   }
   return addresses.every(isAllowedAddress)
     ? { ok: true, pin: { hostname, addresses } }

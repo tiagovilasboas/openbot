@@ -1,6 +1,7 @@
 import type { ConnectFailure } from "../core/index.ts";
 import type { ExchangeResult, OAuthProviderSpec } from "./oauth-provider.ts";
 import { createNonce } from "./pkce.ts";
+import { verifyChatgptIdToken } from "./verify-id-token.ts";
 
 /**
  * OpenAI Sign in with ChatGPT (SIWC) PKCE endpoints and official client flow.
@@ -19,6 +20,7 @@ export const CHATGPT_SIWC_SCOPE =
 export const CHATGPT_RESOURCE = "https://api.openai.com/v1";
 
 const EXCHANGE_TIMEOUT_MS = 15_000;
+const OAIAPP_CLIENT_ID_RE = /^oaiapp_[A-Za-z0-9_-]{4,128}$/;
 
 function nonEmptyString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
@@ -28,25 +30,6 @@ function nonEmptyString(value: unknown): string | undefined {
 
 function failureForStatus(status: number): ConnectFailure {
   return status >= 400 && status < 500 ? "invalid_key" : "network";
-}
-
-function decodeJwtPayload(token: string): Record<string, unknown> | null {
-  const parts = token.split(".");
-  if (parts.length !== 3 || !parts[1]) return null;
-  try {
-    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
-    const binary = atob(padded);
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    return typeof parsed === "object" &&
-      parsed !== null &&
-      !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 function extractAccountLabel(
@@ -65,6 +48,30 @@ function extractAccountLabel(
     if (plan) return plan;
   }
   return null;
+}
+
+function registeredClientFor(
+  pendingClientId: string | undefined,
+  savedClientId: string | undefined,
+): string | undefined {
+  if (pendingClientId && pendingClientId !== CHATGPT_DYNAMIC_CLIENT_ID) {
+    return pendingClientId;
+  }
+  if (savedClientId && savedClientId !== CHATGPT_DYNAMIC_CLIENT_ID) {
+    return savedClientId;
+  }
+  return undefined;
+}
+
+function parseDynamicClientId(
+  value: string | undefined,
+): { ok: true; clientId: string | undefined } | { ok: false } {
+  if (!value || value === CHATGPT_DYNAMIC_CLIENT_ID) {
+    return { ok: true, clientId: undefined };
+  }
+  return OAIAPP_CLIENT_ID_RE.test(value)
+    ? { ok: true, clientId: value }
+    : { ok: false };
 }
 
 export function chatgptRedirectUriFor(origin: string, id: string): string {
@@ -122,6 +129,7 @@ export const chatgptSiwcOAuthProvider: OAuthProviderSpec = {
       }),
       redirectUri,
       nonce,
+      clientId,
     };
   },
 
@@ -135,9 +143,22 @@ export const chatgptSiwcOAuthProvider: OAuthProviderSpec = {
     clientIdentities,
   }): Promise<ExchangeResult> {
     const savedClientId = nonEmptyString(clientIdentities?.readClientId(id));
+    const pendingClientId = nonEmptyString(pending.clientId);
+    const registeredClientId = registeredClientFor(
+      pendingClientId,
+      savedClientId,
+    );
     const callbackClientId = nonEmptyString(clientId);
+
+    let validCallbackClientId: string | undefined;
+    if (!registeredClientId) {
+      const parsed = parseDynamicClientId(callbackClientId);
+      if (!parsed.ok) return { ok: false, reason: "invalid_key" };
+      validCallbackClientId = parsed.clientId;
+    }
+
     const requestClientId =
-      callbackClientId ?? savedClientId ?? CHATGPT_DYNAMIC_CLIENT_ID;
+      registeredClientId ?? validCallbackClientId ?? CHATGPT_DYNAMIC_CLIENT_ID;
     const hostId = clientIdentities?.readOrCreateHostId(id);
 
     const form = new URLSearchParams({
@@ -178,28 +199,47 @@ export const chatgptSiwcOAuthProvider: OAuthProviderSpec = {
       return { ok: false, reason: "invalid_key" };
     }
 
-    const idToken = nonEmptyString(payload.id_token);
-    const idClaims = idToken ? decodeJwtPayload(idToken) : null;
-    if (idToken && !idClaims) {
-      return { ok: false, reason: "invalid_key" };
+    const tokenClientId = nonEmptyString(payload.client_id);
+    let validTokenClientId: string | undefined;
+    if (registeredClientId) {
+      if (tokenClientId && tokenClientId !== registeredClientId) {
+        return { ok: false, reason: "invalid_key" };
+      }
+    } else {
+      const parsed = parseDynamicClientId(tokenClientId);
+      if (!parsed.ok) return { ok: false, reason: "invalid_key" };
+      validTokenClientId = parsed.clientId;
     }
-    if (idClaims && pending.nonce && idClaims.nonce !== pending.nonce) {
+
+    const issuedClientId = registeredClientId
+      ? undefined
+      : (validTokenClientId ?? validCallbackClientId);
+    const expectedClientId =
+      registeredClientId ?? issuedClientId ?? requestClientId;
+
+    const idToken = nonEmptyString(payload.id_token);
+    if (pending.nonce && !idToken) {
       return { ok: false, reason: "invalid_key" };
     }
 
-    const tokenClientId = nonEmptyString(payload.client_id);
-    const issuedClientId =
-      (callbackClientId && callbackClientId !== CHATGPT_DYNAMIC_CLIENT_ID
-        ? callbackClientId
-        : undefined) ??
-      (tokenClientId && tokenClientId !== CHATGPT_DYNAMIC_CLIENT_ID
-        ? tokenClientId
-        : undefined);
-    if (issuedClientId && clientIdentities) {
+    let verifiedIdClaims: Record<string, unknown> | null = null;
+    if (idToken) {
+      const verified = await verifyChatgptIdToken({
+        token: idToken,
+        http,
+        clock,
+        expectedClientId,
+        ...(pending.nonce ? { expectedNonce: pending.nonce } : {}),
+      });
+      if (!verified.ok) return { ok: false, reason: verified.reason };
+      verifiedIdClaims = verified.claims;
+    }
+
+    if (!registeredClientId && issuedClientId && clientIdentities) {
       clientIdentities.saveClientId(id, issuedClientId);
     }
 
-    const finalClientId = issuedClientId ?? savedClientId;
+    const finalClientId = registeredClientId ?? issuedClientId;
     const refreshToken = nonEmptyString(payload.refresh_token);
     const expiresAt =
       typeof payload.expires_in === "number" &&
@@ -207,9 +247,7 @@ export const chatgptSiwcOAuthProvider: OAuthProviderSpec = {
       payload.expires_in > 0
         ? clock() + Math.floor(payload.expires_in * 1000)
         : null;
-    const accountLabel =
-      extractAccountLabel(idClaims) ??
-      extractAccountLabel(decodeJwtPayload(accessToken));
+    const accountLabel = extractAccountLabel(verifiedIdClaims);
 
     return {
       ok: true,

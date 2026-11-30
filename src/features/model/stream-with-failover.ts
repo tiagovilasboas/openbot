@@ -31,9 +31,11 @@ export interface StreamWithFailoverOptions {
 
 /** Later counts win, but a missing count never erases an earlier one. */
 function mergeUsage(into: StreamUsage, more: StreamUsage): StreamUsage {
+  const costUsd = more.costUsd ?? into.costUsd;
   return {
     inputTokens: more.inputTokens ?? into.inputTokens,
     outputTokens: more.outputTokens ?? into.outputTokens,
+    ...(costUsd !== undefined ? { costUsd } : {}),
   };
 }
 
@@ -193,13 +195,14 @@ export async function* streamWithFailover(
 
   if (attempt.kind === "failed" && attempt.code !== "blocked_base_url") {
     const secondary =
-      options.fallback ??
-      resolveAutoFallbackAdapter(
-        primary,
-        request,
-        options.env,
-        options.fetchImpl,
-      );
+      options.fallback !== undefined
+        ? options.fallback
+        : resolveAutoFallbackAdapter(
+            primary,
+            request,
+            options.env,
+            options.fetchImpl,
+          );
     if (secondary) {
       const first = attempt;
       // The bot's model id belongs to the primary provider, not the fallback.

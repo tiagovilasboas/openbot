@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { executeWithFailover } from "./failover-runner.ts";
+import {
+  executeWithFailover,
+  resolveAutoFallbackAdapter,
+} from "./failover-runner.ts";
 import type { ModelAdapter, ModelRequest } from "./model-adapter.ts";
 
 const sampleRequest: ModelRequest = {
@@ -112,4 +115,55 @@ test("executeWithFailover returns failure when both primary and fallback fail", 
   if (!result.ok) {
     assert.equal(result.code, "provider_rejected");
   }
+});
+
+test("executeWithFailover skips auto fallback when fallbackAdapter is explicitly null", async () => {
+  let fetched = false;
+  const primaryAdapter: ModelAdapter = {
+    provider: "router",
+    model: "openrouter/free",
+    async generateReply() {
+      return {
+        ok: false,
+        code: "provider_rejected",
+        provider: "router",
+        detail: "429: Rate limit exceeded",
+      };
+    },
+  };
+
+  const result = await executeWithFailover({
+    request: {
+      ...sampleRequest,
+      fallbackConfig: { provider: "chatgpt", model: "gpt-4o" },
+    },
+    primaryAdapter,
+    fallbackAdapter: null,
+    fetchImpl: async () => {
+      fetched = true;
+      throw new Error("must not call fallback fetch");
+    },
+  });
+
+  assert.equal(fetched, false);
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.code, "provider_rejected");
+  }
+});
+
+test("resolveAutoFallbackAdapter returns null for chatgpt fallbackConfig without oauthTokens", () => {
+  const primaryAdapter: ModelAdapter = {
+    provider: "router",
+    model: "openrouter/free",
+    async generateReply() {
+      return { ok: false, code: "provider_unreachable", provider: "router" };
+    },
+  };
+
+  const resolved = resolveAutoFallbackAdapter(primaryAdapter, {
+    ...sampleRequest,
+    fallbackConfig: { provider: "chatgpt", model: "gpt-4o" },
+  });
+  assert.equal(resolved, null);
 });

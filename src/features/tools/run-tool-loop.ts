@@ -1,5 +1,6 @@
 import type { ChatStreamEvent } from "../model/stream-events.ts";
 import type { ToolCallChunk } from "../model/tool-wire.ts";
+import { capCostUsd } from "../usage/usage-record.ts";
 import { previewOf } from "./run-tool-call.ts";
 import { resolvePendingCalls } from "./resolve-pending-calls.ts";
 import { spend, TOOL_BUDGET, type ToolBudget } from "./tool-budget.ts";
@@ -44,9 +45,14 @@ function addUsage(into: Done["usage"], more: Done["usage"]): Done["usage"] {
   if (!into) return more;
   const sum = (a?: number, b?: number) =>
     a === undefined && b === undefined ? undefined : (a ?? 0) + (b ?? 0);
+  const costUsd =
+    into.costUsd !== undefined || more.costUsd !== undefined
+      ? capCostUsd((into.costUsd ?? 0) + (more.costUsd ?? 0))
+      : undefined;
   return {
     inputTokens: sum(into.inputTokens, more.inputTokens),
     outputTokens: sum(into.outputTokens, more.outputTokens),
+    ...(costUsd !== undefined ? { costUsd } : {}),
   };
 }
 

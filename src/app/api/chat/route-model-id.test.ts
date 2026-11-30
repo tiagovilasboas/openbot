@@ -29,7 +29,7 @@ function post(extra: Record<string, unknown>) {
         messages: [{ role: "user", text: "hello" }],
         config: {
           provider: "router",
-          baseUrl: "https://router.test/v1",
+          baseUrl: "https://93.184.216.34/v1",
           model: "vendor/global",
           apiKey: "client-key",
         },

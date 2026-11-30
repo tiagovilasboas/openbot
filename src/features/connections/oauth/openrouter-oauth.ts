@@ -12,6 +12,7 @@ import type {
 
 export const OPENROUTER_AUTH_URL = "https://openrouter.ai/auth";
 export const OPENROUTER_KEYS_URL = "https://openrouter.ai/api/v1/auth/keys";
+const EXCHANGE_TIMEOUT_MS = 15_000;
 
 /** Where the provider sends the browser back: the app, with the Connect's state. */
 export function callbackUrlFor(
@@ -64,6 +65,8 @@ export async function exchangeCode(
         code_verifier: verifier,
         code_challenge_method: "S256",
       }),
+      redirect: "error",
+      signal: AbortSignal.timeout(EXCHANGE_TIMEOUT_MS),
     });
   } catch {
     return { ok: false, reason: "network" };

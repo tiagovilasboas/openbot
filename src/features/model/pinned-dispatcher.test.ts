@@ -80,52 +80,128 @@ test("public for the check, private afterwards: the connection keeps the public 
   assert.equal(calls.length, 2, "the connection path never re-resolves");
 });
 
-test("real fetch connects to the pinned address with the original Host", async () => {
+test("pinnedDispatcher connects to the pinned address with the original Host", async () => {
   const { server, port, hosts } = await startServer((_req, res) =>
     res.end("{}"),
   );
-  // Loopback stands in for the allowed answer, a private one comes after.
-  const { resolver, calls } = rebindingResolver(["127.0.0.1"], ["10.0.0.1"]);
   const url = `http://rebind.test:${port}/v1`;
   try {
-    const response = await modelFetch(
-      fetch,
-      url,
-      {},
-      {
-        guardUrl: true,
-        resolver,
-      },
-    );
+    const dispatcher = pinnedDispatcher({
+      hostname: "rebind.test",
+      addresses: ["127.0.0.1"],
+    });
+    assert.ok(dispatcher);
+    const response = await fetch(url, { dispatcher } as RequestInit);
     assert.equal(await response.text(), "{}");
     assert.deepEqual(hosts, [`rebind.test:${port}`]);
-    assert.equal(calls.length, 1, "one DNS answer serves check and connect");
 
+    // An external domain resolving to loopback is blocked by modelFetch before dialing.
     await assert.rejects(
-      modelFetch(fetch, url, {}, { guardUrl: true, resolver }),
+      modelFetch(
+        fetch,
+        url,
+        {},
+        { guardUrl: true, resolver: async () => ["127.0.0.1"] },
+      ),
       BlockedBaseUrlError,
     );
     assert.equal(hosts.length, 1);
+
+    // Literal localhost works end-to-end through modelFetch + pinnedDispatcher.
+    const localResponse = await modelFetch(
+      fetch,
+      `http://localhost:${port}/v1`,
+      {},
+      { guardUrl: true },
+    );
+    assert.equal(await localResponse.text(), "{}");
+    assert.deepEqual(hosts, [`rebind.test:${port}`, `localhost:${port}`]);
   } finally {
     server.close();
   }
 });
 
-test("real fetch never dials a name the pin does not cover", async () => {
-  // rebind.test is unresolvable by design: only the pin can route it.
+test("modelFetch pins public DNS once and refuses subsequent private rebinding", async () => {
+  const { resolver, calls } = rebindingResolver(["8.8.8.8"], ["10.0.0.1"]);
+  const seen: Array<RequestInit & { dispatcher?: unknown }> = [];
+  const recordingFetch: typeof fetch = async (_url, init) => {
+    seen.push((init ?? {}) as RequestInit & { dispatcher?: unknown });
+    return new Response("{}");
+  };
+  const url = "https://rebind.example/v1";
+  const response = await modelFetch(
+    recordingFetch,
+    url,
+    {},
+    { guardUrl: true, resolver },
+  );
+  assert.equal(await response.text(), "{}");
+  assert.equal(calls.length, 1);
+  assert.ok(seen[0]?.dispatcher);
+
+  await assert.rejects(
+    modelFetch(recordingFetch, url, {}, { guardUrl: true, resolver }),
+    BlockedBaseUrlError,
+  );
+  assert.equal(seen.length, 1);
+});
+
+test("empty DNS fails closed in modelFetch and never dials in pinnedDispatcher", async () => {
   const { resolver } = rebindingResolver([]);
   await assert.rejects(
     modelFetch(
       fetch,
       "http://rebind.test:9/v1",
       {},
-      {
-        guardUrl: true,
-        resolver,
-      },
+      { guardUrl: true, resolver },
     ),
+    BlockedBaseUrlError,
+  );
+  const dispatcher = pinnedDispatcher({
+    hostname: "rebind.test",
+    addresses: [],
+  });
+  assert.ok(dispatcher);
+  await assert.rejects(
+    fetch("http://rebind.test:9/v1", { dispatcher } as RequestInit),
     (error: Error) => !(error instanceof BlockedBaseUrlError),
   );
+});
+
+test("modelFetch fails closed when global dispatcher is not undici Agent", async () => {
+  const key = Symbol.for("undici.globalDispatcher.1");
+  const globals = globalThis as Record<symbol, unknown>;
+  // Ensure undici global dispatcher is initialized and populate the pool first.
+  const initial = pinnedDispatcher({
+    hostname: "a.example",
+    addresses: ["8.8.8.8"],
+  });
+  assert.ok(initial);
+  const previous = globals[key];
+  class EnvHttpProxyAgent {}
+  globals[key] = new EnvHttpProxyAgent();
+  let called = false;
+  try {
+    assert.equal(
+      pinnedDispatcher({ hostname: "a.example", addresses: ["8.8.8.8"] }),
+      null,
+    );
+    await assert.rejects(
+      modelFetch(
+        async () => {
+          called = true;
+          return new Response("{}");
+        },
+        "https://a.example/v1",
+        {},
+        { guardUrl: true, resolver: async () => ["8.8.8.8"] },
+      ),
+      BlockedBaseUrlError,
+    );
+    assert.equal(called, false);
+  } finally {
+    globals[key] = previous;
+  }
 });
 
 test("guarded fetch refuses to follow a redirect", async () => {

@@ -41,6 +41,12 @@ test("parseRepoReference rejects invalid or reserved repository formats", () => 
   assert.equal(parseRepoReference("too/many/nested/slashes"), null);
   assert.equal(parseRepoReference("https://github.com/settings/profile"), null);
   assert.equal(parseRepoReference("e/ou"), null);
+  assert.equal(parseRepoReference("acme/.."), null);
+  assert.equal(parseRepoReference("acme/."), null);
+  assert.equal(parseRepoReference("../repo"), null);
+  assert.equal(parseRepoReference("./repo"), null);
+  assert.equal(parseRepoReference("https://github.com/acme/.."), null);
+  assert.equal(parseRepoReference("acme/..git"), null);
 });
 
 test("detectGitHubRequest identifies user intent and extracts repo reference", () => {

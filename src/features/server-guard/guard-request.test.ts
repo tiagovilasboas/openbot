@@ -118,6 +118,83 @@ test("safeEqual compares in constant time over equal-length buffers", () => {
   assert.equal(safeEqual("", "a"), false);
 });
 
+test("DNS rebinding Host and untrusted proxy markers are refused without a token", () => {
+  const guard = createRequestGuard({});
+  const rebind = guard(
+    post({
+      host: "evil.com:3000",
+      origin: "http://evil.com:3000",
+    }),
+  );
+  assert.deepEqual(rebind, {
+    ok: false,
+    status: 403,
+    error: "access_token_required",
+  });
+
+  const untrustedMarkers: Record<string, string>[] = [
+    { via: "1.1 tunnel" },
+    { forwarded: "for=203.0.113.9" },
+    { "x-real-ip": "203.0.113.9" },
+    { "cf-connecting-ip": "203.0.113.9" },
+    { "x-forwarded-host": "evil.com:3000" },
+    { "x-forwarded-for": "203.0.113.9, 127.0.0.1" },
+  ];
+  for (const extra of untrustedMarkers) {
+    const decision = guard(post({ ...clientOnly, ...extra }));
+    assert.deepEqual(decision, {
+      ok: false,
+      status: 403,
+      error: "access_token_required",
+    });
+  }
+
+  const noHost = guard({
+    method: "POST",
+    headers: new Headers(clientOnly),
+    ip: "shared",
+    address: "127.0.0.1",
+  });
+  assert.deepEqual(noHost, {
+    ok: false,
+    status: 403,
+    error: "access_token_required",
+  });
+});
+
+test("Request URL fallback works when explicit Host header is absent", () => {
+  const guard = createRequestGuard({});
+  const localReq = new Request("http://localhost:3000/api/chat", {
+    method: "POST",
+    headers: clientOnly,
+  });
+  assert.deepEqual(
+    guard({
+      method: localReq.method,
+      url: localReq.url,
+      headers: localReq.headers,
+      ip: "shared",
+      address: "127.0.0.1",
+    }),
+    { ok: true },
+  );
+
+  const evilReq = new Request("http://evil.com:3000/api/chat", {
+    method: "POST",
+    headers: clientOnly,
+  });
+  assert.deepEqual(
+    guard({
+      method: evilReq.method,
+      url: evilReq.url,
+      headers: evilReq.headers,
+      ip: "shared",
+      address: "127.0.0.1",
+    }),
+    { ok: false, status: 403, error: "access_token_required" },
+  );
+});
+
 test("limiter forgets old clients", () => {
   let time = 0;
   const limiter = createRateLimiter(1, () => time);
