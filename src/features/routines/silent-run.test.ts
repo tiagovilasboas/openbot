@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   failureReason,
+  failureRule,
   isNothingNew,
   isReportedFailure,
   NO_UPDATE_MARKER,
@@ -29,17 +30,23 @@ test("only a reply that is just the marker is nothing new", () => {
 
 test("every language tells the model about the failure marker", () => {
   for (const language of ["pt", "en", "es"] as const)
-    for (const silent of [true, false])
-      assert.match(
-        routinePrompt("x", silent, language),
-        /\[\[report-failure\]\]/,
-      );
+    assert.match(failureRule(language), /\[\[report-failure\]\]/);
+});
+
+test("the failure rule stays out of the task text", () => {
+  for (const silent of [true, false])
+    assert.doesNotMatch(routinePrompt("x", silent, "pt"), /report-failure/);
+  assert.equal(routinePrompt("diga olá", false, "pt"), "diga olá");
 });
 
 test("a reply containing the failure marker is a reported failure", () => {
   assert.equal(isReportedFailure(REPORT_FAILURE_MARKER), true);
   assert.equal(isReportedFailure("No access. [[REPORT-FAILURE]]"), true);
   assert.equal(isReportedFailure("All fine"), false);
+  assert.equal(
+    isReportedFailure("Echo: include [[report-failure]] in the reply"),
+    false,
+  );
 });
 
 test("the failure reason is the reply without the marker", () => {

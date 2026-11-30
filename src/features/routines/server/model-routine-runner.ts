@@ -6,6 +6,7 @@ import { chainedPrompt } from "../routine-chain.ts";
 import { withGoalContext } from "./routine-goal.ts";
 import {
   failureReason,
+  failureRule,
   isReportedFailure,
   routinePrompt,
 } from "../silent-run.ts";
@@ -44,7 +45,10 @@ export function createModelRoutineRunner(
       routine.botId,
       [{ role: "user", text }],
       env,
-      previousOutput ? externalDataRule : undefined,
+      (language) =>
+        previousOutput
+          ? `${externalDataRule(language)}\n\n${failureRule(language)}`
+          : failureRule(language),
       usageSource,
     );
     // The bot said it could not do the job: a failed run that keeps its reason.
