@@ -123,7 +123,7 @@ async function toolsOf(
 }
 
 /** Tools of every configured enabled MCP server; none when unset or invalid. */
-export async function loadMcpTools(
+export async function loadMcpToolCatalog(
   env: Env,
   deps: Pick<McpClientDeps, "fetchImpl"> & ResolveMcpDeps = {},
 ): Promise<ToolDefinition<Args>[]> {

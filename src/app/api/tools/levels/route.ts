@@ -3,7 +3,7 @@ import {
   handlePutLevel,
 } from "../../../../features/tools/server/levels-handler.ts";
 import { serverToolRegistry } from "../../../../features/tools/server/server-tools.ts";
-import { loadMcpTools } from "../../../../features/mcp/server/mcp-tools.ts";
+import { loadMcpTools } from "../../../../features/mcp/server/mcp-on-demand-tools.ts";
 import { getLocalStore } from "../../../../shared/local-store/local-store.ts";
 
 export const dynamic = "force-dynamic";

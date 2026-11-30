@@ -176,7 +176,8 @@ test("every parity tool is offered to the model on the first step", async () => 
       "workspace_list",
       "workspace_read",
       "workspace_write",
-      "mcp__local__echo",
+      "mcp_search",
+      "mcp_call",
     ]) {
       assert.ok(offered.includes(name), `${name} missing from ${offered}`);
     }
@@ -232,8 +233,9 @@ test("schedule_wakeup leaves a one-time routine in its own thread", async () => 
 
 test("an MCP tool runs on the MCP server and comes back as data", async () => {
   await withSetup(async ({ db, env, mcpCalls }) => {
-    const { toolMessage } = await callAndApprove(db, env, "mcp__local__echo", {
-      text: "hello",
+    const { toolMessage } = await callAndApprove(db, env, "mcp_call", {
+      tool: "mcp__local__echo",
+      arguments: { text: "hello" },
     });
     assert.deepEqual(mcpCalls, [
       { name: "echo", arguments: { text: "hello" } },
