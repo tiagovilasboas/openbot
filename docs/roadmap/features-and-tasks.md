@@ -56,14 +56,14 @@ Este documento rastreia todas as features e casos de uso (UC-01 a UC-12) derivad
 | ID          | Caso de Uso | Feature                             | Pontos | Dependência |      Status      |
 | :---------- | :---------- | :---------------------------------- | :----: | :---------: | :--------------: |
 | **FEAT-11** | UC-05       | **Canais de Equipe Compartilhados** |   5    |   FEAT-05   | Concluído (#236) |
-| **FEAT-12** | UC-05       | **Anti-Loop entre Bots Teammates**  |   3    |   FEAT-11   |   Em andamento   |
+| **FEAT-12** | UC-05       | **Anti-Loop entre Bots Teammates**  |   3    |   FEAT-11   |    Concluído     |
 | **FEAT-13** | UC-01       | **Threads Paralelas de Execução**   |   3    |   FEAT-04   |    Planejado     |
 
 ### Tarefas da Wave 3:
 
 - [x] **TASK-11.1**: Interface de canal unificado onde múltiplos bots coexistem na mesma timeline.
 - [x] **TASK-11.2** (#236): Mecanismo de reatribuição e delegação de dono da tarefa (task owner).
-- [ ] **TASK-12.1**: Regra e instrução no prompt impedindo loops infinitos de confirmação entre agentes.
+- [x] **TASK-12.1**: Regra e instrução no prompt impedindo loops infinitos de confirmação entre agentes.
 - [ ] **TASK-13.1**: Sub-threads para rotinas ou tarefas específicas que não poluem o chat principal.
 
 ---
