@@ -21,7 +21,8 @@ type Env = Readonly<Record<string, string | undefined>>;
  * Asks a bot on the server the way the chat would: its system prompt and
  * model, the saved model settings, keys from the vault, the allowed-model
  * and switched-off-provider checks, and failover. `extraRule` goes after the
- * bot's prompt, with room reserved so the request stays valid.
+ * bot's prompt, with room reserved so the request stays valid. `usageSource`
+ * says where the call is counted in Usage.
  */
 export async function askBotOnServer(
   db: DatabaseSync,
@@ -29,6 +30,7 @@ export async function askBotOnServer(
   messages: readonly ServerTurn[],
   env: Env = process.env,
   extraRule?: (language: Language) => string,
+  usageSource: "routine" | "automation" = "routine",
 ): Promise<AskResult> {
   const bot: BotProfile | undefined = listBots(db).find((b) => b.id === botId);
   if (!bot) return { kind: "failed", reason: "bot_missing" };
@@ -58,7 +60,7 @@ export async function askBotOnServer(
   const outcome = await answerChatRequest(parsed.request);
   recordAnsweredCall(db, {
     botId,
-    source: "routine",
+    source: usageSource,
     request: parsed.request,
     outcome,
   });

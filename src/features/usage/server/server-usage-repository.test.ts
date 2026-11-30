@@ -225,3 +225,17 @@ test("recordAnsweredCall uses the failover model and skips failed calls", () => 
   const rows = readServerUsage(db);
   assert.deepEqual(rows.map((r) => r.model).sort(), ["backup", "own"]);
 });
+
+test("automation calls are stored apart from routine calls of the same model", () => {
+  const db = freshDb();
+  const usage = { inputTokens: 1 };
+  for (const source of ["routine", "automation"] as const) {
+    recordServerUsage(db, { botId: "b", model: "m", source, usage, now: NOON });
+  }
+  assert.deepEqual(
+    readServerUsage(db)
+      .map((r) => r.source)
+      .sort(),
+    ["automation", "routine"],
+  );
+});

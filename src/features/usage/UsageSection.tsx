@@ -17,6 +17,8 @@ import { localDay } from "./usage-day.ts";
 import { clearAllUsage, clearBotUsage } from "./usage-storage.ts";
 import { UsageBotRow } from "./UsageBotRow.tsx";
 import { UsageDailyList } from "./UsageDailyList.tsx";
+import { UsageOriginList } from "./UsageOriginList.tsx";
+import { originBreakdown } from "./usage-origin.ts";
 import { UsageModelList } from "./UsageModelList.tsx";
 import { UsagePeriodSwitch } from "./UsagePeriodSwitch.tsx";
 import { UsageResetControl } from "./UsageResetControl.tsx";
@@ -40,8 +42,9 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
     loadBotsFromStorage,
     getServerBots,
   );
+  const [period, setPeriod] = useState<UsagePeriod>("week");
   const local = useUsage();
-  const server = useServerUsage();
+  const server = useServerUsage(period);
   const records = useMemo(
     () => mergeServerUsage(local, server.rows),
     [local, server.rows],
@@ -51,7 +54,6 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
     return (value: number) => formatter.format(value);
   }, [language]);
   const today = localDay(new Date());
-  const [period, setPeriod] = useState<UsagePeriod>("week");
   const inPeriod = recordsInPeriod(records, period, today);
 
   return (
@@ -90,6 +92,19 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
               format={format}
               models={modelBreakdown(inPeriod)}
               label={copy.byModelTitle}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5 rounded-2xl bg-surface px-3 py-2.5 md:p-3.5">
+            <h4 className="text-sm font-semibold text-foreground md:text-[15px]">
+              {copy.byOriginTitle}
+            </h4>
+            <p className="text-xs text-subtle md:text-[13px]">
+              {copy.byOriginHint}
+            </p>
+            <UsageOriginList
+              copy={copy}
+              format={format}
+              origins={originBreakdown(local, server.rows, period, today)}
             />
           </div>
           <UsageDailyList
