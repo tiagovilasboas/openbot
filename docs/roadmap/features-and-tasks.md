@@ -36,7 +36,7 @@ Este documento rastreia todas as features e casos de uso (UC-01 a UC-12) derivad
 
 | ID          | Caso de Uso | Feature                                         | Pontos | Dependência |         Status         |
 | :---------- | :---------- | :---------------------------------------------- | :----: | :---------: | :--------------------: |
-| **FEAT-08** | UC-10       | **Anexos de Arquivos e Repositórios Locais**    |   5    |   FEAT-06   |      Em andamento      |
+| **FEAT-08** | UC-10       | **Anexos de Arquivos e Repositórios Locais**    |   5    |   FEAT-06   |    Concluído (#241)    |
 | **FEAT-09** | UC-09       | **Monitoramento de Contexto & Auto-Compaction** |   5    |      —      | Concluído (#128, #129) |
 | **FEAT-10** | UC-02       | **Instalação PWA Real e HTTPS Local**           |   3    |      —      |       Planejado        |
 
@@ -57,31 +57,31 @@ Este documento rastreia todas as features e casos de uso (UC-01 a UC-12) derivad
 | :---------- | :---------- | :---------------------------------- | :----: | :---------: | :--------------: |
 | **FEAT-11** | UC-05       | **Canais de Equipe Compartilhados** |   5    |   FEAT-05   | Concluído (#236) |
 | **FEAT-12** | UC-05       | **Anti-Loop entre Bots Teammates**  |   3    |   FEAT-11   |    Concluído     |
-| **FEAT-13** | UC-01       | **Threads Paralelas de Execução**   |   3    |   FEAT-04   |    Planejado     |
+| **FEAT-13** | UC-01       | **Threads Paralelas de Execução**   |   3    |   FEAT-04   |    Concluído     |
 
 ### Tarefas da Wave 3:
 
 - [x] **TASK-11.1**: Interface de canal unificado onde múltiplos bots coexistem na mesma timeline.
 - [x] **TASK-11.2** (#236): Mecanismo de reatribuição e delegação de dono da tarefa (task owner).
 - [x] **TASK-12.1**: Regra e instrução no prompt impedindo loops infinitos de confirmação entre agentes.
-- [ ] **TASK-13.1**: Sub-threads para rotinas ou tarefas específicas que não poluem o chat principal.
+- [x] **TASK-13.1**: Sub-threads para rotinas ou tarefas específicas que não poluem o chat principal.
 
 ---
 
 ## 4. Wave 4: Automação, Rotinas e Extensões
 
-| ID          | Caso de Uso | Feature                                  | Pontos | Dependência |    Status    |
-| :---------- | :---------- | :--------------------------------------- | :----: | :---------: | :----------: |
-| **FEAT-14** | UC-06       | **Rotinas Silenciosas em Segundo Plano** |   5    |   FEAT-04   | Em andamento |
-| **FEAT-15** | UC-07       | **Loopback Automation API Local**        |   3    |   FEAT-01   |  Concluído   |
-| **FEAT-16** | UC-11       | **Cliente MCP Dinâmico Local**           |   5    |      —      | Em andamento |
+| ID          | Caso de Uso | Feature                                  | Pontos | Dependência |      Status      |
+| :---------- | :---------- | :--------------------------------------- | :----: | :---------: | :--------------: |
+| **FEAT-14** | UC-06       | **Rotinas Silenciosas em Segundo Plano** |   5    |   FEAT-04   |   Em andamento   |
+| **FEAT-15** | UC-07       | **Loopback Automation API Local**        |   3    |   FEAT-01   |    Concluído     |
+| **FEAT-16** | UC-11       | **Cliente MCP Dinâmico Local**           |   5    |      —      | Concluído (#240) |
 
 ### Tarefas da Wave 4:
 
 - [x] **TASK-14.1** (#234): Suporte aos marcadores `routine_no_update` e `routine_report_failure`.
 - [ ] **TASK-14.2**: Execução agendada via Web Workers e notificação apenas quando houver novidade.
 - [x] **TASK-15.1**: Endpoint HTTP local para disparos vindos de scripts bash/python do usuário.
-- [ ] **TASK-16.1**: Descoberta e execução sob demanda de ferramentas de servidores MCP locais.
+- [x] **TASK-16.1** (#240): Descoberta e execução sob demanda de ferramentas de servidores MCP locais.
 
 ---
 
