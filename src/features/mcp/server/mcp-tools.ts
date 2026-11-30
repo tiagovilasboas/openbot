@@ -1,6 +1,6 @@
 import { MAX_TOOL_ARGS_CHARS } from "../../model/tool-wire.ts";
 import type { ToolDefinition } from "../../tools/tool-definition.ts";
-import { parseMcpConfig, type McpServerConfig } from "../mcp-config.ts";
+import type { McpServerConfig } from "../mcp-config.ts";
 import {
   cleanDescription,
   liteInputSchema,
@@ -13,8 +13,12 @@ import {
   type McpClient,
   type McpClientDeps,
 } from "./mcp-client.ts";
-
-type Env = Readonly<Record<string, string | undefined>>;
+import {
+  resolveMcpServers,
+  type Env,
+  type ResolvedMcpServer,
+  type ResolveMcpDeps,
+} from "./mcp-runtime.ts";
 type Args = Record<string, unknown>;
 
 export const MCP_TOOLS_PER_SERVER = 40;
@@ -84,12 +88,11 @@ export function mcpToolDefinition(
 }
 
 async function toolsOf(
-  server: McpServerConfig,
-  env: Env,
+  server: ResolvedMcpServer,
   deps: Pick<McpClientDeps, "fetchImpl">,
   now: number,
 ): Promise<ToolDefinition<Args>[]> {
-  const key = `${server.name} ${server.url} ${server.tokenEnv ?? ""}`;
+  const key = `${server.name} ${server.url} ${server.authMode} ${server.token ?? ""}`;
   const cached = cache.get(server.name);
   if (cached && cached.key === key && now - cached.at < LIST_TTL_MS) {
     return cached.tools;
@@ -98,7 +101,7 @@ async function toolsOf(
     cached?.key === key
       ? cached.client
       : createMcpClient(server, {
-          token: server.tokenEnv ? env[server.tokenEnv] : undefined,
+          token: server.token,
           fetchImpl: deps.fetchImpl,
         });
   try {
@@ -119,16 +122,19 @@ async function toolsOf(
   }
 }
 
-/** Tools of every configured MCP server; none when unset or invalid. */
+/** Tools of every configured enabled MCP server; none when unset or invalid. */
 export async function loadMcpTools(
   env: Env,
-  deps: Pick<McpClientDeps, "fetchImpl"> & { now?: () => number } = {},
+  deps: Pick<McpClientDeps, "fetchImpl"> & ResolveMcpDeps = {},
 ): Promise<ToolDefinition<Args>[]> {
-  const config = parseMcpConfig(env.OPENBOT_MCP_SERVERS);
-  if (!config.ok) return [];
+  const resolved = await resolveMcpServers(env, deps);
+  const active = resolved.servers.filter(
+    (s) => s.enabled && !(s.authMode === "oauth" && s.needsReauth),
+  );
+  if (active.length === 0) return [];
   const now = (deps.now ?? Date.now)();
   const lists = await Promise.all(
-    config.servers.map((server) => toolsOf(server, env, deps, now)),
+    active.map((server) => toolsOf(server, deps, now)),
   );
   return lists.flat();
 }

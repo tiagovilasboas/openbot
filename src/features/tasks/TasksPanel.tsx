@@ -85,7 +85,7 @@ export function TasksPanel({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
-        className="ml-auto inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] md:h-auto md:min-h-11 font-medium text-muted transition-colors hover:bg-surface hover:text-foreground"
+        className="ml-auto inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted transition-colors hover:bg-surface hover:text-foreground"
       >
         {copy.open}
       </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import type { AttachmentSummary } from "@/features/attachments/attachment-summary.ts";
 import { SentAttachments } from "@/features/attachments/SentAttachments.tsx";
 import { BotAvatar } from "@/features/bots/BotAvatar.tsx";
@@ -93,10 +94,13 @@ interface ChatMessageItemProps {
   activeBot?: BotProfile;
   onOpenSettings?: () => void;
   /** Resends the user message this partial reply answered. */
-  onRetry?: () => void;
+  retryMessageId?: number;
+  onRetry?: (userMessageId: number) => void;
   /** Offer the failure's action; only the newest reply gets it. */
   offerFailureAction?: boolean;
-  rollback?: MessageRollback;
+  rollbackAfter?: number;
+  rollbackBlocked?: RollbackBlock | null;
+  onRollBack?: (messageId: number) => void;
   branch?: MessageBranch;
   /** On a delegated turn's final reply: the room that shows how it went. */
   crewRoom?: CrewRoomView;
@@ -104,13 +108,16 @@ interface ChatMessageItemProps {
   liveSteps?: readonly LiveToolStep[];
 }
 
-export function ChatMessageItem({
+export const ChatMessageItem = memo(function ChatMessageItem({
   message,
   activeBot,
   onOpenSettings,
+  retryMessageId,
   onRetry,
   offerFailureAction,
-  rollback,
+  rollbackAfter,
+  rollbackBlocked,
+  onRollBack,
   branch,
   crewRoom,
   liveSteps,
@@ -122,7 +129,7 @@ export function ChatMessageItem({
 
   if (message.role === "user") {
     return (
-      <article className="group flex w-full flex-col items-end gap-0.5 animate-enter md:gap-1">
+      <article className="chat-message-item group flex w-full flex-col items-end gap-0.5 animate-enter md:gap-1">
         <div className="max-w-[85%] rounded-2xl rounded-br-md bg-surface px-3 py-2 text-sm leading-[1.5] text-foreground md:px-4 md:py-2.5 md:text-[15px] md:leading-[1.55]">
           <p className="whitespace-pre-wrap break-words">{message.text}</p>
           {message.attachments && message.attachments.length > 0 && (
@@ -132,13 +139,13 @@ export function ChatMessageItem({
             />
           )}
         </div>
-        {rollback && (
+        {onRollBack && rollbackAfter !== undefined && (
           <div className="pointer-fine:opacity-0 md:-mt-1 pointer-fine:transition-opacity pointer-fine:group-hover:opacity-100 pointer-fine:focus-within:opacity-100">
             <RollbackControl
               language={message.language}
-              messagesAfter={rollback.messagesAfter}
-              blocked={rollback.blocked}
-              onConfirm={() => rollback.onRollBack(message.id)}
+              messagesAfter={rollbackAfter}
+              blocked={rollbackBlocked ?? null}
+              onConfirm={() => onRollBack(message.id)}
             />
           </div>
         )}
@@ -149,7 +156,7 @@ export function ChatMessageItem({
   const displayingBot = message.delegatedBot || activeBot;
 
   return (
-    <article className="group flex w-full flex-col gap-1.5 animate-enter md:gap-2">
+    <article className="chat-message-item group flex w-full flex-col gap-1.5 animate-enter md:gap-2">
       <header className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         {displayingBot && (
           <BotAvatar
@@ -182,15 +189,17 @@ export function ChatMessageItem({
       {message.incomplete && (
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
           <span>{incompleteNote(message.incomplete, content)}</span>
-          {canRetryIncomplete(message.incomplete) && onRetry && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="min-h-11 rounded-full border border-border bg-surface px-4 font-medium text-foreground transition-colors duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary"
-            >
-              {content.retryAction}
-            </button>
-          )}
+          {canRetryIncomplete(message.incomplete) &&
+            onRetry &&
+            retryMessageId !== undefined && (
+              <button
+                type="button"
+                onClick={() => onRetry(retryMessageId)}
+                className="min-h-11 rounded-full border border-border bg-surface px-4 font-medium text-foreground transition-colors duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary"
+              >
+                {content.retryAction}
+              </button>
+            )}
         </div>
       )}
 
@@ -199,7 +208,11 @@ export function ChatMessageItem({
           failure={message.failure}
           language={message.language}
           onOpenSettings={onOpenSettings}
-          onRetry={onRetry}
+          onRetry={
+            onRetry && retryMessageId !== undefined
+              ? () => onRetry(retryMessageId)
+              : undefined
+          }
         />
       )}
 
@@ -245,4 +258,4 @@ export function ChatMessageItem({
       </div>
     </article>
   );
-}
+});

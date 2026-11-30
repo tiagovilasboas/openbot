@@ -132,9 +132,13 @@ test("Settings show the MCP state and the bot editor the files section", async (
 }) => {
   await page.goto("/");
   await appPage(page).openSettingsTab("Conexões");
+  const integrations = page.getByRole("region", {
+    name: "Integrações do servidor",
+  });
+  await expect(integrations).toContainText("Nenhum servidor MCP configurado.");
   await expect(
-    page.getByRole("region", { name: "Integrações do servidor" }),
-  ).toContainText("Nenhum servidor em OPENBOT_MCP_SERVERS");
+    integrations.getByRole("button", { name: "Adicionar servidor" }),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Editar Engineering" }).click();

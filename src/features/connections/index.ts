@@ -14,3 +14,12 @@ export {
   writeOffProviders,
 } from "./switch/provider-switch-store.ts";
 export { OffProviderNotice } from "./switch/OffProviderNotice.tsx";
+export {
+  useCustomEndpoints,
+  useOffCustomEndpoints,
+} from "./custom-endpoints/custom-endpoints-store.ts";
+export {
+  normalizeEndpointUrl,
+  resolveCustomEndpointPreset,
+  type CustomEndpoint,
+} from "./custom-endpoints/custom-endpoints-api.ts";

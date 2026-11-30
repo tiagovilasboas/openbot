@@ -88,7 +88,7 @@ export function ResponsiveSheet({
           className={`w-full p-0 sm:w-full sm:p-0 md:p-6 data-[entering=true]:animate-none`}
         >
           <Modal.Dialog
-            className={`mt-auto flex max-w-none ${DESKTOP_WIDTH[size]} max-h-[92dvh] w-full animate-sheet-up flex-col overflow-hidden rounded-b-none rounded-t-3xl bg-overlay p-0 text-foreground shadow-overlay md:my-auto md:max-h-[85dvh] md:rounded-3xl`}
+            className={`mt-auto flex max-w-none ${DESKTOP_WIDTH[size]} max-h-[calc(var(--vvh,100dvh)-max(var(--safe-top),1rem))] w-full animate-sheet-up flex-col overflow-hidden rounded-b-none rounded-t-3xl bg-overlay p-0 pl-safe pr-safe text-foreground shadow-overlay md:my-auto md:max-h-[85dvh] md:rounded-3xl`}
           >
             <div
               className="mx-auto mt-1.5 h-1 w-8 shrink-0 rounded-full bg-border md:hidden"
@@ -107,7 +107,7 @@ export function ResponsiveSheet({
               </div>
               <Modal.CloseTrigger
                 aria-label={closeLabel}
-                className="relative end-auto top-auto -me-2 flex size-10 shrink-0 md:-mt-1 md:size-11 items-center justify-center rounded-full bg-transparent text-muted transition-colors hover:bg-surface hover:text-foreground active:scale-[0.97]"
+                className="relative end-auto top-auto -me-2 flex size-11 shrink-0 md:-mt-1 items-center justify-center rounded-full bg-transparent text-muted transition-colors hover:bg-surface hover:text-foreground active:scale-[0.97]"
               >
                 <CloseIcon />
               </Modal.CloseTrigger>

@@ -4,9 +4,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { migrate } from "../../shared/local-store/migrate.ts";
 import { openLocalStore } from "../../shared/local-store/local-store.ts";
+import { sealKey } from "./vault-crypto.ts";
 import {
   deleteProviderKey,
+  KEY_VAULT_DOMAIN,
+  KEY_VAULT_MIGRATIONS,
   listProviderKeys,
   migrateKeyVault,
   readProviderKey,
@@ -49,7 +53,24 @@ test("a saved key round-trips for its provider and origin", () => {
   });
 });
 
-test("saving again replaces the key and the origin", () => {
+test("saving again for the same provider and origin replaces the key", () => {
+  withVault(({ db, masterKey }) => {
+    saveProviderKey(db, masterKey, {
+      provider: "router",
+      origin: ORIGIN,
+      key: SECRET,
+    });
+    saveProviderKey(db, masterKey, {
+      provider: "router",
+      origin: ORIGIN,
+      key: "second",
+    });
+    assert.equal(readProviderKey(db, masterKey, "router", ORIGIN), "second");
+    assert.equal(listProviderKeys(db).length, 1);
+  });
+});
+
+test("saving for the same provider with a different origin keeps both", () => {
   withVault(({ db, masterKey }) => {
     saveProviderKey(db, masterKey, {
       provider: "router",
@@ -61,13 +82,41 @@ test("saving again replaces the key and the origin", () => {
       origin: "https://other.example.com",
       key: "second",
     });
-    assert.equal(readProviderKey(db, masterKey, "router", ORIGIN), undefined);
+    assert.equal(readProviderKey(db, masterKey, "router", ORIGIN), SECRET);
     assert.equal(
       readProviderKey(db, masterKey, "router", "https://other.example.com"),
       "second",
     );
-    assert.equal(listProviderKeys(db).length, 1);
+    assert.equal(listProviderKeys(db).length, 2);
   });
+});
+
+test("migrating from single-origin schema preserves existing rows and AAD", () => {
+  const dir = mkdtempSync(join(tmpdir(), "openbot-vault-mig-"));
+  const db = openLocalStore(dir);
+  const masterKey = randomBytes(32);
+  try {
+    migrate(db, KEY_VAULT_DOMAIN, KEY_VAULT_MIGRATIONS.slice(0, 2));
+    const sealed = sealKey(masterKey, "router", ORIGIN, SECRET);
+    db.prepare(
+      "INSERT INTO provider_keys (provider, origin, iv, tag, ciphertext, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run("router", ORIGIN, sealed.iv, sealed.tag, sealed.ciphertext, 1000);
+    migrateKeyVault(db);
+    assert.equal(readProviderKey(db, masterKey, "router", ORIGIN), SECRET);
+    saveProviderKey(db, masterKey, {
+      provider: "router",
+      origin: "https://custom.example.com",
+      key: "sk-custom",
+    });
+    assert.equal(readProviderKey(db, masterKey, "router", ORIGIN), SECRET);
+    assert.equal(
+      readProviderKey(db, masterKey, "router", "https://custom.example.com"),
+      "sk-custom",
+    );
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("a different origin gets no key", () => {
@@ -199,6 +248,28 @@ test("deleting removes the key", () => {
     deleteProviderKey(db, "router");
     assert.deepEqual(listProviderKeys(db), []);
     assert.equal(readProviderKey(db, masterKey, "router", ORIGIN), undefined);
+  });
+});
+
+test("deleting with an origin removes only that origin", () => {
+  withVault(({ db, masterKey }) => {
+    saveProviderKey(db, masterKey, {
+      provider: "router",
+      origin: ORIGIN,
+      key: SECRET,
+    });
+    saveProviderKey(db, masterKey, {
+      provider: "router",
+      origin: "https://custom.example.com",
+      key: "sk-custom",
+    });
+    deleteProviderKey(db, "router", "https://custom.example.com/v1");
+    assert.equal(readProviderKey(db, masterKey, "router", ORIGIN), SECRET);
+    assert.equal(
+      readProviderKey(db, masterKey, "router", "https://custom.example.com"),
+      undefined,
+    );
+    assert.equal(listProviderKeys(db).length, 1);
   });
 });
 

@@ -6,14 +6,15 @@ import type { ComposerAttachments } from "@/features/attachments/use-composer-at
 import type { SkillDefinition } from "@/features/skills/skill-types.ts";
 import { FirstRunCard } from "@/features/onboarding/FirstRunCard.tsx";
 import { chatCopy } from "./chat-copy.ts";
-import { ChatComposer } from "./ChatComposer.tsx";
+import { ChatComposerContainer } from "./ChatComposerContainer.tsx";
 import { TerminalIcon } from "./ComposerIcons.tsx";
+import { type DraftStore, useDraftValue } from "./draft-store.ts";
 import type { ChatLanguage } from "./respond-to-message.ts";
 import { WelcomeStarters } from "./WelcomeStarters.tsx";
 
 export interface ChatEmptyStateProps {
   language: ChatLanguage;
-  draft: string;
+  draftStore: DraftStore;
   busy: boolean;
   skills?: SkillDefinition[];
   bots?: BotProfile[];
@@ -26,7 +27,6 @@ export interface ChatEmptyStateProps {
   connectChecking?: boolean;
   attachments?: ComposerAttachments;
   onOpenSettings?: () => void;
-  onDraftChange: (value: string) => void;
   onSend: () => void;
 }
 
@@ -48,13 +48,66 @@ function greetingFor(
   };
 }
 
+function EmptyStateDock({
+  language,
+  draftStore,
+  busy,
+  skills,
+  bots,
+  activeBot,
+  isConfigured,
+  composerLockedReason,
+  attachments,
+  onSend,
+}: Pick<
+  ChatEmptyStateProps,
+  | "language"
+  | "draftStore"
+  | "busy"
+  | "skills"
+  | "bots"
+  | "activeBot"
+  | "isConfigured"
+  | "composerLockedReason"
+  | "attachments"
+  | "onSend"
+>) {
+  const draft = useDraftValue(draftStore);
+  return (
+    <div className="group/dock flex flex-col">
+      <div className="order-2 px-2 pb-[max(var(--safe-bottom),0.5rem)] md:order-1 md:px-0 md:pb-0">
+        <ChatComposerContainer
+          mode="hero"
+          isConfigured={isConfigured}
+          disabledReason={composerLockedReason}
+          language={language}
+          draftStore={draftStore}
+          busy={busy}
+          skills={skills}
+          bots={bots}
+          attachments={attachments}
+          onSend={onSend}
+        />
+      </div>
+      {composerLockedReason || !activeBot ? null : (
+        <WelcomeStarters
+          language={language}
+          bot={activeBot}
+          className={`order-1 pb-2 group-has-[[data-composer-palette]]/dock:pointer-events-none group-has-[[data-composer-palette]]/dock:opacity-0 md:order-2 md:pb-0 md:pt-4 ${draft ? "hidden" : ""}`}
+          onPick={draftStore.set}
+        />
+      )}
+    </div>
+  );
+}
+
 /**
  * New-chat screen. Phone: greeting centered above, composer docked in the
  * thumb zone with the suggestions just above it. Desktop: one centered group.
  */
 export function ChatEmptyState({
   language,
-  draft,
+  draftStore,
   busy,
   skills,
   bots,
@@ -65,13 +118,12 @@ export function ChatEmptyState({
   connectChecking,
   attachments,
   onOpenSettings,
-  onDraftChange,
   onSend,
 }: ChatEmptyStateProps) {
   const { title, subtitle } = greetingFor(language, activeBot, mainBotId);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col md:overflow-y-auto md:px-6 md:py-10">
+    <section className="flex min-h-0 flex-1 flex-col pl-safe pr-safe md:overflow-y-auto md:px-6 md:py-10">
       <div className="flex min-h-0 flex-1 flex-col md:m-auto md:w-full md:max-w-2xl md:flex-none">
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 md:flex-none md:overflow-visible md:px-0">
           <div className="my-auto flex animate-enter flex-col items-center py-4 text-center [--empty-avatar:48px] md:py-0 md:pb-8 md:[--empty-avatar:80px]">
@@ -103,38 +155,25 @@ export function ChatEmptyState({
                 isChecking={Boolean(connectChecking)}
                 onOpenSettings={onOpenSettings}
                 onStarter={(prompt) => {
-                  if (!draft) onDraftChange(prompt);
+                  if (!draftStore.get()) draftStore.set(prompt);
                 }}
               />
             )}
           </div>
         </div>
 
-        <div className="group/dock flex flex-col">
-          <div className="order-2 px-2 pb-[max(var(--safe-bottom),0.5rem)] md:order-1 md:px-0 md:pb-0">
-            <ChatComposer
-              mode="hero"
-              isConfigured={isConfigured}
-              disabledReason={composerLockedReason}
-              language={language}
-              draft={draft}
-              busy={busy}
-              skills={skills}
-              bots={bots}
-              attachments={attachments}
-              onDraftChange={onDraftChange}
-              onSend={onSend}
-            />
-          </div>
-          {composerLockedReason || !activeBot ? null : (
-            <WelcomeStarters
-              language={language}
-              bot={activeBot}
-              className={`order-1 pb-2 group-has-[[data-composer-palette]]/dock:pointer-events-none group-has-[[data-composer-palette]]/dock:opacity-0 md:order-2 md:pb-0 md:pt-4 ${draft ? "hidden" : ""}`}
-              onPick={onDraftChange}
-            />
-          )}
-        </div>
+        <EmptyStateDock
+          language={language}
+          draftStore={draftStore}
+          busy={busy}
+          skills={skills}
+          bots={bots}
+          activeBot={activeBot}
+          isConfigured={isConfigured}
+          composerLockedReason={composerLockedReason}
+          attachments={attachments}
+          onSend={onSend}
+        />
       </div>
     </section>
   );

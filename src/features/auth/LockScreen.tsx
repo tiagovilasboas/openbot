@@ -47,7 +47,7 @@ export function LockScreen({ language, hint, onUnlock }: LockScreenProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 animate-fade-in overflow-y-auto bg-background pt-safe pb-safe text-foreground">
+    <div className="fixed inset-0 z-50 animate-fade-in overflow-y-auto bg-background pt-safe pb-safe pl-safe pr-safe text-foreground">
       <div className="mx-auto flex min-h-full w-full max-w-sm flex-col items-center justify-center px-5 py-10">
         <BrandMark className="mb-6 size-14" />
         <h1 className="mb-1.5 text-balance text-center text-[26px] font-semibold tracking-[-0.02em] md:text-[32px] md:tracking-[-0.025em]">

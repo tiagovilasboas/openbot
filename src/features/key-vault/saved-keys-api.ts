@@ -30,6 +30,7 @@ export type SavedOAuthSessions = Partial<
 
 export type VaultStatusSnapshot = {
   keys: SavedKeys;
+  keyList: SavedKey[];
   oauthSessions: SavedOAuthSessions;
 };
 
@@ -71,8 +72,12 @@ export async function fetchVaultStatus(
     };
     if (!Array.isArray(body.keys)) return null;
     const keys: SavedKeys = {};
+    const keyList: SavedKey[] = [];
     for (const item of body.keys) {
-      if (isSavedKey(item)) keys[item.provider] = item;
+      if (isSavedKey(item)) {
+        keyList.push(item);
+        keys[item.provider] = item;
+      }
     }
     const oauthSessions: SavedOAuthSessions = {};
     if (Array.isArray(body.oauthSessions)) {
@@ -80,7 +85,7 @@ export async function fetchVaultStatus(
         if (isSavedOAuthSession(item)) oauthSessions[item.provider] = item;
       }
     }
-    return { keys, oauthSessions };
+    return { keys, keyList, oauthSessions };
   } catch {
     return null;
   }
@@ -117,10 +122,14 @@ export async function putSavedKey(
 export async function deleteSavedKey(
   provider: KeyedProvider,
   fetchImpl: FetchLike = fetch,
+  origin?: string,
 ): Promise<boolean> {
   try {
+    const query = origin
+      ? `?provider=${encodeURIComponent(provider)}&origin=${encodeURIComponent(origin)}`
+      : `?provider=${provider}`;
     const response = await fetchImpl(
-      `/api/keys?provider=${provider}`,
+      `/api/keys${query}`,
       withApiHeaders({ method: "DELETE" }),
     );
     return response.ok;
@@ -139,9 +148,15 @@ export async function deleteAllSavedKeys(
 
 /** Whether a saved key exists for this provider and exactly this origin. */
 export function hasSavedKeyFor(
-  saved: SavedKeys,
+  saved: SavedKeys | readonly SavedKey[],
   provider: KeyedProvider,
   origin: string | null,
 ): boolean {
-  return origin !== null && saved[provider]?.origin === origin;
+  if (origin === null) return false;
+  if (Array.isArray(saved)) {
+    return saved.some(
+      (item) => item.provider === provider && item.origin === origin,
+    );
+  }
+  return (saved as SavedKeys)[provider]?.origin === origin;
 }

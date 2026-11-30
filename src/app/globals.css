@@ -1,5 +1,15 @@
+@layer theme, base, components, utilities;
+
 @import "tailwindcss";
-@import "@heroui/styles";
+@import "@heroui/styles/base" layer(base);
+@import "@heroui/styles/base/scrollbar.css" layer(base);
+@import "@heroui/styles/components/close-button.css" layer(components);
+@import "@heroui/styles/components/modal.css" layer(components);
+@import "@heroui/styles/components/drawer.css" layer(components);
+@import "@heroui/styles/components/tooltip.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
 
 /* Bot avatar blink: eyes squash briefly every ~5.5s; delay is set per bot. */
 @keyframes bot-blink {
@@ -67,6 +77,11 @@
     background: currentColor;
     animation: bot-working-ping 1.5s ease-out infinite;
   }
+}
+
+.chat-message-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
 }
 
 /*
@@ -241,6 +256,7 @@
 @layer base {
   html {
     background: var(--background);
+    overscroll-behavior: none;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }

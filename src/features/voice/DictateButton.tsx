@@ -90,7 +90,7 @@ export function DictateButton({
       aria-pressed={listening}
       onMouseDown={(event) => event.preventDefault()}
       onClick={toggle}
-      className={`flex size-9 shrink-0 items-center justify-center rounded-full md:size-11 transition-[background-color,color] duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary hover:text-foreground ${
+      className={`flex size-11 shrink-0 items-center justify-center rounded-full transition-[background-color,color] duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary hover:text-foreground ${
         listening ? "bg-surface-secondary text-danger" : "text-muted"
       }`}
     >

@@ -11,6 +11,7 @@ import type { SkillDefinition } from "@/features/skills/skill-types.ts";
 import { ChatEmptyState } from "./ChatEmptyState.tsx";
 import type { MessageBranch, MessageData } from "./ChatMessageItem.tsx";
 import { ConversationView } from "./ConversationView.tsx";
+import type { DraftStore } from "./draft-store.ts";
 import type { ChatLanguage } from "./respond-to-message.ts";
 import type { RollbackBlock } from "./roll-back-thread.ts";
 import type { ToolTurnView } from "./tool-turn-view.ts";
@@ -24,7 +25,7 @@ interface ChatConversationPaneProps {
   workingBot: BotProfile | null;
   mainBotId: string;
   busy: boolean;
-  draft: string;
+  draftStore: DraftStore;
   queueCount: number;
   isConfigured: boolean;
   activeBotSkills: SkillDefinition[];
@@ -38,7 +39,6 @@ interface ChatConversationPaneProps {
   connectChecking: boolean;
   rollbackBlocked: RollbackBlock | null;
   toolTurn: ToolTurnView;
-  onDraftChange: (value: string) => void;
   onSend: (value?: string) => void;
   onOpenSettings: () => void;
   onCancel: () => void;
@@ -58,7 +58,7 @@ export function ChatConversationPane({
   workingBot,
   mainBotId,
   busy,
-  draft,
+  draftStore,
   queueCount,
   isConfigured,
   activeBotSkills,
@@ -70,7 +70,6 @@ export function ChatConversationPane({
   connectChecking,
   rollbackBlocked,
   toolTurn,
-  onDraftChange,
   onSend,
   onOpenSettings,
   onCancel,
@@ -95,7 +94,7 @@ export function ChatConversationPane({
       {messages.length === 0 || locked ? (
         <ChatEmptyState
           language={language}
-          draft={draft}
+          draftStore={draftStore}
           busy={busy}
           skills={activeBotSkills}
           bots={mentionableBots}
@@ -106,7 +105,6 @@ export function ChatConversationPane({
           connectChecking={connectChecking}
           attachments={attachments}
           onOpenSettings={onOpenSettings}
-          onDraftChange={onDraftChange}
           onSend={() => void onSend()}
         />
       ) : (
@@ -117,7 +115,7 @@ export function ChatConversationPane({
           activeBot={activeBot}
           busy={busy}
           thinkingBot={workingBot ?? activeBot}
-          draft={draft}
+          draftStore={draftStore}
           queueCount={queueCount}
           isConfigured={isConfigured}
           activeBotSkills={activeBotSkills}
@@ -125,7 +123,6 @@ export function ChatConversationPane({
           attachments={attachments}
           messagesEndRef={messagesEndRef}
           composerLockedReason={composerLockedReason}
-          onDraftChange={onDraftChange}
           onSend={() => void onSend()}
           onOpenSettings={onOpenSettings}
           onCancel={onCancel}

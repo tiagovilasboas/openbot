@@ -124,7 +124,7 @@ export function SettingsForm({
   // OpenRouter answers 401 to every call without a key, free models included.
   // Not flagged until the server has said which keys it holds.
   const routerKey = hasSavedKeyFor(
-    saved.keys,
+    saved.keyList,
     "router",
     keyOriginFor({ provider: "router", baseUrl: routerUrl, model: "-" }),
   );

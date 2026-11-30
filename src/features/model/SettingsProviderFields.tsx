@@ -116,7 +116,7 @@ export function SettingsProviderFields({
           localModel={localModel}
           onSelectRouterPreset={(url, model) => {
             setRouterUrl(url);
-            setRouterModel(model);
+            if (model) setRouterModel(model);
           }}
           onSelectRouterModel={(model) => setRouterModel(model)}
           onSelectLocalPreset={() => {}}

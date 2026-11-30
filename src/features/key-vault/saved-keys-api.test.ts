@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   deleteAllSavedKeys,
+  deleteSavedKey,
   fetchSavedKeys,
   fetchVaultStatus,
   hasSavedKeyFor,
@@ -14,6 +15,7 @@ function stubFetch(status: number, body?: unknown) {
   const calls: Call[] = [];
   const impl = (async (url: string, init: RequestInit = {}) => {
     calls.push({ url, init });
+    if (status === 204) return new Response(null, { status });
     return Response.json(body ?? {}, { status });
   }) as unknown as typeof fetch;
   return { calls, impl };
@@ -111,4 +113,41 @@ test("forgetting everything deletes each provider's key", async () => {
     "/api/keys?provider=router",
   ]);
   assert.ok(calls.every((call) => call.init.method === "DELETE"));
+});
+
+test("multi-origin keys are preserved in keyList and deleted by origin", async () => {
+  const { impl } = stubFetch(200, {
+    keys: [
+      { provider: "router", origin: "https://openrouter.ai", updatedAt: 5 },
+      {
+        provider: "router",
+        origin: "https://custom.example.com",
+        updatedAt: 6,
+      },
+    ],
+  });
+  const snapshot = await fetchVaultStatus(impl);
+  assert.equal(snapshot?.keyList.length, 2);
+  assert.equal(
+    hasSavedKeyFor(snapshot?.keyList ?? [], "router", "https://openrouter.ai"),
+    true,
+  );
+  assert.equal(
+    hasSavedKeyFor(
+      snapshot?.keyList ?? [],
+      "router",
+      "https://custom.example.com",
+    ),
+    true,
+  );
+
+  const del = stubFetch(204);
+  assert.equal(
+    await deleteSavedKey("router", del.impl, "https://custom.example.com"),
+    true,
+  );
+  assert.equal(
+    del.calls[0].url,
+    "/api/keys?provider=router&origin=https%3A%2F%2Fcustom.example.com",
+  );
 });

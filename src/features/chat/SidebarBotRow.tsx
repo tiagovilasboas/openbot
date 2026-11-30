@@ -51,7 +51,7 @@ const SIDE_BUTTON =
 const SIDE_ROOM =
   "pr-12 pointer-fine:pr-3 pointer-fine:group-focus-within:pr-12 pointer-fine:group-hover:pr-12";
 const SIDE_ROOM_WIDE =
-  "pr-[5.5rem] pointer-fine:pr-3 pointer-fine:group-focus-within:pr-[5.5rem] pointer-fine:group-hover:pr-[5.5rem]";
+  "pr-24 pointer-fine:pr-3 pointer-fine:group-focus-within:pr-24 pointer-fine:group-hover:pr-24";
 
 /** One bot of the sidebar: select, working dot, move handle and edit. */
 export function SidebarBotRow({
@@ -135,7 +135,7 @@ export function SidebarBotRow({
           aria-keyshortcuts="ArrowUp ArrowDown"
           onPointerDown={reorder.onHandlePointerDown}
           onKeyDown={reorder.onHandleKeyDown}
-          className={`${SIDE_BUTTON} right-11 size-9 touch-none select-none ${
+          className={`${SIDE_BUTTON} right-12 size-11 touch-none select-none ${
             reorder.isDragging
               ? "cursor-grabbing pointer-fine:opacity-100"
               : "cursor-grab"

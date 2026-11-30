@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  UPDATE_CHECK_INTERVAL_MS,
   createReloadGuard,
+  createUpdateThrottle,
   dropServiceWorkers,
   updateIsWaiting,
 } from "./sw-update.ts";
@@ -42,4 +44,15 @@ test("dev drops every worker and only the shell caches", async () => {
   );
   assert.equal(unregistered, 2);
   assert.deepEqual(deleted, ["openbot-shell-v3"]);
+});
+
+test("update check throttle enforces the minimum interval", () => {
+  let clock = 1_000;
+  const canCheck = createUpdateThrottle(UPDATE_CHECK_INTERVAL_MS, () => clock);
+  assert.equal(canCheck(), false);
+  clock += UPDATE_CHECK_INTERVAL_MS - 1;
+  assert.equal(canCheck(), false);
+  clock += 1;
+  assert.equal(canCheck(), true);
+  assert.equal(canCheck(), false);
 });

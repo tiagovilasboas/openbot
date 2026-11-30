@@ -84,7 +84,7 @@ export function SideQuestionPanel({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
-        className="inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted transition-colors hover:bg-surface hover:text-foreground md:h-auto md:min-h-11"
+        className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[13px] font-medium text-muted transition-colors hover:bg-surface hover:text-foreground"
       >
         {copy.open}
       </button>
@@ -114,7 +114,7 @@ export function SideQuestionPanel({
                 rows={3}
                 placeholder={copy.placeholder}
                 onChange={(event) => setQuestion(event.target.value)}
-                className="rounded-xl border border-border bg-surface px-3 py-2 text-[15px] font-normal"
+                className="rounded-xl border border-border bg-surface px-3 py-2 text-base font-normal md:text-[15px]"
               />
             </label>
             <button

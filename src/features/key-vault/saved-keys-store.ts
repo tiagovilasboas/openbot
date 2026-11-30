@@ -1,5 +1,6 @@
 import {
   fetchVaultStatus,
+  type SavedKey,
   type SavedKeys,
   type SavedOAuthSessions,
 } from "./saved-keys-api.ts";
@@ -8,6 +9,7 @@ import {
 
 export type SavedKeysState = {
   keys: SavedKeys;
+  keyList: SavedKey[];
   oauthSessions: SavedOAuthSessions;
   /** The server has answered at least once. */
   loaded: boolean;
@@ -17,6 +19,7 @@ export type SavedKeysState = {
 
 let state: SavedKeysState = {
   keys: {},
+  keyList: [],
   oauthSessions: {},
   loaded: false,
   failed: false,
@@ -52,6 +55,7 @@ export function refreshSavedKeys(): Promise<void> {
       if (snapshot) {
         publish({
           keys: snapshot.keys,
+          keyList: snapshot.keyList,
           oauthSessions: snapshot.oauthSessions,
           loaded: true,
           failed: false,

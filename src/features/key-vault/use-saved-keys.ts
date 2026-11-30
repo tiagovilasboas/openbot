@@ -10,6 +10,7 @@ import {
 
 const notLoaded: SavedKeysState = {
   keys: {},
+  keyList: [],
   oauthSessions: {},
   loaded: false,
   failed: false,

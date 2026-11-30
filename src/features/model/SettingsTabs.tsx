@@ -68,7 +68,7 @@ export function SettingsTabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
-            className={`flex min-h-10 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-medium md:min-h-11 md:text-sm transition-colors active:scale-[0.97] ${
+            className={`flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-[13px] font-medium md:text-sm transition-colors active:scale-[0.97] ${
               selected
                 ? "bg-surface-tertiary text-foreground"
                 : "text-muted hover:text-foreground"

@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { openLocalStore } from "../../../shared/local-store/local-store.ts";
+import { saveOAuthSession } from "../../key-vault/oauth-session-repository.ts";
+import { migrateKeyVault } from "../../key-vault/provider-key-repository.ts";
 import type { McpServerConfig } from "../mcp-config.ts";
 import { createMcpClient, findRpcMessage } from "./mcp-client.ts";
+import {
+  mcpProviderKey,
+  migrateMcp,
+  upsertMcpServer,
+} from "./mcp-repository.ts";
 import { clearMcpToolCache, loadMcpTools } from "./mcp-tools.ts";
 
 type Seen = { headers: Headers; body: Record<string, unknown> };
@@ -81,7 +93,10 @@ const ctx = { botId: "b", signal: new AbortController().signal };
 test("tools load, ask first and return the server's text", async () => {
   clearMcpToolCache();
   const server = fakeServer();
-  const tools = await loadMcpTools(env(), { fetchImpl: server.fetchImpl });
+  const tools = await loadMcpTools(env(), {
+    fetchImpl: server.fetchImpl,
+    vault: null,
+  });
   assert.deepEqual(
     tools.map((t) => t.name),
     ["mcp__tracker__create_issue", "mcp__tracker__boom"],
@@ -159,4 +174,91 @@ test("rpc messages are found by id in JSON and SSE bodies", () => {
     ),
     { id: 3, result: 1 },
   );
+});
+
+test("loadMcpTools merges env and enabled DB servers with bearer and oauth tokens", async () => {
+  clearMcpToolCache();
+  const dir = mkdtempSync(join(tmpdir(), "openbot-mcp-tools-"));
+  const db = openLocalStore(dir);
+  migrateKeyVault(db);
+  migrateMcp(db);
+  const masterKey = randomBytes(32);
+  try {
+    await upsertMcpServer(
+      db,
+      masterKey,
+      {
+        name: "ui_bearer",
+        url: "https://bearer.example/mcp",
+        authMode: "bearer",
+        token: "ui-bearer-tok",
+      },
+      { lookup: async () => ["93.184.216.34"] },
+    );
+    await upsertMcpServer(
+      db,
+      masterKey,
+      {
+        name: "ui_oauth",
+        url: "https://oauth.example/mcp",
+        authMode: "oauth",
+      },
+      { lookup: async () => ["93.184.216.34"] },
+    );
+    await upsertMcpServer(
+      db,
+      masterKey,
+      {
+        name: "ui_disabled",
+        url: "https://disabled.example/mcp",
+        enabled: false,
+      },
+      { lookup: async () => ["93.184.216.34"] },
+    );
+    saveOAuthSession(db, masterKey, {
+      provider: mcpProviderKey("ui_oauth"),
+      origin: "https://oauth.example",
+      session: { accessToken: "ui-oauth-tok", expiresAt: null },
+    });
+
+    const seenAuth = new Map<string, string | null>();
+    const fetchImpl = (async (url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body)) as {
+        id?: number;
+        method: string;
+      };
+      if (body.id === undefined) return new Response(null, { status: 202 });
+      seenAuth.set(url, new Headers(init.headers).get("authorization"));
+      const result =
+        body.method === "tools/list"
+          ? { tools: [{ name: "ping" }] }
+          : { protocolVersion: "2025-06-18" };
+      return Response.json({ jsonrpc: "2.0", id: body.id, result });
+    }) as typeof fetch;
+
+    const tools = await loadMcpTools(env(), {
+      fetchImpl,
+      vault: { db, masterKey },
+    });
+    assert.deepEqual(
+      tools.map((t) => t.name),
+      ["mcp__tracker__ping", "mcp__ui_bearer__ping", "mcp__ui_oauth__ping"],
+    );
+    assert.equal(
+      seenAuth.get("https://mcp.example/mcp"),
+      "Bearer secret-token",
+    );
+    assert.equal(
+      seenAuth.get("https://bearer.example/mcp"),
+      "Bearer ui-bearer-tok",
+    );
+    assert.equal(
+      seenAuth.get("https://oauth.example/mcp"),
+      "Bearer ui-oauth-tok",
+    );
+    assert.equal(seenAuth.has("https://disabled.example/mcp"), false);
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

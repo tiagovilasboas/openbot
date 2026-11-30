@@ -21,7 +21,7 @@ export function NewChatUndoNotice({
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[max(var(--safe-bottom),1rem)] z-50 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 top-[max(var(--safe-top,0px),1rem)] z-50 flex justify-center px-4"
     >
       {visible && (
         <div className="pointer-events-auto flex animate-enter items-center gap-1 rounded-full border border-border bg-surface py-0.5 pr-0.5 pl-4 shadow-lg motion-reduce:animate-none">

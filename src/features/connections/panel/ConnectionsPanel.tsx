@@ -4,16 +4,24 @@ import { useState } from "react";
 import type { ChatLanguage } from "@/features/chat/respond-to-message.ts";
 import { useGitHubToken } from "@/features/github/use-github-token.ts";
 import { useModelConfig } from "@/features/model/use-model-config.ts";
+import { hasSavedKeyFor } from "@/features/key-vault/saved-keys-api.ts";
 import { useSavedKeys } from "@/features/key-vault/use-saved-keys.ts";
 import type { ConnectionId } from "../core/index.ts";
+import { normalizeEndpointUrl } from "../custom-endpoints/custom-endpoints-api.ts";
+import {
+  useCustomEndpoints,
+  useOffCustomEndpoints,
+} from "../custom-endpoints/custom-endpoints-store.ts";
 import {
   CONNECTIONS,
   findConnection,
   type ConnectionGroup,
 } from "./connection-catalog.ts";
+import { AddCustomEndpointForm } from "./AddCustomEndpointForm.tsx";
 import { ConnectNotice } from "./ConnectNotice.tsx";
 import { ConnectionDetail } from "./ConnectionDetail.tsx";
 import { ConnectionRow } from "./ConnectionRow.tsx";
+import { CustomEndpointDetail } from "./CustomEndpointDetail.tsx";
 import { getConnectionsCopy } from "./connections-copy.ts";
 import { useOffProviders } from "../switch/provider-switch-store.ts";
 import { describeProviderState } from "../switch/provider-switch.ts";
@@ -33,12 +41,26 @@ export function ConnectionsPanel({
   hideSecretLabel,
 }: ConnectionsPanelProps) {
   const c = getConnectionsCopy(language);
-  const { keys, oauthSessions } = useSavedKeys();
+  const { keys, keyList, oauthSessions } = useSavedKeys();
+  const { endpoints: customEndpoints } = useCustomEndpoints();
+  const offCustomEndpoints = useOffCustomEndpoints();
   const gitHubToken = useGitHubToken();
   const activeConfig = useModelConfig();
   const offProviders = useOffProviders();
   const [openId, setOpenId] = useState<ConnectionId | null>(null);
+  const [openCustomId, setOpenCustomId] = useState<string | null>(null);
   const chatgptSession = oauthSessions.chatgpt;
+  const openCustomEndpoint = openCustomId
+    ? (customEndpoints.find((item) => item.id === openCustomId) ?? null)
+    : null;
+
+  function hasEndpointKey(baseUrl: string): boolean {
+    try {
+      return hasSavedKeyFor(keyList, "router", new URL(baseUrl).origin);
+    } catch {
+      return false;
+    }
+  }
 
   function isSaved(id: ConnectionId): boolean {
     if (id === "github") return Boolean(gitHubToken);
@@ -46,7 +68,19 @@ export function ConnectionsPanel({
     return Boolean(keys[id]);
   }
 
-  const body = openId ? (
+  const body = openCustomEndpoint ? (
+    <CustomEndpointDetail
+      key={openCustomEndpoint.id}
+      endpoint={openCustomEndpoint}
+      language={language}
+      hasSavedKey={hasEndpointKey(openCustomEndpoint.baseUrl)}
+      isOff={offCustomEndpoints.includes(openCustomEndpoint.id)}
+      activeConfig={activeConfig}
+      showSecretLabel={showSecretLabel}
+      hideSecretLabel={hideSecretLabel}
+      onBack={() => setOpenCustomId(null)}
+    />
+  ) : openId ? (
     <ConnectionDetail
       key={openId}
       entry={findConnection(openId)}
@@ -108,7 +142,44 @@ export function ConnectionsPanel({
                 );
               },
             )}
+            {group === "models" &&
+              customEndpoints.map((endpoint) => {
+                const isInUse =
+                  activeConfig?.provider === "router" &&
+                  normalizeEndpointUrl(activeConfig.baseUrl) ===
+                    normalizeEndpointUrl(endpoint.baseUrl);
+                const description = endpoint.defaultModel
+                  ? `${endpoint.baseUrl} · ${endpoint.defaultModel}`
+                  : endpoint.baseUrl;
+                return (
+                  <ConnectionRow
+                    key={endpoint.id}
+                    name={endpoint.name}
+                    description={description}
+                    state={describeProviderState({
+                      isSaved: true,
+                      isInUse,
+                      isOff: offCustomEndpoints.includes(endpoint.id),
+                    })}
+                    labels={{
+                      notConfigured: c.connect,
+                      connected: c.connected,
+                      inUse: c.stateInUse,
+                      off: c.stateOff,
+                      needsReauth: c.stateNeedsReauth,
+                    }}
+                    onOpen={() => setOpenCustomId(endpoint.id)}
+                  />
+                );
+              })}
           </ul>
+          {group === "models" && (
+            <AddCustomEndpointForm
+              language={language}
+              showSecretLabel={showSecretLabel}
+              hideSecretLabel={hideSecretLabel}
+            />
+          )}
         </section>
       ))}
     </div>

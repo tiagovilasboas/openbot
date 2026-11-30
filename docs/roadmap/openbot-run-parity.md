@@ -43,7 +43,7 @@ Paralelo: CON-2 e CON-3; CON-5 e CON-6 depois de CON-3.
 | Task                      | Entrega                                                               | Casos        | Pts | Depende de |
 | ------------------------- | --------------------------------------------------------------------- | ------------ | --: | ---------- |
 | PRV-1 **(entregue #186)** | Varredura local de Ollama e LM Studio, erro só com host, corpo ≤ 1 MB | PR-05        |   3 | —          |
-| PRV-2                     | Endpoint OpenAI-compatível próprio com nome, guardado como conexão    | PR-04        |   3 | CON-2      |
+| PRV-2 **(entregue)**      | Endpoint OpenAI-compatível próprio com nome, guardado como conexão    | PR-04        |   3 | CON-2      |
 | PRV-3 **(entregue)**      | Liga/desliga de provedor na tela, sem apagar a chave                  | PR-07        |   2 | CON-4      |
 | PRV-4 **(entregue)**      | Lista de modelos de backup por bot, usada pelo failover               | PR-08, AG-24 |   3 | —          |
 | PRV-5 **(entregue)**      | Espera do reset de limite com aviso, antes do backup                  | PR-09, AG-24 |   3 | PRV-4      |
@@ -117,7 +117,7 @@ CRW-2 no #188 entregou a guarda de loop dentro do turno do crew, a nota de parad
 | APP-2 **(substituída)**   | Onboarding: provedor conectado ou começar grátis | PR-01 |   3 | CON-4      |
 | APP-3 **(entregue)**      | Fixar conversas e pastas na barra lateral        | TL-13 |   3 | —          |
 | APP-4 **(entregue)**      | Ditado e leitura em voz alta com Web Speech API  | TL-12 |   3 | —          |
-| APP-5                     | Revisão do fluxo móvel instalado                 | AU-09 |   3 | —          |
+| APP-5 **(entregue)**      | Revisão do fluxo móvel instalado                 | AU-09 |   3 | —          |
 
 ## 9. Trilha UX: paridade de experiência com o openbot.run
 
@@ -223,6 +223,15 @@ validação da CRW-2 com modelo real.
 Continuam abertos: PRV-2 (o cofre tem `provider` como chave primária: precisa
 de migração), MCP-4 (cadastro pela tela), MCP-5, SIWC (CON-7), APP-5 e a
 validação da CRW-2 com modelo real.
+
+## Quarta rodada (2026-11-30)
+
+- **CON-7 (SIWC):** Sign in with ChatGPT (OAuth + PKCE + JWS/JWKS) entregue em `connections/oauth/chatgpt-siwc-oauth.ts` e `model/chatgpt-adapter.ts`.
+- **PRV-2:** cofre migrado para chave composta `(provider, origin)`, tabela `custom_endpoints` no SQLite, API `/api/connections/custom-endpoints` e UI em Conexões + presets de Modelo.
+- **MCP-4 e MCP-5:** persistência `mcp_servers` no SQLite com tokens no cofre, descoberta RFC 9728/8414 + registro dinâmico RFC 7591 + PKCE para OAuth MCP, e UI completa em Integrações (adicionar, testar, alternar, OAuth e remover).
+- **APP-5 e performance PWA:** code-splitting com `next/dynamic`, isolamento do estado de digitação/streaming com `React.memo` e `content-visibility: auto`, dieta do CSS de `@heroui/styles` (503 KB → 113 KB) e maior chunk JS (691 KB → 224 KB), SW `openbot-shell-v5` com precache completo e navigation preload, banner offline/instalação, alvos de toque ≥ 44 px no mobile e sincronização de `visualViewport` (`--vvh`).
+
+Continua aberto: validação da CRW-2 com modelo real (requer chave de modelo real).
 
 ## Passe funcional (2026-11-20)
 

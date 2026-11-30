@@ -1,13 +1,25 @@
 // Minimal app-shell service worker. It never touches /api/* or non-GET
 // requests, so model replies and credentials are never cached.
-const CACHE = "openbot-shell-v4";
-const SHELL = ["/", "/openbot-icon.svg"];
+const CACHE = "openbot-shell-v5";
+const SHELL = [
+  "/",
+  "/openbot-icon.svg",
+  "/manifest.webmanifest",
+  "/icon/192",
+  "/icon/512",
+  "/icon-maskable",
+  "/apple-icon",
+];
 
 self.addEventListener("install", (event) => {
   // No skipWaiting here: an updated worker waits until the page, after the
   // user agrees (see the SKIP_WAITING message below), so a reload never swaps
   // the build under an open chat.
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => Promise.allSettled(SHELL.map((url) => cache.add(url)))),
+  );
 });
 
 self.addEventListener("message", (event) => {
@@ -16,14 +28,18 @@ self.addEventListener("message", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)),
+    Promise.all([
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter((key) => key !== CACHE)
+              .map((key) => caches.delete(key)),
+          ),
         ),
-      )
-      .then(() => self.clients.claim()),
+      self.registration?.navigationPreload?.enable(),
+    ]).then(() => self.clients.claim()),
   );
 });
 
@@ -36,7 +52,17 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => caches.match("/")));
+    event.respondWith(
+      (async () => {
+        try {
+          const preload = await event.preloadResponse;
+          if (preload) return preload;
+          return await fetch(request);
+        } catch {
+          return caches.match("/");
+        }
+      })(),
+    );
     return;
   }
 
@@ -58,9 +84,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (SHELL.includes(url.pathname)) {
+  const isStaticShellAsset =
+    url.pathname !== "/" &&
+    (SHELL.includes(url.pathname) || url.pathname.startsWith("/icon/"));
+
+  if (isStaticShellAsset) {
+    // Stale-while-revalidate for static shell assets.
     event.respondWith(
-      caches.match(request).then((cached) => cached || fetch(request)),
+      caches.match(request).then((cached) => {
+        const network = fetch(request).then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+        if (cached) {
+          network.catch(() => {});
+          return cached;
+        }
+        return network;
+      }),
     );
   }
 });

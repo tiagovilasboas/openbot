@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   SKIP_WAITING_MESSAGE,
   createReloadGuard,
+  createUpdateThrottle,
   dropServiceWorkers,
   updateIsWaiting,
 } from "./sw-update.ts";
@@ -31,15 +32,26 @@ export function useServiceWorkerUpdate(): {
       return;
     }
     const container = navigator.serviceWorker;
+    const canCheckUpdate = createUpdateThrottle();
+    let activeReg: ServiceWorkerRegistration | null = null;
     const check = (reg: ServiceWorkerRegistration) =>
       setUpdateReady(updateIsWaiting(reg, Boolean(container.controller)));
     const onControllerChange = () => {
       if (guard.current.shouldReload()) window.location.reload();
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible" || !activeReg) return;
+      if (!canCheckUpdate()) return;
+      void activeReg.update().catch(() => {
+        // Offline or transient failures are ignored; next foreground will retry.
+      });
+    };
     container.addEventListener("controllerchange", onControllerChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     container
       .register("/sw.js")
       .then((reg) => {
+        activeReg = reg;
         setRegistration(reg);
         check(reg);
         reg.addEventListener("updatefound", () => {
@@ -49,8 +61,10 @@ export function useServiceWorkerUpdate(): {
       .catch(() => {
         // Registration is an enhancement; the app works without it.
       });
-    return () =>
+    return () => {
       container.removeEventListener("controllerchange", onControllerChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, []);
 
   const update = useCallback(() => {

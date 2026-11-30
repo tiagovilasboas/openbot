@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useMemo, useState } from "react";
 import { useConnectReturn } from "@/features/connections/index.ts";
 import { useConnectGate } from "@/features/onboarding/use-connect-gate.ts";
 import { consumeFirstRunConnect } from "@/features/onboarding/first-run-return.ts";
@@ -19,7 +20,7 @@ import { useModelConfig } from "@/features/model/use-model-config.ts";
 import type { SettingsTabId } from "@/features/model/SettingsTabs.tsx";
 import { useMigrateLocalKeys } from "@/features/key-vault/use-migrate-local-keys.ts";
 import { BotModelNotice } from "@/features/bots/BotModelNotice.tsx";
-import { BotModelPicker } from "@/features/bots/BotModelPicker.tsx";
+import { getBotModelPickerCopy } from "@/features/bots/bot-model-picker-copy.ts";
 import { ChatDialogs } from "./ChatDialogs.tsx";
 import { ChatConversationPane } from "./ChatConversationPane.tsx";
 import { ChatHeader } from "./ChatHeader.tsx";
@@ -35,17 +36,35 @@ import { useComposerDraft } from "./use-composer-draft.ts";
 import { useChatModelPicker } from "./use-chat-model-picker.ts";
 import { useChatTurns } from "./use-chat-turns.ts";
 import { useDocumentTheme } from "./use-document-theme.ts";
+import { useVisualViewport } from "../pwa/use-visual-viewport.ts";
 import { useLanguage } from "./use-language.ts";
 import { useMessageQueue } from "./use-message-queue.ts";
 import { useAgentShortcuts } from "./use-agent-shortcuts.ts";
 import { sidebarOrder } from "../bots/bot-folders.ts";
 import { useNewChatUndo } from "./use-new-chat-undo.ts";
 import { useSidebarCollapse } from "./use-sidebar-collapse.ts";
-import { TasksPanel } from "../tasks/TasksPanel.tsx";
 import { selectThread } from "../threads/thread-selection.ts";
 import { ThreadBar } from "../threads/ThreadBar.tsx";
-import { SideQuestionPanel } from "../side-question/SideQuestionPanel.tsx";
 import { useBotThreads } from "../threads/use-bot-threads.ts";
+
+const BotModelPicker = dynamic(
+  () =>
+    import("@/features/bots/BotModelPicker.tsx").then((m) => m.BotModelPicker),
+  { ssr: false },
+);
+
+const TasksPanel = dynamic(
+  () => import("../tasks/TasksPanel.tsx").then((m) => m.TasksPanel),
+  { ssr: false },
+);
+
+const SideQuestionPanel = dynamic(
+  () =>
+    import("../side-question/SideQuestionPanel.tsx").then(
+      (m) => m.SideQuestionPanel,
+    ),
+  { ssr: false },
+);
 
 export function ChatExperience() {
   const [language, setLanguage] = useLanguage();
@@ -85,6 +104,7 @@ export function ChatExperience() {
   const modelConfig = useModelConfig();
   const gitHubToken = useGitHubToken();
 
+  useVisualViewport();
   useDocumentTheme(language, activeBot);
   const {
     serverModel,
@@ -172,17 +192,16 @@ export function ChatExperience() {
     queueCount,
   );
 
-  const { draft, setDraft, sendMessage, rollBack, clearThread } =
-    useComposerDraft({
-      language,
-      locked: gate.locked,
-      attachments,
-      messages,
-      persistMessages,
-      blockedRollback,
-      sendText,
-      resetConversation,
-    });
+  const { draftStore, sendMessage, rollBack, clearThread } = useComposerDraft({
+    language,
+    locked: gate.locked,
+    attachments,
+    messages,
+    persistMessages,
+    blockedRollback,
+    sendText,
+    resetConversation,
+  });
 
   const threadList = useBotThreads(activeBot.id, language);
   const threadsLocked = blockedRollback !== null;
@@ -195,6 +214,34 @@ export function ChatExperience() {
     startNewChat: clearThread,
   });
 
+  const closeSettings = useCallback(() => setSettingsTab(null), []);
+  const closeMobileSidebar = useCallback(
+    () => setIsMobileSidebarOpen(false),
+    [],
+  );
+  const openMobileSidebar = useCallback(() => setIsMobileSidebarOpen(true), []);
+  const selectBot = useCallback(
+    (id: string) => {
+      if (gate.locked) return;
+      clearQueue();
+      setActiveBotId(id);
+    },
+    [clearQueue, gate.locked, setActiveBotId],
+  );
+  const openForBot = botEditor.openFor;
+  const openBotEdit = useCallback(
+    () => openForBot(activeBot),
+    [activeBot, openForBot],
+  );
+  const branchFromThread = threadList.branchFrom;
+  const branch = useMemo(
+    () => ({
+      running: threadsLocked,
+      onBranch: (id: number) => branchFromThread(id, threadsLocked),
+    }),
+    [branchFromThread, threadsLocked],
+  );
+
   if (auth.hasPassword && auth.isLocked) {
     return (
       <LockScreen language={language} hint={auth.hint} onUnlock={auth.unlock} />
@@ -202,7 +249,7 @@ export function ChatExperience() {
   }
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground">
+    <div className="flex h-[var(--vvh,100dvh)] w-full overflow-hidden bg-background text-foreground">
       <ChatSidebar
         language={language}
         bots={bots}
@@ -217,13 +264,9 @@ export function ChatExperience() {
         hasPassword={auth.hasPassword}
         onLock={auth.lock}
         onToggleDesktopCollapse={sidebarCollapse.toggle}
-        onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        onCloseMobile={closeMobileSidebar}
         agentsLockedReason={gate.agentsReason}
-        onSelectBot={(id) => {
-          if (gate.locked) return;
-          clearQueue();
-          setActiveBotId(id);
-        }}
+        onSelectBot={selectBot}
         onCreateBot={gate.locked ? openSettings : botEditor.openNew}
         onEditBot={botEditor.openFor}
         onRestoreBot={restoreBot}
@@ -244,9 +287,9 @@ export function ChatExperience() {
           hasMessages={messages.length > 0}
           onNewChat={newChatUndo.newChatWithUndo}
           activeBot={activeBot}
-          onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+          onOpenMobileSidebar={openMobileSidebar}
           isMobileSidebarOpen={isMobileSidebarOpen}
-          onOpenBotEdit={() => botEditor.openFor(activeBot)}
+          onOpenBotEdit={openBotEdit}
         />
         <ThreadBar
           language={language}
@@ -284,14 +327,16 @@ export function ChatExperience() {
           }
         />
         <BotModelNotice message={modelPicker.notice} />
-        <BotModelPicker
-          isOpen={modelPicker.isOpen}
-          language={language}
-          modelId={activeBot.modelId}
-          onChoose={modelPicker.choose}
-          onClose={modelPicker.close}
-          onOpenSettings={openSettings}
-        />
+        {modelPicker.isOpen && (
+          <BotModelPicker
+            isOpen
+            language={language}
+            modelId={activeBot.modelId}
+            onChoose={modelPicker.choose}
+            onClose={modelPicker.close}
+            onOpenSettings={openSettings}
+          />
+        )}
         <ChatSyncNotices
           language={language}
           bots={{ syncError, dismissSyncError }}
@@ -308,7 +353,7 @@ export function ChatExperience() {
           workingBot={workingBot}
           mainBotId={mainBotId}
           busy={busy}
-          draft={draft}
+          draftStore={draftStore}
           queueCount={queueCount}
           isConfigured={isConfigured}
           activeBotSkills={activeBot.skills}
@@ -320,17 +365,13 @@ export function ChatExperience() {
           connectChecking={gate.checking}
           rollbackBlocked={blockedRollback}
           toolTurn={toolTurn}
-          onDraftChange={setDraft}
           onSend={sendMessage}
           onOpenSettings={openSettings}
           onCancel={cancelTurn}
           onSteer={steerTurn}
           onRetry={retryMessage}
           onRollBack={rollBack}
-          branch={{
-            running: threadsLocked,
-            onBranch: (id) => threadList.branchFrom(id, threadsLocked),
-          }}
+          branch={branch}
         />
       </main>
 
@@ -344,7 +385,7 @@ export function ChatExperience() {
         language={language}
         onLanguageChange={setLanguage}
         settingsTab={settingsTab}
-        onCloseSettings={() => setSettingsTab(null)}
+        onCloseSettings={closeSettings}
         modelConfig={modelConfig}
         auth={auth}
         bots={botsState}

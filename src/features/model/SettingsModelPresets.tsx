@@ -4,6 +4,11 @@ import type { Language } from "../language/language.ts";
 import type { chatCopy } from "@/features/chat/chat-copy.ts";
 import type { ChatLanguage } from "@/features/chat/respond-to-message.ts";
 import { isOpenRouterUrl } from "@/features/connections/copy.ts";
+import {
+  normalizeEndpointUrl,
+  useCustomEndpoints,
+  useOffCustomEndpoints,
+} from "@/features/connections/index.ts";
 import type { ModelProviderType } from "./model-config.ts";
 import { FreeModelList } from "./FreeModelList.tsx";
 import { OpenRouterAccess } from "./OpenRouterAccess.tsx";
@@ -20,7 +25,7 @@ export interface SettingsModelPresetsProps {
   routerModel: string;
   localUrl: string;
   localModel: string;
-  onSelectRouterPreset: (url: string, model: string) => void;
+  onSelectRouterPreset: (url: string, model?: string) => void;
   onSelectRouterModel: (model: string) => void;
   onSelectLocalPreset: (url: string, model: string) => void;
   /** An OpenAI-compatible local server (LM Studio) is used as the router. */
@@ -46,11 +51,17 @@ export function SettingsModelPresets({
   );
 
   const localScan = useLocalServers(provider === "local");
+  const { endpoints: customEndpoints } = useCustomEndpoints();
+  const offCustomEndpoints = useOffCustomEndpoints();
 
   if (provider === "router") {
     const isOpenRouter = isOpenRouterUrl(routerUrl);
     const is9Router =
       routerUrl.includes(":3000") || routerUrl.includes(":20128");
+    const enabledCustomEndpoints = customEndpoints.filter(
+      (endpoint) => !offCustomEndpoints.includes(endpoint.id),
+    );
+    const normalizedRouterUrl = normalizeEndpointUrl(routerUrl);
 
     return (
       <div className="flex flex-col gap-2">
@@ -80,6 +91,29 @@ export function SettingsModelPresets({
               onSelectRouterPreset("http://localhost:3000/v1", "o3-mini")
             }
           />
+          {enabledCustomEndpoints.map((endpoint) => (
+            <PresetRow
+              key={endpoint.id}
+              name={endpoint.name}
+              description={
+                endpoint.defaultModel
+                  ? `${endpoint.baseUrl} · ${endpoint.defaultModel}`
+                  : endpoint.baseUrl
+              }
+              badge={s.badgeCustom}
+              selected={
+                !isOpenRouter &&
+                !is9Router &&
+                normalizedRouterUrl === normalizeEndpointUrl(endpoint.baseUrl)
+              }
+              onSelect={() =>
+                onSelectRouterPreset(
+                  endpoint.baseUrl,
+                  endpoint.defaultModel ?? undefined,
+                )
+              }
+            />
+          ))}
         </div>
 
         {isOpenRouter && (

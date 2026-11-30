@@ -63,3 +63,23 @@ export async function dropServiceWorkers(
       .map((key) => storage.delete(key)),
   );
 }
+
+/** Minimum interval between visibility-triggered `registration.update()` calls. */
+export const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+
+/**
+ * Throttles update checks so long-lived standalone PWA windows check for new
+ * builds when returning to the foreground without hammering on rapid tab switches.
+ */
+export function createUpdateThrottle(
+  intervalMs = UPDATE_CHECK_INTERVAL_MS,
+  now: () => number = () => Date.now(),
+): () => boolean {
+  let lastCheckedAt = now();
+  return () => {
+    const current = now();
+    if (current - lastCheckedAt < intervalMs) return false;
+    lastCheckedAt = current;
+    return true;
+  };
+}

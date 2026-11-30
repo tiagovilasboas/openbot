@@ -105,63 +105,75 @@ export function SettingsModal({
         id="settings-panel"
         aria-labelledby={`settings-tab-${activeTab}`}
       >
-        <div hidden={activeTab !== "model"}>
-          {onLanguageChange && (
-            <section className="mb-4 flex items-center justify-between gap-3 md:mb-7">
-              <h3 className="text-sm font-semibold text-foreground">
-                {s.sectionLanguage}
-              </h3>
-              <LanguageToggle language={language} onChange={onLanguageChange} />
-            </section>
-          )}
-          <SettingsForm
-            key={
-              currentConfig
-                ? `${currentConfig.provider}-${"model" in currentConfig ? currentConfig.model : ""}`
-                : "initial"
-            }
-            language={language}
-            currentConfig={currentConfig}
-            isActive={activeTab === "model"}
-            onClose={onClose}
-            onSave={onSave}
-            onReset={onReset}
-            onOpenConnections={() => setActiveTab("connections")}
-          />
-        </div>
-
-        <div hidden={activeTab !== "connections"}>
-          <ConnectionsPanel
-            language={language}
-            showSecretLabel={s.showSecret}
-            hideSecretLabel={s.hideSecret}
-          />
-          <IntegrationsSection language={language} />
-        </div>
-
-        <div hidden={activeTab !== "security"}>
-          <SettingsSecuritySection
-            language={language}
-            hasPassword={hasPassword}
-            hint={authHint}
-            onSetupPassword={onSetupPassword || (async () => false)}
-            onRemovePassword={onRemovePassword || (async () => false)}
-            onChangePassword={onChangePassword || (async () => false)}
-          />
-          <div className="mt-4 md:mt-6">
-            <Disclosure summary={s.sectionAdvanced}>
-              <BackupSection language={language} />
-              <AutomationTokenSection language={language} />
-            </Disclosure>
+        {activeTab === "model" && (
+          <div>
+            {onLanguageChange && (
+              <section className="mb-4 flex items-center justify-between gap-3 md:mb-7">
+                <h3 className="text-sm font-semibold text-foreground">
+                  {s.sectionLanguage}
+                </h3>
+                <LanguageToggle
+                  language={language}
+                  onChange={onLanguageChange}
+                  density="full"
+                />
+              </section>
+            )}
+            <SettingsForm
+              key={
+                currentConfig
+                  ? `${currentConfig.provider}-${"model" in currentConfig ? currentConfig.model : ""}`
+                  : "initial"
+              }
+              language={language}
+              currentConfig={currentConfig}
+              isActive
+              onClose={onClose}
+              onSave={onSave}
+              onReset={onReset}
+              onOpenConnections={() => setActiveTab("connections")}
+            />
+            <div className="mt-4 md:mt-6">
+              <ClearDeviceSection language={language} />
+            </div>
           </div>
-          <div className="mt-4 md:mt-6">
-            <ClearDeviceSection language={language} />
-          </div>
-        </div>
+        )}
 
-        <div hidden={activeTab !== "usage"}>
-          <UsageSection language={language} />
-        </div>
+        {activeTab === "connections" && (
+          <div>
+            <ConnectionsPanel
+              language={language}
+              showSecretLabel={s.showSecret}
+              hideSecretLabel={s.hideSecret}
+            />
+            <IntegrationsSection language={language} />
+          </div>
+        )}
+
+        {activeTab === "security" && (
+          <div>
+            <SettingsSecuritySection
+              language={language}
+              hasPassword={hasPassword}
+              hint={authHint}
+              onSetupPassword={onSetupPassword || (async () => false)}
+              onRemovePassword={onRemovePassword || (async () => false)}
+              onChangePassword={onChangePassword || (async () => false)}
+            />
+            <div className="mt-4 md:mt-6">
+              <Disclosure summary={s.sectionAdvanced}>
+                <BackupSection language={language} />
+                <AutomationTokenSection language={language} />
+              </Disclosure>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "usage" && (
+          <div>
+            <UsageSection language={language} />
+          </div>
+        )}
       </div>
     </ResponsiveSheet>
   );

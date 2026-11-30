@@ -22,7 +22,7 @@ export function BotDeletionNotice({
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-[max(var(--safe-bottom),1rem)] z-50 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 top-[max(var(--safe-top,0px),1rem)] z-50 flex justify-center px-4"
     >
       {botName !== null && (
         <div className="pointer-events-auto flex animate-enter items-center gap-1 rounded-full border border-border bg-surface py-1 pr-1 pl-5 shadow-lg motion-reduce:animate-none">

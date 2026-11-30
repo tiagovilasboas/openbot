@@ -72,11 +72,17 @@ export function handleDeleteKey(
   request: Request,
   context: VaultContext,
 ): Response {
-  const provider = validateProvider(
-    new URL(request.url).searchParams.get("provider"),
-  );
+  const params = new URL(request.url).searchParams;
+  const provider = validateProvider(params.get("provider"));
   if (!provider.ok) return failure(provider.code);
-  deleteProviderKey(context.db, provider.value);
+  const rawOrigin = params.get("origin");
+  if (rawOrigin !== null) {
+    const origin = validateOrigin(rawOrigin);
+    if (!origin.ok) return failure(origin.code);
+    deleteProviderKey(context.db, provider.value, origin.value);
+  } else {
+    deleteProviderKey(context.db, provider.value);
+  }
   return new Response(null, { status: 204, headers: NO_STORE });
 }
 

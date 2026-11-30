@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { AttachmentPayload } from "@/features/attachments/parse-attachments.ts";
 import type { Attachment } from "@/features/attachments/read-attachment.ts";
 import type { BotProfile } from "@/features/bots/bot-types.ts";
@@ -253,6 +253,31 @@ export function useChatTurns(input: ChatTurnsInput) {
     [busy, turnBotId, workingBot],
   );
 
+  const decideApproval = approval.decide;
+  const onDecide = useCallback(
+    (reply: Parameters<ToolTurnView["onDecide"]>[0]) => {
+      void decideApproval(reply);
+    },
+    [decideApproval],
+  );
+
+  const toolTurn = useMemo<ToolTurnView>(
+    () => ({
+      paused: approval.paused,
+      resumingId: approval.resumingId,
+      steps: toolSteps,
+      unavailableBotId,
+      onDecide,
+    }),
+    [
+      approval.paused,
+      approval.resumingId,
+      onDecide,
+      toolSteps,
+      unavailableBotId,
+    ],
+  );
+
   return {
     busy,
     liveMessages: live,
@@ -265,12 +290,6 @@ export function useChatTurns(input: ChatTurnsInput) {
     retryMessage,
     resetConversation,
     /** The tool turn as the conversation shows it. */
-    toolTurn: {
-      paused: approval.paused,
-      resumingId: approval.resumingId,
-      steps: toolSteps,
-      unavailableBotId,
-      onDecide: (reply) => void approval.decide(reply),
-    } satisfies ToolTurnView,
+    toolTurn,
   };
 }

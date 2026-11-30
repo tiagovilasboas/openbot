@@ -1,7 +1,7 @@
 "use client";
 
 import { Drawer } from "@heroui/react";
-import { useEffect } from "react";
+import { memo, useEffect } from "react";
 import { chatCopy } from "./chat-copy.ts";
 import { SidebarPanel, type SidebarNavProps } from "./SidebarPanel.tsx";
 import { RailButton, SidebarRail } from "./SidebarRail.tsx";
@@ -54,7 +54,7 @@ function useCloseOnDesktop(isOpen: boolean, onClose: () => void) {
   }, [isOpen, onClose]);
 }
 
-export function ChatSidebar(props: ChatSidebarProps) {
+export const ChatSidebar = memo(function ChatSidebar(props: ChatSidebarProps) {
   const {
     language,
     isMobileOpen,
@@ -166,4 +166,4 @@ export function ChatSidebar(props: ChatSidebarProps) {
       </Drawer.Backdrop>
     </>
   );
-}
+});

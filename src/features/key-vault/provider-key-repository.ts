@@ -34,6 +34,19 @@ export const KEY_VAULT_MIGRATIONS: readonly MigrationStep[] = [
     client_id TEXT,
     updated_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE provider_keys_v2 (
+    provider TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    iv BLOB,
+    tag BLOB,
+    ciphertext BLOB,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (provider, origin)
+  );
+  INSERT INTO provider_keys_v2 (provider, origin, iv, tag, ciphertext, updated_at)
+    SELECT provider, origin, iv, tag, ciphertext, updated_at FROM provider_keys;
+  DROP TABLE provider_keys;
+  ALTER TABLE provider_keys_v2 RENAME TO provider_keys`,
 ];
 
 export function migrateKeyVault(db: DatabaseSync): void {
@@ -71,7 +84,7 @@ export function saveProviderKey(
   db.prepare(
     `INSERT INTO provider_keys (provider, origin, iv, tag, ciphertext, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)
-     ON CONFLICT(provider) DO UPDATE SET origin = excluded.origin,
+     ON CONFLICT(provider, origin) DO UPDATE SET
        iv = excluded.iv, tag = excluded.tag,
        ciphertext = excluded.ciphertext, updated_at = excluded.updated_at`,
   ).run(
@@ -89,7 +102,7 @@ export function saveProviderKey(
 export function listProviderKeys(db: DatabaseSync): ProviderKeySummary[] {
   const rows = db
     .prepare(
-      "SELECT provider, origin, updated_at FROM provider_keys ORDER BY provider",
+      "SELECT provider, origin, updated_at FROM provider_keys ORDER BY provider, origin",
     )
     .all() as Pick<Row, "provider" | "origin" | "updated_at">[];
   return rows.map((row) => ({
@@ -99,8 +112,21 @@ export function listProviderKeys(db: DatabaseSync): ProviderKeySummary[] {
   }));
 }
 
-export function deleteProviderKey(db: DatabaseSync, provider: string): void {
-  db.prepare("DELETE FROM provider_keys WHERE provider = ?").run(provider);
+export function deleteProviderKey(
+  db: DatabaseSync,
+  provider: string,
+  origin?: string,
+): void {
+  if (origin === undefined) {
+    db.prepare("DELETE FROM provider_keys WHERE provider = ?").run(provider);
+    return;
+  }
+  const normalized = validateOrigin(origin);
+  if (!normalized.ok) return;
+  db.prepare("DELETE FROM provider_keys WHERE provider = ? AND origin = ?").run(
+    provider,
+    normalized.value,
+  );
 }
 
 // For model adapters: the key only comes back for the exact stored origin.
@@ -113,9 +139,9 @@ export function readProviderKey(
   const requested = validateOrigin(origin);
   if (!requested.ok) return undefined;
   const row = db
-    .prepare("SELECT * FROM provider_keys WHERE provider = ?")
-    .get(provider) as Row | undefined;
-  if (!row || row.origin !== requested.value) return undefined;
+    .prepare("SELECT * FROM provider_keys WHERE provider = ? AND origin = ?")
+    .get(provider, requested.value) as Row | undefined;
+  if (!row) return undefined;
   if (!row.iv || !row.tag || !row.ciphertext) return undefined;
   return openKey(masterKey, row.provider, row.origin, {
     iv: Buffer.from(row.iv),

@@ -1,11 +1,18 @@
-import { parseMcpConfig } from "../../mcp/mcp-config.ts";
+import type { VaultContext } from "../../key-vault/keys-handler.ts";
 import { createMcpClient, McpError } from "../../mcp/server/mcp-client.ts";
-
-type Env = Readonly<Record<string, string | undefined>>;
+import type {
+  McpAuthMode,
+  McpServerSource,
+} from "../../mcp/server/mcp-repository.ts";
+import { resolveMcpServers, type Env } from "../../mcp/server/mcp-runtime.ts";
 
 export type McpServerStatus = {
   name: string;
   host: string;
+  source: McpServerSource;
+  authMode: McpAuthMode;
+  enabled: boolean;
+  needsReauth: boolean;
   /** Tools the server lists, or why it could not be reached. */
   result: { ok: true; tools: number } | { ok: false; code: string };
 };
@@ -21,37 +28,48 @@ export type IntegrationsStatus = {
 export async function integrationsStatus(
   env: Env,
   fetchImpl?: typeof fetch,
+  vault?: VaultContext | null,
 ): Promise<IntegrationsStatus> {
-  const config = parseMcpConfig(env.OPENBOT_MCP_SERVERS);
-  const servers = config.ok
-    ? await Promise.all(
-        config.servers.map(async (server): Promise<McpServerStatus> => {
-          const client = createMcpClient(server, {
-            token: server.tokenEnv ? env[server.tokenEnv] : undefined,
-            fetchImpl,
-          });
-          try {
-            const tools = await client.listTools(AbortSignal.timeout(5_000));
-            return {
-              name: server.name,
-              host: new URL(server.url).host,
-              result: { ok: true, tools: tools.length },
-            };
-          } catch (error) {
-            return {
-              name: server.name,
-              host: new URL(server.url).host,
-              result: {
-                ok: false,
-                code: error instanceof McpError ? error.code : "mcp_failed",
-              },
-            };
-          }
-        }),
-      )
-    : [];
+  const resolved = await resolveMcpServers(env, { vault, fetchImpl });
+  const servers = await Promise.all(
+    resolved.servers.map(async (server): Promise<McpServerStatus> => {
+      const base = {
+        name: server.name,
+        host: new URL(server.url).host,
+        source: server.source,
+        authMode: server.authMode,
+        enabled: server.enabled,
+        needsReauth: server.needsReauth,
+      };
+      if (!server.enabled) {
+        return { ...base, result: { ok: false, code: "mcp_disabled" } };
+      }
+      if (server.authMode === "oauth" && server.needsReauth) {
+        return { ...base, result: { ok: false, code: "mcp_needs_reauth" } };
+      }
+      const client = createMcpClient(server, {
+        token: server.token,
+        fetchImpl,
+      });
+      try {
+        const tools = await client.listTools(AbortSignal.timeout(5_000));
+        return { ...base, result: { ok: true, tools: tools.length } };
+      } catch (error) {
+        return {
+          ...base,
+          result: {
+            ok: false,
+            code: error instanceof McpError ? error.code : "mcp_failed",
+          },
+        };
+      }
+    }),
+  );
+
   return {
-    mcp: config.ok ? { servers } : { configError: config.error, servers },
+    mcp: resolved.configError
+      ? { configError: resolved.configError, servers }
+      : { servers },
   };
 }
 

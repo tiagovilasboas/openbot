@@ -1,14 +1,12 @@
 "use client";
 
 import { useLanguage } from "../chat/use-language.ts";
+import { PwaStatusBanner } from "./PwaStatusBanner.tsx";
 import { getSwUpdateCopy } from "./sw-update-copy.ts";
 import { useServiceWorkerUpdate } from "./use-sw-update.ts";
 
-/** Registers the worker and, when a new build waits, offers to switch to it. */
-export function RegisterServiceWorker() {
+function SwUpdateBanner({ update }: { update: () => void }) {
   const [language] = useLanguage();
-  const { updateReady, update } = useServiceWorkerUpdate();
-  if (!updateReady) return null;
   const copy = getSwUpdateCopy(language);
 
   return (
@@ -28,5 +26,17 @@ export function RegisterServiceWorker() {
         </button>
       </div>
     </div>
+  );
+}
+
+/** Registers the worker and renders PWA update, offline, and install banners. */
+export function RegisterServiceWorker() {
+  const { updateReady, update } = useServiceWorkerUpdate();
+
+  return (
+    <>
+      {updateReady && <SwUpdateBanner update={update} />}
+      <PwaStatusBanner />
+    </>
   );
 }

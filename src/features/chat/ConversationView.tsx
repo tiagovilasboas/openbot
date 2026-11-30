@@ -1,25 +1,30 @@
 "use client";
 
-import { Fragment, useMemo, useRef, type RefObject } from "react";
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  type RefObject,
+} from "react";
 import type { BotProfile } from "@/features/bots/bot-types.ts";
 import type { ComposerAttachments } from "@/features/attachments/use-composer-attachments.ts";
 import { crewRoomsBySynthesisId } from "@/features/crew/crew-room-view.ts";
 import type { SkillDefinition } from "@/features/skills/skill-types.ts";
 import { PauseCard } from "@/features/tools/client/PauseCard.tsx";
-import { toolRunning } from "@/features/tools/client/live-tool-steps.ts";
-import { toolsCopy } from "@/features/tools/client/tools-copy.ts";
 import { chatCopy } from "./chat-copy.ts";
-import { ChatComposer } from "./ChatComposer.tsx";
+import { ChatComposerContainer } from "./ChatComposerContainer.tsx";
 import {
   ChatMessageItem,
   type MessageBranch,
   type MessageData,
 } from "./ChatMessageItem.tsx";
+import { StreamingSection } from "./ConversationStreamingSection.tsx";
+import type { DraftStore } from "./draft-store.ts";
 import { userMessageBefore } from "./retry-partial-reply.ts";
 import type { ChatLanguage } from "./respond-to-message.ts";
 import type { RollbackBlock } from "./roll-back-thread.ts";
-import { LearnedPreferenceChip } from "@/features/preferences/LearnedPreferenceChip.tsx";
-import { ThinkingIndicator } from "./ThinkingIndicator.tsx";
 import type { ToolTurnView } from "./tool-turn-view.ts";
 
 export interface ConversationViewProps {
@@ -31,14 +36,13 @@ export interface ConversationViewProps {
   busy: boolean;
   /** The bot shown as thinking; a crew member while it answers the Chief. */
   thinkingBot?: BotProfile;
-  draft: string;
+  draftStore: DraftStore;
   queueCount: number;
   isConfigured: boolean;
   activeBotSkills: SkillDefinition[];
   bots: BotProfile[];
   attachments?: ComposerAttachments;
   messagesEndRef: RefObject<HTMLDivElement | null>;
-  onDraftChange: (val: string) => void;
   onSend: () => void;
   /** Why the composer is locked (offline); set, it is disabled and says so. */
   composerLockedReason?: string;
@@ -57,6 +61,73 @@ export interface ConversationViewProps {
   toolTurn?: ToolTurnView;
 }
 
+interface HistoricalMessagesProps {
+  language: ChatLanguage;
+  messages: MessageData[];
+  activeBot: BotProfile;
+  busy: boolean;
+  paused: ToolTurnView["paused"];
+  resumingId: number | null;
+  onOpenSettings: () => void;
+  onRetry: (userMessageId: number) => void;
+  rollbackBlocked: RollbackBlock | null;
+  onRollBack: (userMessageId: number) => void;
+  branch: MessageBranch;
+  onPauseReply: (reply: Parameters<ToolTurnView["onDecide"]>[0]) => void;
+}
+
+const HistoricalMessages = memo(function HistoricalMessages({
+  language,
+  messages,
+  activeBot,
+  busy,
+  paused,
+  resumingId,
+  onOpenSettings,
+  onRetry,
+  rollbackBlocked,
+  onRollBack,
+  branch,
+  onPauseReply,
+}: HistoricalMessagesProps) {
+  const crewRooms = useMemo(() => crewRoomsBySynthesisId(messages), [messages]);
+  return (
+    <>
+      {messages.map((message, index) => {
+        // A resume streams the whole reply live; the stored copy waits.
+        if (busy && message.id === resumingId) return null;
+        const answered = userMessageBefore(messages, index);
+        const pausedHere = paused?.messageId === message.id;
+        return (
+          <Fragment key={message.id}>
+            <ChatMessageItem
+              message={pausedHere ? { ...message, text: paused.text } : message}
+              liveSteps={pausedHere ? paused.steps : undefined}
+              activeBot={activeBot}
+              crewRoom={crewRooms.get(message.id)}
+              onOpenSettings={onOpenSettings}
+              offerFailureAction={!busy && index === messages.length - 1}
+              retryMessageId={!busy && answered ? answered.id : undefined}
+              onRetry={busy || !answered ? undefined : onRetry}
+              branch={branch}
+              rollbackAfter={messages.length - index - 1}
+              rollbackBlocked={rollbackBlocked}
+              onRollBack={onRollBack}
+            />
+            {pausedHere && paused && (
+              <PauseCard
+                pause={paused.pause}
+                language={language}
+                onReply={onPauseReply}
+              />
+            )}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+});
+
 export function ConversationView({
   language,
   messages,
@@ -64,14 +135,13 @@ export function ConversationView({
   activeBot,
   busy,
   thinkingBot,
-  draft,
+  draftStore,
   queueCount,
   isConfigured,
   activeBotSkills,
   bots,
   attachments,
   messagesEndRef,
-  onDraftChange,
   onSend,
   composerLockedReason,
   onOpenSettings,
@@ -88,15 +158,23 @@ export function ConversationView({
   // The approval card shows only on the thread of the bot that paused.
   const paused =
     toolTurn?.paused?.botId === activeBot.id ? toolTurn.paused : null;
-  const crewRooms = useMemo(() => crewRoomsBySynthesisId(messages), [messages]);
   const lastMessage = messages[messages.length - 1];
   const unanswered =
     !busy && queueCount === 0 && lastMessage?.role === "user"
       ? lastMessage
       : null;
 
+  const onDecide = toolTurn?.onDecide;
+  const onPauseReply = useCallback(
+    (reply: Parameters<ToolTurnView["onDecide"]>[0]) => {
+      onDecide?.(reply);
+      footerRef.current?.querySelector("textarea")?.focus();
+    },
+    [onDecide],
+  );
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden pl-safe pr-safe">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <section
           aria-label={content.conversationLabel}
@@ -104,94 +182,32 @@ export function ConversationView({
           aria-busy={busy}
           className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 pb-4 pt-3 md:gap-4 md:px-6 lg:gap-6 md:pb-6 md:pt-4"
         >
-          {messages.map((message, index) => {
-            // A resume streams the whole reply live; the stored copy waits.
-            if (busy && message.id === toolTurn?.resumingId) return null;
-            const answered = userMessageBefore(messages, index);
-            const pausedHere = paused?.messageId === message.id;
-            return (
-              <Fragment key={message.id}>
-                <ChatMessageItem
-                  message={
-                    pausedHere ? { ...message, text: paused.text } : message
-                  }
-                  liveSteps={pausedHere ? paused.steps : undefined}
-                  activeBot={activeBot}
-                  crewRoom={crewRooms.get(message.id)}
-                  onOpenSettings={onOpenSettings}
-                  offerFailureAction={!busy && index === messages.length - 1}
-                  onRetry={
-                    busy || !answered ? undefined : () => onRetry(answered.id)
-                  }
-                  branch={branch}
-                  rollback={{
-                    messagesAfter: messages.length - index - 1,
-                    blocked: rollbackBlocked,
-                    onRollBack,
-                  }}
-                />
-                {pausedHere && toolTurn && (
-                  <PauseCard
-                    pause={paused.pause}
-                    language={language}
-                    onReply={(reply) => {
-                      toolTurn.onDecide(reply);
-                      footerRef.current?.querySelector("textarea")?.focus();
-                    }}
-                  />
-                )}
-              </Fragment>
-            );
-          })}
-          {liveMessages.length > 0 && (
-            // Growing text is not announced; the finished reply is, once.
-            <div
-              aria-live="off"
-              className="flex flex-col gap-3 md:gap-4 lg:gap-6"
-            >
-              {liveMessages.map((message) => (
-                <ChatMessageItem
-                  key={message.id}
-                  message={message}
-                  activeBot={activeBot}
-                />
-              ))}
-            </div>
-          )}
-          {!busy && liveMessages.length === 0 && (
-            <LearnedPreferenceChip
-              botId={activeBot.id}
-              language={language}
-              turns={messages}
-            />
-          )}
-          {busy && (
-            <ThinkingIndicator
-              bot={thinkingBot ?? activeBot}
-              turnBot={activeBot}
-              hasStreamedText={liveMessages.length > 0}
-              usingTool={toolRunning(toolTurn?.steps ?? [])}
-              language={language}
-              onCancel={onCancel}
-            />
-          )}
-          {!busy && toolTurn?.unavailableBotId === activeBot.id && (
-            <p role="status" className="text-[13px] text-muted">
-              {toolsCopy[language].unavailableNotice}
-            </p>
-          )}
-          {unanswered && (
-            <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
-              <span>{content.retryHint}</span>
-              <button
-                type="button"
-                onClick={() => onRetry(unanswered.id)}
-                className="min-h-11 rounded-full border border-border bg-surface px-4 font-medium text-foreground transition-colors duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary"
-              >
-                {content.retryAction}
-              </button>
-            </div>
-          )}
+          <HistoricalMessages
+            language={language}
+            messages={messages}
+            activeBot={activeBot}
+            busy={busy}
+            paused={paused}
+            resumingId={toolTurn?.resumingId ?? null}
+            onOpenSettings={onOpenSettings}
+            onRetry={onRetry}
+            rollbackBlocked={rollbackBlocked}
+            onRollBack={onRollBack}
+            branch={branch}
+            onPauseReply={onPauseReply}
+          />
+          <StreamingSection
+            language={language}
+            messages={messages}
+            liveMessages={liveMessages}
+            activeBot={activeBot}
+            busy={busy}
+            thinkingBot={thinkingBot}
+            toolTurn={toolTurn}
+            unanswered={unanswered}
+            onCancel={onCancel}
+            onRetry={onRetry}
+          />
           <div ref={messagesEndRef} className="h-px" />
         </section>
       </div>
@@ -218,24 +234,23 @@ export function ConversationView({
                   type="button"
                   title={content.steerHint}
                   onClick={onSteer}
-                  className="min-h-8 rounded-full border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary"
+                  className="min-h-11 rounded-full border border-border bg-surface px-3 text-xs font-semibold text-foreground transition-colors duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary"
                 >
                   {content.steerAction}
                 </button>
               )}
             </div>
           )}
-          <ChatComposer
+          <ChatComposerContainer
             mode="docked"
             isConfigured={isConfigured}
             language={language}
-            draft={draft}
+            draftStore={draftStore}
             busy={busy}
             queueCount={queueCount}
             skills={activeBotSkills}
             bots={bots}
             attachments={attachments}
-            onDraftChange={onDraftChange}
             onSend={onSend}
             disabledReason={composerLockedReason}
           />

@@ -132,7 +132,7 @@ function MarkdownBlocks({ text }: { text: string }) {
   });
 }
 
-export function FormattedMessage({
+export const FormattedMessage = React.memo(function FormattedMessage({
   content,
   className,
   language = "pt",
@@ -155,4 +155,4 @@ export function FormattedMessage({
       )}
     </div>
   );
-}
+});

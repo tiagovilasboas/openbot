@@ -5,10 +5,31 @@ import vm from "node:vm";
 
 type Listener = (event: Record<string, unknown>) => void;
 
-function loadWorker(offline = false, puts: string[] = []) {
+function loadWorker(
+  options: {
+    offline?: boolean;
+    puts?: string[];
+    adds?: string[];
+    failAddFor?: string;
+    cacheKeys?: string[];
+    deletedKeys?: string[];
+    navigationPreloadSupported?: boolean;
+  } = {},
+) {
+  const {
+    offline = false,
+    puts = [],
+    adds = [],
+    failAddFor,
+    cacheKeys = [],
+    deletedKeys = [],
+    navigationPreloadSupported = true,
+  } = options;
   const listeners: Record<string, Listener> = {};
   const fetched: string[] = [];
   const cache = new Map<string, string>();
+  let navigationPreloadEnabled = false;
+
   const self = {
     location: { origin: "https://bot.local" },
     addEventListener: (type: string, listener: Listener) => {
@@ -16,16 +37,31 @@ function loadWorker(offline = false, puts: string[] = []) {
     },
     skipWaiting: async () => {},
     clients: { claim: async () => {} },
+    registration: navigationPreloadSupported
+      ? {
+          navigationPreload: {
+            enable: async () => {
+              navigationPreloadEnabled = true;
+            },
+          },
+        }
+      : {},
   };
   const caches = {
     open: async () => ({
-      addAll: async () => {},
+      add: async (url: string) => {
+        if (url === failAddFor) throw new Error(`failed to fetch ${url}`);
+        adds.push(url);
+      },
       put: async (request: { url: string }) => {
         puts.push(request.url);
       },
     }),
-    keys: async () => [],
-    delete: async () => true,
+    keys: async () => cacheKeys,
+    delete: async (key: string) => {
+      deletedKeys.push(key);
+      return true;
+    },
     match: async (request: string | { url: string }) => {
       const key = typeof request === "string" ? request : request.url;
       return cache.get(key);
@@ -46,14 +82,25 @@ function loadWorker(offline = false, puts: string[] = []) {
     "utf8",
   );
   vm.runInContext(source, context);
-  return { listeners, fetched, cache };
+  return {
+    listeners,
+    fetched,
+    cache,
+    wasNavigationPreloadEnabled: () => navigationPreloadEnabled,
+  };
 }
 
-function fetchEvent(url: string, method = "GET", mode = "cors") {
+function fetchEvent(
+  url: string,
+  method = "GET",
+  mode = "cors",
+  preloadResponse?: Promise<unknown>,
+) {
   let responded: Promise<unknown> | undefined;
   return {
     event: {
       request: { url, method, mode },
+      preloadResponse,
       respondWith: (response: Promise<unknown>) => {
         responded = response;
       },
@@ -61,6 +108,42 @@ function fetchEvent(url: string, method = "GET", mode = "cors") {
     responded: () => responded,
   };
 }
+
+test("install precaches shell assets resiliently even if one icon fails", async () => {
+  const adds: string[] = [];
+  const { listeners } = loadWorker({ adds, failAddFor: "/apple-icon" });
+  let waitPromise: Promise<unknown> | undefined;
+  listeners.install({
+    waitUntil: (p: Promise<unknown>) => {
+      waitPromise = p;
+    },
+  });
+  await waitPromise;
+  assert.ok(adds.includes("/"));
+  assert.ok(adds.includes("/openbot-icon.svg"));
+  assert.ok(adds.includes("/manifest.webmanifest"));
+  assert.ok(adds.includes("/icon/192"));
+  assert.ok(adds.includes("/icon/512"));
+  assert.ok(adds.includes("/icon-maskable"));
+  assert.ok(!adds.includes("/apple-icon"));
+});
+
+test("activate enables navigation preload and deletes stale shell caches", async () => {
+  const deletedKeys: string[] = [];
+  const { listeners, wasNavigationPreloadEnabled } = loadWorker({
+    cacheKeys: ["openbot-shell-v4", "openbot-shell-v5"],
+    deletedKeys,
+  });
+  let waitPromise: Promise<unknown> | undefined;
+  listeners.activate({
+    waitUntil: (p: Promise<unknown>) => {
+      waitPromise = p;
+    },
+  });
+  await waitPromise;
+  assert.deepEqual(deletedKeys, ["openbot-shell-v4"]);
+  assert.equal(wasNavigationPreloadEnabled(), true);
+});
 
 test("service worker ignores API calls and non-GET requests", () => {
   const { listeners } = loadWorker();
@@ -74,13 +157,27 @@ test("service worker ignores API calls and non-GET requests", () => {
   }
 });
 
-test("navigation is network-first and falls back to the cached shell offline", async () => {
+test("navigation uses preload or network and falls back to the cached shell offline", async () => {
+  const preloaded = loadWorker();
+  const withPreload = fetchEvent(
+    "https://bot.local/",
+    "GET",
+    "navigate",
+    Promise.resolve({ ok: true, source: "preload" }),
+  );
+  preloaded.listeners.fetch(withPreload.event);
+  assert.equal(
+    ((await withPreload.responded()) as { source: string }).source,
+    "preload",
+  );
+  assert.deepEqual(preloaded.fetched, []);
+
   const online = loadWorker();
   const live = fetchEvent("https://bot.local/", "GET", "navigate");
   online.listeners.fetch(live.event);
   assert.equal(((await live.responded()) as { ok: boolean }).ok, true);
 
-  const offline = loadWorker(true);
+  const offline = loadWorker({ offline: true });
   offline.cache.set("/", "cached-shell");
   const down = fetchEvent("https://bot.local/", "GET", "navigate");
   offline.listeners.fetch(down.event);
@@ -97,16 +194,36 @@ test("unrelated same-origin requests are not intercepted", () => {
 
 test("build assets are cached on first fetch and reused offline", async () => {
   const puts: string[] = [];
-  const first = loadWorker(false, puts);
+  const first = loadWorker({ puts });
   const asset = fetchEvent("https://bot.local/_next/static/app.js");
   first.listeners.fetch(asset.event);
   await asset.responded();
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(puts, ["https://bot.local/_next/static/app.js"]);
 
-  const offline = loadWorker(true);
+  const offline = loadWorker({ offline: true });
   offline.cache.set("https://bot.local/_next/static/app.js", "cached-js");
   const again = fetchEvent("https://bot.local/_next/static/app.js");
   offline.listeners.fetch(again.event);
   assert.equal(await again.responded(), "cached-js");
+});
+
+test("static shell assets use stale-while-revalidate", async () => {
+  const puts: string[] = [];
+  const swr = loadWorker({ puts });
+  swr.cache.set("https://bot.local/openbot-icon.svg", "cached-svg");
+  const icon = fetchEvent("https://bot.local/openbot-icon.svg");
+  swr.listeners.fetch(icon.event);
+  assert.equal(await icon.responded(), "cached-svg");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(swr.fetched, ["https://bot.local/openbot-icon.svg"]);
+  assert.deepEqual(puts, ["https://bot.local/openbot-icon.svg"]);
+
+  const missPuts: string[] = [];
+  const miss = loadWorker({ puts: missPuts });
+  const manifest = fetchEvent("https://bot.local/manifest.webmanifest");
+  miss.listeners.fetch(manifest.event);
+  assert.equal(((await manifest.responded()) as { ok: boolean }).ok, true);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(missPuts, ["https://bot.local/manifest.webmanifest"]);
 });

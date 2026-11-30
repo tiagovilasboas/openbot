@@ -37,7 +37,7 @@ export function WelcomeStarters({
           type="button"
           onClick={() => onPick(starter.task)}
           title={starter.task}
-          className="min-h-9 w-max shrink-0 snap-start whitespace-nowrap rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium text-foreground transition-[background-color,transform] duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary active:scale-[0.97] md:min-h-10"
+          className="min-h-11 w-max shrink-0 snap-start whitespace-nowrap rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium text-foreground transition-[background-color,transform] duration-(--duration-micro) ease-out-expo hover:bg-surface-secondary active:scale-[0.97]"
         >
           {starter.label}
         </button>

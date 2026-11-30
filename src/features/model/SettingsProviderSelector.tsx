@@ -76,7 +76,7 @@ export function SettingsProviderSelector({
               tabIndex={selected || selectedIsOff ? 0 : -1}
               disabled={isOff}
               onClick={() => onSelectProvider(option.id)}
-              className={`flex min-h-10 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-sm font-medium transition-colors active:scale-[0.97] ${
+              className={`flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-sm font-medium transition-colors active:scale-[0.97] ${
                 isOff
                   ? "text-muted opacity-60"
                   : selected

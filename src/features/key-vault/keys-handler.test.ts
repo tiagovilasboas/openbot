@@ -165,3 +165,37 @@ test("DELETE removes a provider and validates the query", async () => {
     }
   });
 });
+
+test("DELETE with origin removes only that origin and validates origin", async () => {
+  await withContext(async (context) => {
+    await handlePutKey(put(valid), context);
+    await handlePutKey(
+      put({
+        provider: "router",
+        origin: "https://custom.example.com/v1",
+        key: "sk-custom-42",
+      }),
+      context,
+    );
+    const removed = handleDeleteKey(
+      new Request(
+        `${URL_BASE}?provider=router&origin=${encodeURIComponent("https://custom.example.com")}`,
+        { method: "DELETE" },
+      ),
+      context,
+    );
+    assert.equal(removed.status, 204);
+    const listed = JSON.parse(await handleListKeys(context).text()).keys;
+    assert.equal(listed.length, 1);
+    assert.equal(listed[0].origin, "https://openrouter.ai");
+
+    const badOrigin = handleDeleteKey(
+      new Request(`${URL_BASE}?provider=router&origin=http://example.com`, {
+        method: "DELETE",
+      }),
+      context,
+    );
+    assert.equal(badOrigin.status, 400);
+    assert.deepEqual(await badOrigin.json(), { error: "invalid_origin" });
+  });
+});
