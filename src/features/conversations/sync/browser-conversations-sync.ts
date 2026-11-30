@@ -1,3 +1,7 @@
+import {
+  clearThreadDeletions,
+  loadThreadDeletions,
+} from "../../threads/thread-deletions.ts";
 import { loadThreads, saveThreads } from "../../threads/thread-storage.ts";
 import type { ThreadsSyncPort } from "../../threads/threads-sync-port.ts";
 import { createThreadIndexApi } from "./thread-index-api.ts";
@@ -6,6 +10,7 @@ import { syncThreadList, type ThreadListDeps } from "./sync-thread-list.ts";
 import { loadBotsFromStorage } from "../../bots/bot-storage.ts";
 import type { MessagesSyncPort } from "../../chat/messages-sync-port.ts";
 import {
+  forgetThreadMessages,
   loadBotMessages,
   saveBotMessages,
 } from "../../chat/use-bot-messages.ts";
@@ -84,7 +89,12 @@ export const browserMessagesSyncPort: MessagesSyncPort = {
 const threadIndexApi = createThreadIndexApi();
 
 const threadQueue = createThreadIndexPutQueue({
-  send: (botId, threads) => threadIndexApi.put(botId, threads),
+  send: async (botId, threads) => {
+    const deleted = loadThreadDeletions(botId);
+    const result = await threadIndexApi.put(botId, threads, deleted);
+    if (result.ok) clearThreadDeletions(botId, deleted);
+    return result;
+  },
   onResult: (result) => {
     if (!result.ok) report(result.failure);
   },
@@ -102,6 +112,8 @@ const threadListDeps: ThreadListDeps = {
     saveThreads(botId, threads, window.localStorage, { sync: false }),
   pushToServer: (botId, threads) => threadQueue.put(botId, threads),
   flushPending: () => threadQueue.flush(),
+  pendingDeletions: (botId) => loadThreadDeletions(botId),
+  forgetThread: (botId, threadId) => forgetThreadMessages(botId, threadId),
 };
 
 const resync = createResync({

@@ -10,7 +10,8 @@ import {
   THREAD_INDEX_TITLE_MAX,
   isValidThreadId,
   readThreadIndex,
-  replaceThreadIndex,
+  readTombstones,
+  mergeThreadIndex,
 } from "./thread-index-repository.ts";
 
 function withDb(run: (db: DatabaseSync) => void) {
@@ -44,45 +45,54 @@ test("a list round-trips in order, with null titles and pins", () => {
       entry("z9", { pinned: true }),
       entry("a1"),
     ];
-    assert.deepEqual(replaceThreadIndex(db, "bot", list), { ok: true });
+    assert.deepEqual(mergeThreadIndex(db, "bot", list), { ok: true });
     assert.deepEqual(readThreadIndex(db, "bot"), list);
   });
 });
 
-test("replace drops threads missing from the new list", () => {
+test("a merge keeps unmentioned server entries and the newer updatedAt wins", () => {
   withDb((db) => {
-    replaceThreadIndex(db, "bot", [entry("a"), entry("b")]);
-    replaceThreadIndex(db, "bot", [entry("b", { title: "new" })]);
-    assert.deepEqual(readThreadIndex(db, "bot"), [
-      entry("b", { title: "new" }),
+    mergeThreadIndex(db, "bot", [entry("a"), entry("b")]);
+    mergeThreadIndex(db, "bot", [
+      entry("b", { title: "new", updatedAt: 9 }),
+      entry("c"),
     ]);
-    replaceThreadIndex(db, "bot", []);
-    assert.deepEqual(readThreadIndex(db, "bot"), []);
+    mergeThreadIndex(db, "bot", [entry("b", { title: "old", updatedAt: 3 })]);
+    assert.deepEqual(readThreadIndex(db, "bot"), [
+      entry("a"),
+      entry("b", { title: "new", updatedAt: 9 }),
+      entry("c"),
+    ]);
   });
 });
 
 test("bots are isolated and may reuse thread ids", () => {
   withDb((db) => {
-    replaceThreadIndex(db, "one", [entry("x")]);
-    replaceThreadIndex(db, "two", [entry("x", { title: "other" })]);
-    replaceThreadIndex(db, "one", []);
+    mergeThreadIndex(db, "one", [entry("x")]);
+    mergeThreadIndex(db, "two", [entry("x", { title: "other" })]);
+    mergeThreadIndex(db, "one", [], ["x"]);
     assert.equal(readThreadIndex(db, "two")[0]?.title, "other");
+    assert.deepEqual(readTombstones(db, "two"), []);
   });
 });
 
 test("caps: too many threads, long title, duplicates, bad entries", () => {
   withDb((db) => {
-    replaceThreadIndex(db, "bot", [entry("keep")]);
+    mergeThreadIndex(db, "bot", [entry("keep")]);
     const many = Array.from({ length: THREAD_INDEX_MAX_PER_BOT + 1 }, (_, i) =>
       entry(`t${i}`),
     );
-    assert.deepEqual(replaceThreadIndex(db, "bot", many), {
+    assert.deepEqual(mergeThreadIndex(db, "bot", many), {
       ok: false,
       error: "too_many_threads",
     });
     assert.deepEqual(readThreadIndex(db, "bot"), [entry("keep")]);
-    const full = many.slice(0, THREAD_INDEX_MAX_PER_BOT);
-    assert.deepEqual(replaceThreadIndex(db, "bot", full), { ok: true });
+    const full = many.slice(0, THREAD_INDEX_MAX_PER_BOT - 1);
+    assert.deepEqual(mergeThreadIndex(db, "bot", full), { ok: true });
+    assert.deepEqual(mergeThreadIndex(db, "bot", [entry("over")]), {
+      ok: false,
+      error: "too_many_threads",
+    });
     const bad = [
       entry("a", { title: "x".repeat(THREAD_INDEX_TITLE_MAX + 1) }),
       entry("a~b"),
@@ -92,12 +102,12 @@ test("caps: too many threads, long title, duplicates, bad entries", () => {
       "str",
     ];
     for (const b of bad) {
-      assert.deepEqual(replaceThreadIndex(db, "bot", [b]), {
+      assert.deepEqual(mergeThreadIndex(db, "bot", [b]), {
         ok: false,
         error: "invalid_thread",
       });
     }
-    assert.deepEqual(replaceThreadIndex(db, "bot", [entry("a"), entry("a")]), {
+    assert.deepEqual(mergeThreadIndex(db, "bot", [entry("a"), entry("a")]), {
       ok: false,
       error: "duplicate_thread",
     });

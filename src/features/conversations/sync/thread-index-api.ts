@@ -1,26 +1,48 @@
 import { withApiHeaders } from "../../server-guard/api-request-init.ts";
 import { isValidThreadId, type Thread } from "../../threads/thread-model.ts";
 import type { SyncFailure, WriteResult } from "./conversations-sync-types.ts";
-import { toIndexEntry, type ThreadIndexEntry } from "./thread-index-merge.ts";
+import {
+  toIndexEntry,
+  type ThreadIndexEntry,
+  type ThreadTombstone,
+} from "./thread-index-merge.ts";
 
 const PATH = "/api/conversations/threads";
 
 export type ThreadIndexResult =
-  | { ok: true; entries: ThreadIndexEntry[] }
+  | { ok: true; entries: ThreadIndexEntry[]; deleted: ThreadTombstone[] }
   | { ok: false; failure: SyncFailure };
 
 export interface ThreadIndexApi {
   get(botId: string): Promise<ThreadIndexResult>;
-  /** Replaces the bot's whole list on the server. */
-  put(botId: string, threads: readonly Thread[]): Promise<WriteResult>;
+  /** Merges the list into the server one and reports the ids deleted here. */
+  put(
+    botId: string,
+    threads: readonly Thread[],
+    deleted?: readonly string[],
+  ): Promise<WriteResult>;
 }
 
 export const threadIndexUrl = (botId: string): string =>
   `${PATH}?botId=${encodeURIComponent(botId)}`;
 
 /** The shape the server's PUT expects. */
-export const threadIndexBody = (threads: readonly Thread[]): string =>
-  JSON.stringify({ threads: threads.map(toIndexEntry) });
+export const threadIndexBody = (
+  threads: readonly Thread[],
+  deleted: readonly string[] = [],
+): string => JSON.stringify({ threads: threads.map(toIndexEntry), deleted });
+
+/** Keeps the valid tombstones of a server answer; the rest is ignored. */
+export function parseTombstones(value: unknown): ThreadTombstone[] {
+  if (!Array.isArray(value)) return [];
+  const out: ThreadTombstone[] = [];
+  for (const item of value as Record<string, unknown>[]) {
+    if (typeof item !== "object" || item === null) continue;
+    if (!isValidThreadId(item.id) || !isTime(item.deletedAt)) continue;
+    out.push({ id: item.id, deletedAt: item.deletedAt });
+  }
+  return out;
+}
 
 const isTime = (v: unknown): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= 0;
@@ -81,16 +103,23 @@ export function createThreadIndexApi(
     async get(botId) {
       const result = await request(fetchFn, botId, { method: "GET" });
       if (!result.ok) return result;
-      const threads = (result.data as { threads?: unknown } | null)?.threads;
-      return Array.isArray(threads)
-        ? { ok: true, entries: parseThreadIndex(threads) }
+      const data = result.data as {
+        threads?: unknown;
+        deleted?: unknown;
+      } | null;
+      return Array.isArray(data?.threads)
+        ? {
+            ok: true,
+            entries: parseThreadIndex(data.threads),
+            deleted: parseTombstones(data.deleted),
+          }
         : { ok: false, failure: { kind: "network" } };
     },
-    async put(botId, threads) {
+    async put(botId, threads, deleted = []) {
       const result = await request(fetchFn, botId, {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: threadIndexBody(threads),
+        body: threadIndexBody(threads, deleted),
       });
       return result.ok ? { ok: true } : result;
     },

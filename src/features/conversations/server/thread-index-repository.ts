@@ -1,8 +1,16 @@
 import type { DatabaseSync } from "node:sqlite";
 import { isValidThreadId } from "../../threads/thread-model.ts";
+import { DEFAULT_THREAD_ID, deleteThread } from "./conversations-repository.ts";
+import { ensureConversationsSchema } from "./conversations-schema.ts";
 import { ensureThreadIndexSchema } from "./thread-index-schema.ts";
+import {
+  clearTombstone,
+  pruneTombstones,
+  putTombstone,
+  readTombstones,
+} from "./thread-index-tombstones.ts";
 
-export { isValidThreadId };
+export { isValidThreadId, readTombstones };
 
 /** Threads kept per bot; a PUT with more is refused. */
 export const THREAD_INDEX_MAX_PER_BOT = 200;
@@ -76,7 +84,9 @@ export function readThreadIndex(
 
 /**
  * Adds the thread to the bot's list when it is not there; an existing entry is
- * never touched. The title is truncated to the index limit.
+ * never touched. The title is truncated to the index limit. A tombstone for
+ * the id is cleared: a routine run is new content, so a routine thread the
+ * user deleted comes back on its next run.
  */
 export function ensureThreadIndexEntry(
   db: DatabaseSync,
@@ -86,55 +96,124 @@ export function ensureThreadIndexEntry(
 ): ReplaceIndexResult {
   const current = readThreadIndex(db, botId);
   if (current.some((e) => e.id === entry.id)) return { ok: true };
-  const title = entry.title.trim().slice(0, THREAD_INDEX_TITLE_MAX);
-  return replaceThreadIndex(db, botId, [
-    ...current,
-    {
-      id: entry.id,
-      title: title || null,
-      pinned: false,
-      createdAt: now,
-      updatedAt: now,
-    },
-  ]);
-}
-
-/** Replaces the bot's whole list atomically; other bots are untouched. */
-export function replaceThreadIndex(
-  db: DatabaseSync,
-  botId: string,
-  entries: unknown[],
-): ReplaceIndexResult {
-  ensureThreadIndexSchema(db);
-  if (entries.length > THREAD_INDEX_MAX_PER_BOT) {
+  if (current.length >= THREAD_INDEX_MAX_PER_BOT) {
     return { ok: false, error: "too_many_threads" };
   }
+  const title = entry.title.trim().slice(0, THREAD_INDEX_TITLE_MAX);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    insertEntry(
+      db,
+      botId,
+      {
+        id: entry.id,
+        title: title || null,
+        pinned: false,
+        createdAt: now,
+        updatedAt: now,
+      },
+      current.length,
+    );
+    clearTombstone(db, botId, entry.id);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+  return { ok: true };
+}
+
+function insertEntry(
+  db: DatabaseSync,
+  botId: string,
+  e: ThreadIndexEntry,
+  position: number,
+): void {
+  db.prepare(
+    "INSERT INTO thread_index (bot_id, thread_id, title, pinned, created_at, updated_at, position) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run(
+    botId,
+    e.id,
+    e.title,
+    e.pinned ? 1 : 0,
+    e.createdAt,
+    e.updatedAt,
+    position,
+  );
+}
+
+function sanitizeAll(
+  entries: unknown[],
+): ThreadIndexEntry[] | ThreadIndexError {
   const clean: ThreadIndexEntry[] = [];
   const seen = new Set<string>();
   for (const raw of entries) {
     const entry = sanitizeEntry(raw);
-    if (!entry) return { ok: false, error: "invalid_thread" };
-    if (seen.has(entry.id)) return { ok: false, error: "duplicate_thread" };
+    if (!entry) return "invalid_thread";
+    if (seen.has(entry.id)) return "duplicate_thread";
     seen.add(entry.id);
     clean.push(entry);
   }
+  return clean;
+}
+
+/**
+ * Applies a browser's PUT in one transaction; other bots are untouched.
+ * `deleted` ids are removed (with their stored messages) and tombstoned. An
+ * incoming entry is ignored when its id was deleted and its updatedAt is not
+ * newer than the tombstone; otherwise the newer updatedAt wins per id. Server
+ * entries the browser did not mention are kept.
+ */
+export function mergeThreadIndex(
+  db: DatabaseSync,
+  botId: string,
+  entries: unknown[],
+  deleted: readonly string[] = [],
+  now: number = Date.now(),
+): ReplaceIndexResult {
+  ensureThreadIndexSchema(db);
+  // Migrations cannot run inside the transaction below.
+  ensureConversationsSchema(db);
+  if (entries.length > THREAD_INDEX_MAX_PER_BOT) {
+    return { ok: false, error: "too_many_threads" };
+  }
+  const incoming = sanitizeAll(entries);
+  if (typeof incoming === "string") return { ok: false, error: incoming };
+  const gone = new Set(deleted.filter((id) => id !== DEFAULT_THREAD_ID));
   db.exec("BEGIN IMMEDIATE");
   try {
+    const tombstones = new Map(
+      readTombstones(db, botId).map((t) => [t.id, t.deletedAt]),
+    );
+    const list = readThreadIndex(db, botId).filter((e) => !gone.has(e.id));
+    for (const id of gone) {
+      deleteThread(db, botId, id);
+      putTombstone(db, botId, id, now);
+      tombstones.set(id, now);
+    }
+    const indexById = new Map(list.map((e, i) => [e.id, i]));
+    for (const e of incoming) {
+      if (gone.has(e.id)) continue;
+      const deletedAt = tombstones.get(e.id);
+      if (deletedAt !== undefined) {
+        if (e.updatedAt <= deletedAt) continue;
+        clearTombstone(db, botId, e.id);
+      }
+      const at = indexById.get(e.id);
+      if (at === undefined) {
+        indexById.set(e.id, list.length);
+        list.push(e);
+      } else if (e.updatedAt > list[at].updatedAt) {
+        list[at] = e;
+      }
+    }
+    if (list.length > THREAD_INDEX_MAX_PER_BOT) {
+      db.exec("ROLLBACK");
+      return { ok: false, error: "too_many_threads" };
+    }
     db.prepare("DELETE FROM thread_index WHERE bot_id = ?").run(botId);
-    const insert = db.prepare(
-      "INSERT INTO thread_index (bot_id, thread_id, title, pinned, created_at, updated_at, position) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    );
-    clean.forEach((e, i) =>
-      insert.run(
-        botId,
-        e.id,
-        e.title,
-        e.pinned ? 1 : 0,
-        e.createdAt,
-        e.updatedAt,
-        i,
-      ),
-    );
+    list.forEach((e, i) => insertEntry(db, botId, e, i));
+    pruneTombstones(db, botId, now);
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");

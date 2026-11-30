@@ -4,6 +4,7 @@ import type { Thread } from "../../threads/thread-model.ts";
 import {
   createThreadIndexApi,
   parseThreadIndex,
+  parseTombstones,
   threadIndexBody,
   threadIndexUrl,
 } from "./thread-index-api.ts";
@@ -35,7 +36,28 @@ test("the body holds only the fields the server stores", () => {
     threads: [
       { id: "t1", title: null, pinned: false, createdAt: 1, updatedAt: 2 },
     ],
+    deleted: [],
   });
+});
+
+test("the body carries the deleted ids", () => {
+  assert.deepEqual(JSON.parse(threadIndexBody([], ["a", "b"])), {
+    threads: [],
+    deleted: ["a", "b"],
+  });
+});
+
+test("parseTombstones keeps valid tombstones only", () => {
+  assert.deepEqual(
+    parseTombstones([
+      { id: "a", deletedAt: 5 },
+      { id: "bad id!", deletedAt: 5 },
+      { id: "b", deletedAt: "x" },
+      null,
+    ]),
+    [{ id: "a", deletedAt: 5 }],
+  );
+  assert.deepEqual(parseTombstones(undefined), []);
 });
 
 test("parseThreadIndex drops invalid entries", () => {
@@ -64,17 +86,23 @@ test("get reads the entries and put sends the body", async () => {
       threads: [
         { id: "t1", title: null, pinned: false, createdAt: 1, updatedAt: 2 },
       ],
+      deleted: [{ id: "gone", deletedAt: 7 }],
     }),
   );
   const read = await createThreadIndexApi(get.fetchFn).get("b");
   assert.equal(read.ok && read.entries.length, 1);
+  assert.deepEqual(read.ok && read.deleted, [{ id: "gone", deletedAt: 7 }]);
   assert.equal(get.calls[0].init.method, "GET");
 
   const put = fakeFetch(() => Response.json({ botId: "b", count: 1 }));
-  const written = await createThreadIndexApi(put.fetchFn).put("b", [thread]);
+  const written = await createThreadIndexApi(put.fetchFn).put(
+    "b",
+    [thread],
+    ["gone"],
+  );
   assert.deepEqual(written, { ok: true });
   assert.equal(put.calls[0].init.method, "PUT");
-  assert.equal(put.calls[0].init.body, threadIndexBody([thread]));
+  assert.equal(put.calls[0].init.body, threadIndexBody([thread], ["gone"]));
 });
 
 test("http and network failures are reported", async () => {

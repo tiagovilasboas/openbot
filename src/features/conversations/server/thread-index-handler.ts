@@ -5,8 +5,11 @@ import {
   readBodyWithCap,
 } from "../../server-guard/body-limits.ts";
 import {
+  THREAD_INDEX_MAX_PER_BOT,
+  isValidThreadId,
+  mergeThreadIndex,
   readThreadIndex,
-  replaceThreadIndex,
+  readTombstones,
 } from "./thread-index-repository.ts";
 
 const PATH = "/api/conversations/threads";
@@ -28,10 +31,14 @@ export function handleGetThreadIndex(
 ): Response {
   const botId = botIdOf(request);
   if (!botId) return json({ error: "invalid_bot_id" }, 400);
-  return json({ botId, threads: readThreadIndex(db, botId) });
+  const threads = readThreadIndex(db, botId);
+  return json({ botId, threads, deleted: readTombstones(db, botId) });
 }
 
-/** PUT /api/conversations/threads?botId=: replaces the bot's whole list. */
+/**
+ * PUT /api/conversations/threads?botId=: merges the browser's list into the
+ * server's and applies the thread ids it deleted (`deleted`, optional).
+ */
 export async function handlePutThreadIndex(
   request: Request,
   db: DatabaseSync,
@@ -46,12 +53,22 @@ export async function handlePutThreadIndex(
   } catch {
     // Falls through to invalid_body.
   }
-  const threads =
+  const fields =
     typeof body === "object" && body !== null
-      ? (body as Record<string, unknown>).threads
-      : undefined;
+      ? (body as Record<string, unknown>)
+      : {};
+  const { threads } = fields;
   if (!Array.isArray(threads)) return json({ error: "invalid_body" }, 400);
-  const result = replaceThreadIndex(db, botId, threads);
+  // A body without `deleted` (an older browser) deletes nothing.
+  const deleted = fields.deleted ?? [];
+  if (
+    !Array.isArray(deleted) ||
+    deleted.length > THREAD_INDEX_MAX_PER_BOT ||
+    !deleted.every(isValidThreadId)
+  ) {
+    return json({ error: "invalid_deleted" }, 400);
+  }
+  const result = mergeThreadIndex(db, botId, threads, deleted);
   if (!result.ok) return json({ error: result.error }, 400);
   return json({ botId, count: threads.length });
 }
