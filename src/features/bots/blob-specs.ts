@@ -141,15 +141,17 @@ export const SPECS: Record<AvatarShape, BlobSpec> = {
     eyeY: 46,
   },
   triangle: {
+    // Pushed to the edges with tighter corners: a triangle covers half its
+    // box, so it needs the room to weigh as much as the other heads.
     points: [
-      [50, 12],
-      [93, 88],
-      [7, 88],
+      [50, 3],
+      [97, 94],
+      [3, 94],
     ],
-    soft: 0.4,
-    eyeY: 64,
+    soft: 0.22,
+    eyeY: 66,
     eyeHeight: 15,
-    shine: [40, 42],
+    shine: [40, 38],
   },
   pentagon: {
     points: ring(5, [50, 56], [43, 41]),
