@@ -30,7 +30,26 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: ["stub-model.spec.ts", "group-approval.spec.ts"],
+      testIgnore: [
+        "stub-model.spec.ts",
+        "group-approval.spec.ts",
+        "conversations-persist-server.spec.ts",
+        "clear-device.spec.ts",
+      ],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      // Both save and wipe the default bot's thread on the server's real
+      // store, which one spec at a time may do: each runs in its own project.
+      name: "thread-persist",
+      testMatch: "conversations-persist-server.spec.ts",
+      dependencies: ["chromium"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "thread-clear",
+      testMatch: "clear-device.spec.ts",
+      dependencies: ["thread-persist"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
@@ -38,7 +57,7 @@ export default defineConfig({
       // other real-store specs read and write too, so they run after them.
       name: "stub-model",
       testMatch: "stub-model.spec.ts",
-      dependencies: ["chromium"],
+      dependencies: ["thread-clear"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
