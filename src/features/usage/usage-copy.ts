@@ -47,7 +47,8 @@ const PT: UsageCopy = {
   title: "Uso por bot",
   description:
     "Quantos tokens cada bot usou. O número vem do provedor; quando ele não informa, nada é estimado.",
-  deviceNote: "Fica só neste navegador e não entra no backup.",
+  deviceNote:
+    "Fica só neste navegador e não entra no backup. Chamadas feitas pelo servidor (rotinas e grupos) também entram na conta.",
   noBots: "Nenhum bot ainda.",
   noReplies: "Nenhuma resposta contada ainda.",
   overallTotal: "Total geral",
@@ -98,7 +99,8 @@ const EN: UsageCopy = {
   title: "Usage per bot",
   description:
     "How many tokens each bot used. The number comes from the provider; when it reports none, nothing is guessed.",
-  deviceNote: "It stays in this browser and is not part of the backup.",
+  deviceNote:
+    "It stays in this browser and is not part of the backup. Calls the server makes (routines and groups) are counted too.",
   noBots: "No bots yet.",
   noReplies: "No replies counted yet.",
   overallTotal: "Grand total",
@@ -150,7 +152,7 @@ const ES: UsageCopy = {
   description:
     "Cuántos tokens usó cada bot. El número viene del proveedor; cuando no lo informa, no se estima nada.",
   deviceNote:
-    "Se queda solo en este navegador y no entra en la copia de seguridad.",
+    "Se queda solo en este navegador y no entra en la copia de seguridad. Las llamadas que hace el servidor (rutinas y grupos) también cuentan.",
   noBots: "Aún no hay bots.",
   noReplies: "Aún no hay respuestas contadas.",
   overallTotal: "Total general",

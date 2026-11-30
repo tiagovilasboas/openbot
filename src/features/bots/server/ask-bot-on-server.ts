@@ -3,6 +3,7 @@ import { modelNotAllowedResponse } from "../../model/allowed-models.ts";
 import { answerChatRequest } from "../../model/answer-chat-request.ts";
 import { parseChatRequest } from "../../model/parse-chat-request.ts";
 import { providerOffResponse } from "../../model/provider-off-guard.ts";
+import { recordAnsweredCall } from "../../usage/server/record-answered-call.ts";
 import { readSettings } from "../../settings/server/settings-repository.ts";
 import { buildBotSystemPrompt } from "../bot-system-prompt.ts";
 import type { BotProfile } from "../bot-types.ts";
@@ -55,6 +56,12 @@ export async function askBotOnServer(
     return { kind: "failed", reason: "provider_off" };
   }
   const outcome = await answerChatRequest(parsed.request);
+  recordAnsweredCall(db, {
+    botId,
+    source: "routine",
+    request: parsed.request,
+    outcome,
+  });
   const body = outcome.body as { text?: unknown; error?: unknown };
   if (outcome.status === 200 && typeof body.text === "string") {
     return { kind: "replied", text: body.text };

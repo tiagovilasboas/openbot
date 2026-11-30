@@ -3,6 +3,10 @@ import {
   bodyLimitFor,
   readBodyWithCap,
 } from "../../server-guard/body-limits.ts";
+import {
+  clearServerUsage,
+  readServerUsage,
+} from "./server-usage-repository.ts";
 import { clearUsage, readUsage, replaceUsage } from "./usage-repository.ts";
 
 /** Most records a PUT may carry: 100 bots times 90 days, with room to spare. */
@@ -14,9 +18,12 @@ function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: NO_STORE });
 }
 
-/** GET /api/usage: the whole log and when it was last replaced. */
+/**
+ * GET /api/usage: the whole log and when it was last replaced, plus the
+ * server-side rows (`server`), which PUT never touches.
+ */
 export function handleGetUsage(db: DatabaseSync): Response {
-  return json(readUsage(db));
+  return json({ ...readUsage(db), server: readServerUsage(db) });
 }
 
 /**
@@ -50,8 +57,12 @@ export async function handlePutUsage(
   return json(replaceUsage(db, records));
 }
 
-/** DELETE /api/usage: clears the log; idempotent. */
-export function handleDeleteUsage(db: DatabaseSync): Response {
-  clearUsage(db);
+/**
+ * DELETE /api/usage: clears the log and the server rows; idempotent. With
+ * `botId`, only that bot's server rows go and the log is left alone.
+ */
+export function handleDeleteUsage(db: DatabaseSync, botId?: string): Response {
+  if (botId) clearServerUsage(db, botId);
+  else clearUsage(db);
   return new Response(null, { status: 204, headers: NO_STORE });
 }

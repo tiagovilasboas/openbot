@@ -7,6 +7,7 @@ import {
 import { parseChatRequest } from "../../../model/parse-chat-request.ts";
 import { providerOffResponse } from "../../../model/provider-off-guard.ts";
 import { readSettings } from "../../../settings/server/settings-repository.ts";
+import { recordAnsweredCall } from "../../../usage/server/record-answered-call.ts";
 import type { AskCrewModel } from "../../run-crew-turn.ts";
 
 /**
@@ -46,6 +47,14 @@ export function createModelChannelAsker(
     const request = buildChannelRequest(db, env, call);
     if (!request) return { ok: false };
     const outcome = await answerChatRequest(request);
+    if (call.speaker) {
+      recordAnsweredCall(db, {
+        botId: call.speaker.id,
+        source: "group",
+        request,
+        outcome,
+      });
+    }
     const body = outcome.body as { text?: unknown };
     return outcome.status === 200 && typeof body.text === "string"
       ? { ok: true, text: body.text }
