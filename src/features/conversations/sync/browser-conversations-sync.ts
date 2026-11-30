@@ -1,4 +1,8 @@
-import { loadThreads } from "../../threads/thread-storage.ts";
+import { loadThreads, saveThreads } from "../../threads/thread-storage.ts";
+import type { ThreadsSyncPort } from "../../threads/threads-sync-port.ts";
+import { createThreadIndexApi } from "./thread-index-api.ts";
+import { createThreadIndexPutQueue } from "./thread-index-put-queue.ts";
+import { syncThreadList, type ThreadListDeps } from "./sync-thread-list.ts";
 import { loadBotsFromStorage } from "../../bots/bot-storage.ts";
 import type { MessagesSyncPort } from "../../chat/messages-sync-port.ts";
 import {
@@ -64,6 +68,29 @@ export const browserMessagesSyncPort: MessagesSyncPort = {
   },
 };
 
+const threadIndexApi = createThreadIndexApi();
+
+const threadQueue = createThreadIndexPutQueue({
+  send: (botId, threads) => threadIndexApi.put(botId, threads),
+  onResult: (result) => {
+    if (!result.ok) report(result.failure);
+  },
+});
+
+/** What the thread list calls on every save. */
+export const browserThreadsSyncPort: ThreadsSyncPort = {
+  saved: (botId, threads) => threadQueue.put(botId, threads),
+};
+
+const threadListDeps: ThreadListDeps = {
+  api: threadIndexApi,
+  loadLocal: (botId) => loadThreads(botId),
+  saveLocal: (botId, threads) =>
+    saveThreads(botId, threads, window.localStorage, { sync: false }),
+  pushToServer: (botId, threads) => threadQueue.put(botId, threads),
+  flushPending: () => threadQueue.flush(),
+};
+
 const resync = createResync({
   now: () => Date.now(),
   load: () =>
@@ -79,6 +106,7 @@ const resync = createResync({
       mirror: (botId, messages, threadId) =>
         saveBotMessages(botId, messages, { sync: false, threadId }),
       reportFailure: report,
+      syncThreadList: (botId) => syncThreadList(threadListDeps, botId),
     }).catch(() => {
       // Loading never throws: the cache is used as it is.
     }),
