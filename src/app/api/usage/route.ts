@@ -15,6 +15,7 @@ export function PUT(request: Request) {
   return handlePutUsage(request, getLocalStore());
 }
 
-export function DELETE() {
-  return handleDeleteUsage(getLocalStore());
+export function DELETE(request: Request) {
+  const botId = new URL(request.url).searchParams.get("botId") ?? undefined;
+  return handleDeleteUsage(getLocalStore(), botId);
 }
