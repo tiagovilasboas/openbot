@@ -41,9 +41,7 @@ test("a switched-off provider leaves the Model form and the bot picker, and retu
     await page.screenshot({ path: `${SHOTS}-${name}-375.png` });
     await page.setViewportSize({ width: 1280, height: 800 });
   }
-  const pill = page
-    .locator("header")
-    .getByRole("button", { name: /Escolher modelo do bot/ });
+  const pill = page.getByRole("button", { name: /Modelo do bot: / });
   const picker = page.getByRole("dialog", { name: "Modelo deste bot" });
 
   // On: the bot picks an OpenRouter model.

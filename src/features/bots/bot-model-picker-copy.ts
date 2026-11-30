@@ -14,7 +14,6 @@ interface BotModelPickerCopy {
   customApply: string;
   openSettings: string;
   close: string;
-  pickerButton: string;
   changedTo: string;
   changedToDefault: string;
   pendingTo: string;
@@ -39,7 +38,6 @@ const COPY: Record<Language, BotModelPickerCopy> = {
     customApply: "Usar este modelo",
     openSettings: "Configurações de modelo",
     close: "Fechar",
-    pickerButton: "Escolher modelo do bot",
     changedTo: "{name} usa agora o modelo {model}",
     changedToDefault: "{name} usa agora o modelo padrão",
     pendingTo:
@@ -64,7 +62,6 @@ const COPY: Record<Language, BotModelPickerCopy> = {
     customApply: "Use this model",
     openSettings: "Model settings",
     close: "Close",
-    pickerButton: "Choose the bot's model",
     changedTo: "{name} now uses the model {model}",
     changedToDefault: "{name} now uses the default model",
     pendingTo:
@@ -89,7 +86,6 @@ const COPY: Record<Language, BotModelPickerCopy> = {
     customApply: "Usar este modelo",
     openSettings: "Configuración del modelo",
     close: "Cerrar",
-    pickerButton: "Elegir el modelo del bot",
     changedTo: "{name} ahora usa el modelo {model}",
     changedToDefault: "{name} ahora usa el modelo predeterminado",
     pendingTo:

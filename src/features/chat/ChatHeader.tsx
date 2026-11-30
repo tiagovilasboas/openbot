@@ -19,10 +19,6 @@ interface ChatHeaderProps {
   activeModelLabel: string;
   modelStatus: ModelStatus;
   onOpenSettings?: () => void;
-  /** Opens the per-bot model picker; the badge prefers it over settings. */
-  onOpenModelPicker?: () => void;
-  /** Names the picker action for assistive tech. */
-  modelPickerLabel?: string;
   hasMessages?: boolean;
   onNewChat?: () => void;
   activeBot?: BotProfile;
@@ -43,8 +39,6 @@ export function ChatHeader({
   activeModelLabel,
   modelStatus,
   onOpenSettings,
-  onOpenModelPicker,
-  modelPickerLabel,
   hasMessages,
   onNewChat,
   activeBot,
@@ -56,6 +50,10 @@ export function ChatHeader({
   const content = chatCopy[language];
   const statusNote =
     modelStatus === "failing" ? content.modelStatusFailing : undefined;
+  // The pill only reports which model answers; picking happens in the
+  // composer chip. It opens Settings just when the model needs attention.
+  const openSettings =
+    modelStatus !== "ready" && onOpenSettings ? onOpenSettings : undefined;
 
   const identity = (
     <>
@@ -114,24 +112,17 @@ export function ChatHeader({
             status={modelStatus}
             statusNote={statusNote}
             contextUsage={contextUsage}
-            onPress={onOpenModelPicker ?? onOpenSettings}
-            actionLabel={
-              onOpenModelPicker
-                ? modelPickerLabel
-                : onOpenSettings
-                  ? content.headerModelSettings
-                  : undefined
-            }
+            onPress={openSettings}
+            actionLabel={openSettings ? content.headerModelSettings : undefined}
           />
         </div>
 
-        {onOpenModelPicker && (
+        {openSettings ? (
           <button
             type="button"
-            aria-label={modelPickerLabel}
-            aria-haspopup="dialog"
+            aria-label={content.headerModelSettings}
             title={activeModelLabel}
-            onClick={onOpenModelPicker}
+            onClick={openSettings}
             className={`${ICON_BUTTON} md:hidden`}
           >
             <span className="flex size-7 items-center justify-center rounded-full border border-border bg-surface">
@@ -142,6 +133,17 @@ export function ChatHeader({
             </span>
             {statusNote && <span className="sr-only">, {statusNote}</span>}
           </button>
+        ) : (
+          <span
+            title={activeModelLabel}
+            className="flex size-7 shrink-0 items-center justify-center md:hidden"
+          >
+            <span
+              aria-hidden="true"
+              className={`size-2 rounded-full ${MODEL_STATUS_DOT[modelStatus]}`}
+            />
+            <span className="sr-only">{activeModelLabel}</span>
+          </span>
         )}
 
         <div className="hidden md:block">
