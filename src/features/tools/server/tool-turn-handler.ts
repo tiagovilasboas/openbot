@@ -46,6 +46,8 @@ import { checkResume, claimTurn, recordGrants } from "./resume-turn.ts";
 import { runToolTurn, type ToolTurnRun } from "./run-tool-turn.ts";
 import { serverToolRegistry } from "./server-tools.ts";
 import { loadMcpTools } from "../../mcp/server/mcp-on-demand-tools.ts";
+import { withWorkspaceContext } from "../../workspace/index/workspace-context-block.ts";
+import { workspaceRootOf } from "../../workspace/server/workspace-tools.ts";
 import { createToolStep } from "./tool-step.ts";
 
 export type ToolTurnOptions = StreamChatOptions & {
@@ -140,7 +142,13 @@ async function startToolTurn(
       { status: auth.failure.status },
     );
   }
-  const modelRequest = withVaultKeys(parsed.request, keyLookup);
+  const keyed = withVaultKeys(parsed.request, keyLookup);
+  const modelRequest = await withWorkspaceContext(
+    db,
+    workspaceRootOf(env.OPENBOT_WORKSPACE_DIR),
+    botId,
+    keyed,
+  );
   const adapterOptions = auth.oauthTokens
     ? { oauthTokens: auth.oauthTokens }
     : {};
