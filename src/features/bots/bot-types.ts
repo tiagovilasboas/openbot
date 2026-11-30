@@ -114,7 +114,7 @@ export const DEFAULT_BOT: BotProfile = {
   title: "Manager & Orquestrador",
   description:
     "Você é o Chief of Staff, o coordenador geral da equipe de bots. Seu papel é planejar, sintetizar informações de repositórios/calendário e coordenar/delegar tarefas para bots especialistas quando necessário.",
-  avatarShape: "ghost",
+  avatarShape: "gear",
   avatarColor: "teal",
   skills: [],
   createdAt: "2026-01-01T00:00:00.000Z",

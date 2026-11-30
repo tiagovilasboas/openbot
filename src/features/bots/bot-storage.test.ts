@@ -91,11 +91,11 @@ test("sanitizeBotProfile upgrades legacy OpenBot default to Chief of Staff", () 
   assert.equal(legacy.id, "chief-of-staff");
   assert.equal(legacy.name, "Chief of Staff");
   assert.equal(legacy.title, "Manager & Orquestrador");
-  assert.equal(legacy.avatarShape, "ghost");
+  assert.equal(legacy.avatarShape, "gear");
   assert.equal(legacy.avatarColor, "teal");
 });
 
-test("sanitizeBotProfile migrates legacy shapes and falls back to the ghost", () => {
+test("sanitizeBotProfile migrates legacy shapes and falls back to the gear", () => {
   const table: Record<string, string> = {
     head: "circle",
     hex: "hexagon",
@@ -109,7 +109,7 @@ test("sanitizeBotProfile migrates legacy shapes and falls back to the ghost", ()
     cloud: "cloud",
     egg: "egg",
     square: "square",
-    nope: "ghost",
+    nope: "gear",
   };
   for (const [stored, expected] of Object.entries(table)) {
     const bot = sanitizeBotProfile({
@@ -121,7 +121,7 @@ test("sanitizeBotProfile migrates legacy shapes and falls back to the ghost", ()
   }
   assert.equal(
     sanitizeBotProfile({ id: "bot_n", name: "No shape" })?.avatarShape,
-    "ghost",
+    "gear",
   );
   assert.equal(
     sanitizeBotProfile({
@@ -129,7 +129,7 @@ test("sanitizeBotProfile migrates legacy shapes and falls back to the ghost", ()
       name: "Proto",
       avatarShape: "constructor",
     })?.avatarShape,
-    "ghost",
+    "gear",
   );
 });
 
@@ -147,7 +147,7 @@ test("sanitizeBotProfile accepts new colors", () => {
 test("crew presets use distinct art shapes with their palette colours", () => {
   const identity = CREW_PRESETS.map((b) => `${b.avatarShape}/${b.avatarColor}`);
   assert.deepEqual(identity, [
-    "ghost/teal",
+    "gear/teal",
     "square/blue",
     "circle/yellow",
     "shield/red",
@@ -158,7 +158,7 @@ test("crew presets use distinct art shapes with their palette colours", () => {
     "cloud/pink",
   ]);
   assert.equal(new Set(CREW_PRESETS.map((b) => b.avatarShape)).size, 9);
-  assert.equal(DEFAULT_BOT.avatarShape, "ghost");
+  assert.equal(DEFAULT_BOT.avatarShape, "gear");
   assert.equal(DEFAULT_BOT.avatarColor, "teal");
 });
 

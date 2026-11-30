@@ -41,7 +41,7 @@ export function buildSetupCrew(
     name,
     title: input.title.trim() || undefined,
     description: input.instructions.trim() || DEFAULT_INSTRUCTIONS[language],
-    avatarShape: "ghost",
+    avatarShape: "gear",
     avatarColor: "teal",
   });
   const stamp = now.toISOString();
