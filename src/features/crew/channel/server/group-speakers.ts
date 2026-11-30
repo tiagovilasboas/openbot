@@ -7,6 +7,7 @@ import type { AskCrewModel, CrewModelReply } from "../../run-crew-turn.ts";
 import type { ChannelAuthor, ChannelMessage } from "../channel-message.ts";
 import type { CrewChannel } from "../crew-channel.ts";
 import { groupRule, isSkip, speakerMessages } from "./group-chat.ts";
+import { ownerRule } from "./owner-copy.ts";
 
 const INSTRUCTIONS: Record<ChatLanguage, string> = {
   pt: "Instruções deste grupo:",
@@ -33,6 +34,8 @@ export interface GroupTurnDeps {
   /** True once the person stopped the turn or a newer post replaced it. */
   isOver: () => boolean;
   setSpeaking: (botId: string | null) => void;
+  /** The channel's owner right now; the saved snapshot is used when absent. */
+  ownerBotId?: () => string | undefined;
   /** Keeps the wait; the turn goes on when the person decides. */
   pause: (wait: GroupWait) => void;
 }
@@ -75,8 +78,14 @@ export async function runSpeakers(
     if (deps.isOver()) return "done";
     deps.setSpeaking(speaker.id);
     const notes = room.channel.instructions.trim();
+    // Read fresh: a member may have handed the task off earlier in this turn.
+    const ownerId = deps.ownerBotId
+      ? deps.ownerBotId()
+      : room.channel.ownerBotId;
+    const owner = members.find((bot) => bot.id === ownerId) ?? null;
     const rule = [
       groupRule(speaker, members, room.language),
+      ownerRule(room.language, speaker.id, owner),
       ...(notes ? [`${INSTRUCTIONS[room.language]}\n${notes}`] : []),
     ].join("\n\n");
     const own = buildBotSystemPrompt(speaker, room.language, rule.length + 2);
@@ -86,6 +95,7 @@ export async function runSpeakers(
         messages: speakerMessages(seen, speaker, room.bots, room.parentSeq),
         modelId: speaker.modelId,
         speaker,
+        channelId: room.channel.id,
         ...(index === 0 && resume ? { resume } : {}),
       })
       .catch((): CrewModelReply => ({ ok: false }));

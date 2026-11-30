@@ -12,6 +12,8 @@ export type CrewChannel = {
   /** Plays the Chief in this channel; always one of the members. */
   leaderBotId: string;
   instructions: string;
+  /** The member that owns the channel's task; absent when nobody does. */
+  ownerBotId?: string;
 };
 
 export type CrewChannelProblem =
@@ -21,7 +23,8 @@ export type CrewChannelProblem =
   | "invalid_members"
   | "too_many_members"
   | "leader_not_member"
-  | "invalid_instructions";
+  | "invalid_instructions"
+  | "owner_not_member";
 
 export type CrewChannelCheck =
   | { ok: true; channel: CrewChannel }
@@ -68,9 +71,17 @@ export function checkCrewChannel(input: unknown): CrewChannelCheck {
   ) {
     return { ok: false, problem: "invalid_instructions" };
   }
+  const owner = raw.ownerBotId ?? null;
+  if (owner !== null && !isChannelId(owner)) {
+    return { ok: false, problem: "invalid_id" };
+  }
+  if (owner !== null && !memberBotIds.includes(owner)) {
+    return { ok: false, problem: "owner_not_member" };
+  }
   return {
     ok: true,
     channel: {
+      ...(owner ? { ownerBotId: owner } : {}),
       id: raw.id,
       name,
       memberBotIds,

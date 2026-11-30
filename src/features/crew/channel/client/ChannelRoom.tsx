@@ -7,8 +7,13 @@ import type { CrewChannel } from "../crew-channel.ts";
 import { ChannelApproval } from "./ChannelApproval.tsx";
 import { ChannelComposer } from "./ChannelComposer.tsx";
 import { ChannelMessageRow } from "./ChannelMessageRow.tsx";
+import { ChannelOwnerBar } from "./ChannelOwnerBar.tsx";
 import { ChannelThread } from "./ChannelThread.tsx";
-import { buildChannelTimeline, type ChannelEntry } from "./channel-timeline.ts";
+import {
+  buildChannelTimeline,
+  currentOwnerId,
+  type ChannelEntry,
+} from "./channel-timeline.ts";
 import { channelErrorText, getChannelsCopy } from "./channels-copy.ts";
 import { useChannelRoom } from "./use-channel-room.ts";
 
@@ -66,6 +71,13 @@ export function ChannelRoom({ channel, bots, language }: ChannelRoomProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      <ChannelOwnerBar
+        channel={channel}
+        bots={bots}
+        language={language}
+        ownerId={currentOwnerId(room.messages, channel.ownerBotId)}
+        onChanged={() => void room.refresh()}
+      />
       {timeline.length === 0 ? (
         <p className="text-xs md:text-[13px] text-subtle">{copy.roomEmpty}</p>
       ) : (
@@ -76,7 +88,7 @@ export function ChannelRoom({ channel, bots, language }: ChannelRoomProps) {
               entry={entry}
               language={language}
             >
-              {entry.bot && (
+              {entry.bot && !entry.system && (
                 <div className="flex flex-wrap items-center gap-x-4">
                   <button
                     type="button"

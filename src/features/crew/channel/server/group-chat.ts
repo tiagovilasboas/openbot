@@ -50,7 +50,7 @@ export function pickResponders(input: {
     return { kind: "fixed", botIds: named.slice(0, MAX_GROUP_RESPONDERS) };
   }
   const author = input.replyTo?.author;
-  if (author && author.kind !== "human") {
+  if (author && author.kind !== "human" && author.kind !== "system") {
     if (members.some((bot) => bot.id === author.botId)) {
       return { kind: "fixed", botIds: [author.botId] };
     }
@@ -147,6 +147,8 @@ export function speakerMessages(
     let entry: CrewMessage;
     if (author.kind === "human") {
       entry = { role: "user", text: message.text };
+    } else if (author.kind === "system") {
+      entry = { role: "user", text: wrapExternalText(message.text) };
     } else if (message.seq === parentSeq) {
       const name = names.get(author.botId) ?? author.botId;
       entry = {

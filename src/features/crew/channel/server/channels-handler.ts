@@ -3,6 +3,7 @@ import {
   bodyLimitFor,
   readBodyWithCap,
 } from "../../../server-guard/body-limits.ts";
+import { keepStoredOwner } from "../channel-ownership.ts";
 import { checkCrewChannel, isChannelId } from "../crew-channel.ts";
 import {
   deleteChannel,
@@ -60,7 +61,12 @@ export async function handleSaveChannel(
   if (!checked.channel.memberBotIds.every((id) => known.has(id))) {
     return channelJson({ error: "bot_missing" }, 404);
   }
-  return channelJson({ channel: saveChannel(db, checked.channel, now()) });
+  // The owner changes only through its own path (see applyOwnerChange).
+  const next = keepStoredOwner(
+    checked.channel,
+    getChannel(db, checked.channel.id),
+  );
+  return channelJson({ channel: saveChannel(db, next, now()) });
 }
 
 /** DELETE /api/crew/channels?id=: removes a channel and its messages. */

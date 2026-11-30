@@ -22,6 +22,16 @@ export function ChannelMessageRow({
 }: ChannelMessageRowProps) {
   const copy = getChannelsCopy(language);
   const nameOf = (bot: ChannelEntry["bot"]) => bot?.name ?? copy.removedBot;
+  if (entry.system) {
+    return (
+      <li
+        data-testid="group-system-message"
+        className="text-center text-xs text-muted md:text-[13px]"
+      >
+        {entry.text}
+      </li>
+    );
+  }
   return (
     <li data-testid="group-message" className="group/msg flex gap-3">
       {entry.bot ? (

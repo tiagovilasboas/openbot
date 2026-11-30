@@ -40,7 +40,13 @@ export function toggleMember(draft: ChannelDraft, botId: string): ChannelDraft {
   const memberBotIds = draft.memberBotIds.filter((id) => id !== botId);
   const leaderBotId =
     draft.leaderBotId === botId ? (memberBotIds[0] ?? "") : draft.leaderBotId;
-  return { ...draft, memberBotIds, leaderBotId };
+  const { ownerBotId, ...rest } = draft;
+  return {
+    ...rest,
+    memberBotIds,
+    leaderBotId,
+    ...(ownerBotId && ownerBotId !== botId ? { ownerBotId } : {}),
+  };
 }
 
 /** Makes a member the leader; a non-member is ignored. */

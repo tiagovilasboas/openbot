@@ -184,3 +184,10 @@ export function postChannelMessage(
 export function stopChannel(channelId: string) {
   return call(`${BASE}/stop`, json("POST", { channelId }), () => true as const);
 }
+
+/** The person names a member as the group's task owner, or null for none. */
+export function putChannelOwner(channelId: string, ownerBotId: string | null) {
+  return call(`${BASE}/owner`, json("PUT", { channelId, ownerBotId }), (b) =>
+    parseChannel(b.channel),
+  );
+}

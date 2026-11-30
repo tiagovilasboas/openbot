@@ -42,6 +42,9 @@ export interface ChannelsCopy {
   /** The marker under a message that has a thread. */
   replyCount: (count: number) => string;
   failed: string;
+  /** The owner bar of the room: who owns the group's task. */
+  ownerLabel: string;
+  ownerNone: string;
   close: string;
   errors: Record<string, string> & { unknown: string; load: string };
 }
@@ -86,6 +89,8 @@ const pt: ChannelsCopy = {
   threadPlaceholder: "Comente este resultado na thread",
   replyCount: (n) => (n === 1 ? "1 resposta" : `${n} respostas`),
   failed: "Não respondeu",
+  ownerLabel: "Dono da tarefa",
+  ownerNone: "Ninguém",
   close: "Fechar",
   errors: {
     unknown: "Não deu certo. Tente de novo.",
@@ -102,6 +107,8 @@ const pt: ChannelsCopy = {
     invalid_parent: "A mensagem desta thread não existe mais.",
     invalid_text: "A mensagem está vazia ou longa demais.",
     not_found: "Este grupo não existe mais.",
+    not_member: "Só um membro do grupo pode ser o dono.",
+    already_owner: "Essa pessoa já é a dona da tarefa.",
     turn_expired: "Esse pedido expirou. Mande a mensagem de novo.",
   },
 };
@@ -146,6 +153,8 @@ const en: ChannelsCopy = {
   threadPlaceholder: "Comment on this result in the thread",
   replyCount: (n) => (n === 1 ? "1 reply" : `${n} replies`),
   failed: "Did not answer",
+  ownerLabel: "Task owner",
+  ownerNone: "Nobody",
   close: "Close",
   errors: {
     unknown: "That didn't work. Try again.",
@@ -162,6 +171,8 @@ const en: ChannelsCopy = {
     invalid_parent: "The message of this thread no longer exists.",
     invalid_text: "The message is empty or too long.",
     not_found: "This group no longer exists.",
+    not_member: "Only a member of the group can be the owner.",
+    already_owner: "That member already owns the task.",
     turn_expired: "That request expired. Send the message again.",
   },
 };
@@ -206,6 +217,8 @@ const es: ChannelsCopy = {
   threadPlaceholder: "Comenta este resultado en el hilo",
   replyCount: (n) => (n === 1 ? "1 respuesta" : `${n} respuestas`),
   failed: "No respondió",
+  ownerLabel: "Dueño de la tarea",
+  ownerNone: "Nadie",
   close: "Cerrar",
   errors: {
     unknown: "No funcionó. Inténtalo de nuevo.",
@@ -222,6 +235,8 @@ const es: ChannelsCopy = {
     invalid_parent: "El mensaje de este hilo ya no existe.",
     invalid_text: "El mensaje está vacío o es demasiado largo.",
     not_found: "Este grupo ya no existe.",
+    not_member: "Solo un miembro del grupo puede ser el dueño.",
+    already_owner: "Ese miembro ya es el dueño de la tarea.",
     turn_expired: "Ese pedido venció. Envía el mensaje de nuevo.",
   },
 };

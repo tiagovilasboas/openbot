@@ -45,6 +45,8 @@ export type AskCrewModel = (request: {
   modelId?: string;
   /** The specialist answering; absent for the Chief's own synthesis. */
   speaker?: BotProfile;
+  /** The group channel the speaker answers in; it gets channel-bound tools. */
+  channelId?: string;
   /** The answering bot's memory notes, raw; the server delimits them. */
   memory?: string[];
 }) => Promise<CrewModelReply>;

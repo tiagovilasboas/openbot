@@ -6,6 +6,7 @@ import {
   isTurnOver,
   setSpeaking,
 } from "./channel-messages-repository.ts";
+import { getChannel } from "./channels-repository.ts";
 import type { GroupTurnDeps, GroupTurnState } from "./group-speakers.ts";
 
 /** Ties a group turn to the channel's storage: messages, speaker, pauses. */
@@ -19,6 +20,7 @@ export function groupTurnDeps(
   return {
     append: (author, text) =>
       appendMessage(db, channelId, author, text, now(), parentSeq),
+    ownerBotId: () => getChannel(db, channelId)?.ownerBotId,
     isOver: () => isTurnOver(db, turnId),
     setSpeaking: (botId) => setSpeaking(db, turnId, botId),
     pause: ({ botId, pause, remaining }) =>
