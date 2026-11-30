@@ -4,6 +4,7 @@ import { decideThreadLoad } from "./conversations-load-decision.ts";
 import type {
   ConversationsApi,
   SyncFailure,
+  WriteResult,
 } from "./conversations-sync-types.ts";
 
 export interface LoadDeps {
@@ -19,6 +20,14 @@ export interface LoadDeps {
   /** Makes the cache match the server, without sending anything back. */
   mirror(botId: string, messages: MessageData[], threadId: string): void;
   reportFailure(failure: SyncFailure): void;
+  /** Remembers the server version this browser now holds for the thread. */
+  setVersion?(botId: string, version: number | null, threadId: string): void;
+  /** Sends a thread, resolving a stale refusal; the api's put when absent. */
+  put?(
+    botId: string,
+    messages: MessageData[],
+    threadId: string,
+  ): Promise<WriteResult>;
   /** Merges the server's thread list in; runs before the bot's threads load. */
   syncThreadList?(botId: string): Promise<void>;
 }
@@ -40,10 +49,15 @@ async function loadThread(
   const decision = decideThreadLoad({ server, local, unsynced });
   if (decision.action === "use-server") {
     deps.mirror(botId, decision.messages, threadId);
+    if (server.ok) deps.setVersion?.(botId, server.updatedAt ?? null, threadId);
     return;
   }
   if (decision.action === "import") {
-    const result = await deps.api.put(botId, decision.messages, threadId);
+    // Sent on the version the browser held, so a thread the server moved on
+    // is resolved instead of overwritten.
+    const result = deps.put
+      ? await deps.put(botId, decision.messages, threadId)
+      : await deps.api.put(botId, decision.messages, threadId);
     if (result.ok) deps.setUnsynced(botId, false, threadId);
     else {
       deps.reportFailure(result.failure);
@@ -51,6 +65,7 @@ async function loadThread(
     }
     return;
   }
+  if (server.ok) deps.setVersion?.(botId, server.updatedAt ?? null, threadId);
   // An unreachable server leaves the browser's thread undelivered.
   if (!server.ok && local.length > 0) {
     deps.setUnsynced(botId, true, threadId);

@@ -4,10 +4,14 @@ import type { MessageData } from "../../chat/ChatMessageItem.tsx";
 export type SyncFailure =
   { kind: "network" } | { kind: "http"; status: number; error?: string };
 
+/** `updatedAt` is the server's version of the thread; null = no such thread. */
 export type ThreadResult =
-  { ok: true; messages: MessageData[] } | { ok: false; failure: SyncFailure };
+  | { ok: true; messages: MessageData[]; updatedAt?: number | null }
+  | { ok: false; failure: SyncFailure };
 
-export type WriteResult = { ok: true } | { ok: false; failure: SyncFailure };
+/** On a write, `updatedAt` is the thread's new version (null once deleted). */
+export type WriteResult =
+  { ok: true; updatedAt?: number | null } | { ok: false; failure: SyncFailure };
 
 export interface ConversationsApi {
   get(botId: string, threadId?: string): Promise<ThreadResult>;
@@ -16,6 +20,8 @@ export interface ConversationsApi {
     botId: string,
     messages: MessageData[],
     threadId?: string,
+    /** The version this write builds on; null = the thread was never seen. */
+    baseUpdatedAt?: number | null,
   ): Promise<WriteResult>;
   remove(botId: string, threadId?: string): Promise<WriteResult>;
 }
