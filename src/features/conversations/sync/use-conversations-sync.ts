@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { loadBotsFromServer } from "../../bots/sync/browser-bots-sync.ts";
 import { connectMessagesSync } from "../../chat/messages-sync-port.ts";
+import { connectThreadsSync } from "../../threads/threads-sync-port.ts";
 import {
   browserMessagesSyncPort,
+  browserThreadsSyncPort,
   loadConversationsFromServer,
   resyncConversationsFromServer,
   subscribeConversationsSyncErrors,
@@ -22,6 +24,7 @@ export function useConversationsSync() {
 
   useEffect(() => {
     connectMessagesSync(browserMessagesSyncPort);
+    connectThreadsSync(browserThreadsSyncPort);
     void loadBotsFromServer().then(loadConversationsFromServer);
     const unsubscribe = subscribeConversationsSyncErrors(setSyncError);
     const onReturn = () => {
@@ -36,6 +39,7 @@ export function useConversationsSync() {
       window.removeEventListener("focus", onReturn);
       unsubscribe();
       connectMessagesSync(null);
+      connectThreadsSync(null);
     };
   }, []);
 

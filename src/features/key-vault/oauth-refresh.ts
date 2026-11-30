@@ -1,10 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
 import {
-  markOAuthSessionNeedsReauth,
-  readOAuthSession,
-  saveOAuthSession,
+  markOAuthSessionNeedsReauthIfUnchanged,
+  onOAuthSessionMutated,
+  readOAuthSessionRecord,
+  updateOAuthSessionIfUnchanged,
   type OAuthSessionSecret,
 } from "./oauth-session-repository.ts";
+import { validateOrigin } from "./vault-validation.ts";
 
 const REFRESH_SKEW_MS = 60_000;
 const REFRESH_TIMEOUT_MS = 15_000;
@@ -27,13 +29,56 @@ export type OAuthRefreshResult =
 export type OAuthRefreshOptions = {
   fetchImpl?: typeof fetch;
   now?: () => number;
+  forceRefresh?: boolean;
 };
 
-const inFlightRefreshes = new Map<string, Promise<OAuthRefreshResult>>();
+type InFlightRefresh = {
+  promise: Promise<OAuthRefreshResult>;
+  controller: AbortController;
+};
+type SessionRef = {
+  db: DatabaseSync;
+  masterKey: Buffer;
+  provider: string;
+  origin: string;
+  sessionUpdatedAt: number;
+};
+type RefreshContext = SessionRef & {
+  session: OAuthSessionSecret;
+  refreshToken: string;
+  endpoint: string;
+  fetchImpl: typeof fetch;
+  nowFn: () => number;
+  signal: AbortSignal;
+};
 
-function needsRefresh(expiresAt: number | null, now: number): boolean {
-  return expiresAt !== null && now >= expiresAt - REFRESH_SKEW_MS;
+const inFlightRefreshes = new Map<string, InFlightRefresh>();
+
+function abortFlightKey(key: string): void {
+  const entry = inFlightRefreshes.get(key);
+  if (!entry) return;
+  inFlightRefreshes.delete(key);
+  entry.controller.abort();
 }
+
+/** Cancels any in-flight refresh entries for `provider` (or one `origin`). */
+export function cancelInFlightRefresh(provider: string, origin?: string): void {
+  if (origin !== undefined) {
+    const validated = validateOrigin(origin);
+    if (validated.ok) return abortFlightKey(`${provider}|${validated.value}`);
+  }
+  const prefix = `${provider}|`;
+  for (const key of [...inFlightRefreshes.keys()]) {
+    if (key.startsWith(prefix)) abortFlightKey(key);
+  }
+}
+
+onOAuthSessionMutated((provider) => cancelInFlightRefresh(provider));
+
+const needsRefresh = (expiresAt: number | null, now: number) =>
+  expiresAt !== null && now >= expiresAt - REFRESH_SKEW_MS;
+const isTransientOAuthError = (code: unknown) =>
+  code === "temporarily_unavailable" || code === "server_error";
 
 function readStoredClientId(
   db: DatabaseSync,
@@ -45,12 +90,6 @@ function readStoredClientId(
   return row?.client_id ?? undefined;
 }
 
-function isTransientOAuthError(errorCode: unknown): boolean {
-  return (
-    errorCode === "temporarily_unavailable" || errorCode === "server_error"
-  );
-}
-
 async function readErrorCode(response: Response): Promise<string | undefined> {
   try {
     const parsed = (await response.json()) as { error?: unknown };
@@ -60,34 +99,51 @@ async function readErrorCode(response: Response): Promise<string | undefined> {
   }
 }
 
-async function performRefresh(
-  db: DatabaseSync,
-  masterKey: Buffer,
-  provider: string,
-  origin: string,
-  session: OAuthSessionSecret,
-  endpoint: string,
-  fetchImpl: typeof fetch,
-  now: number,
-): Promise<OAuthRefreshResult> {
-  if (!session.refreshToken) {
-    if (session.expiresAt !== null && now >= session.expiresAt) {
-      markOAuthSessionNeedsReauth(db, provider, now);
-      return { ok: false, reason: "reauth_required" };
-    }
-    return { ok: true, accessToken: session.accessToken, refreshed: false };
+function resolveConcurrent({
+  db,
+  masterKey,
+  provider,
+  origin,
+  sessionUpdatedAt,
+}: SessionRef): OAuthRefreshResult {
+  const current = readOAuthSessionRecord(db, masterKey, provider, origin);
+  if (!current) return { ok: false, reason: "missing_session" };
+  if (current.session.needsReauth)
+    return { ok: false, reason: "reauth_required" };
+  if (current.updatedAt !== sessionUpdatedAt) {
+    return {
+      ok: true,
+      accessToken: current.session.accessToken,
+      refreshed: false,
+    };
   }
+  return { ok: false, reason: "refresh_failed" };
+}
 
+function markReauthOrResolve(ref: SessionRef, now: number): OAuthRefreshResult {
+  const marked = markOAuthSessionNeedsReauthIfUnchanged(
+    ref.db,
+    ref.provider,
+    ref.sessionUpdatedAt,
+    now,
+  );
+  return marked
+    ? { ok: false, reason: "reauth_required" }
+    : resolveConcurrent(ref);
+}
+
+async function postRefreshRequest(
+  ctx: RefreshContext,
+): Promise<Response | null> {
   const params = new URLSearchParams({
     grant_type: "refresh_token",
-    refresh_token: session.refreshToken,
+    refresh_token: ctx.refreshToken,
   });
-  const clientId = session.clientId ?? readStoredClientId(db, provider);
+  const clientId =
+    ctx.session.clientId ?? readStoredClientId(ctx.db, ctx.provider);
   if (clientId) params.set("client_id", clientId);
-
-  let response: Response;
   try {
-    response = await fetchImpl(endpoint, {
+    return await ctx.fetchImpl(ctx.endpoint, {
       method: "POST",
       headers: {
         "content-type": "application/x-www-form-urlencoded",
@@ -95,80 +151,85 @@ async function performRefresh(
       },
       body: params.toString(),
       redirect: "error",
-      signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+      signal: AbortSignal.any([
+        AbortSignal.timeout(REFRESH_TIMEOUT_MS),
+        ctx.signal,
+      ]),
     });
   } catch {
-    return { ok: false, reason: "refresh_failed" };
+    return null;
   }
+}
 
+async function parseTokenResponse(response: Response) {
+  const payload: unknown = await response.json().catch(() => null);
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload))
+    return null;
+  const obj = payload as Record<string, unknown>;
+  if (typeof obj.access_token !== "string" || !obj.access_token) return null;
+  return {
+    accessToken: obj.access_token,
+    refreshToken:
+      typeof obj.refresh_token === "string" && obj.refresh_token
+        ? obj.refresh_token
+        : undefined,
+    expiresIn:
+      typeof obj.expires_in === "number" &&
+      Number.isFinite(obj.expires_in) &&
+      obj.expires_in > 0
+        ? obj.expires_in
+        : undefined,
+  };
+}
+
+async function performRefresh(
+  ctx: RefreshContext,
+): Promise<OAuthRefreshResult> {
+  const response = await postRefreshRequest(ctx);
+  if (!response) {
+    return ctx.signal.aborted
+      ? resolveConcurrent(ctx)
+      : { ok: false, reason: "refresh_failed" };
+  }
+  if (ctx.signal.aborted) return resolveConcurrent(ctx);
+
+  const writeNow = ctx.nowFn();
   if (response.status === 400 || response.status === 401) {
-    const code = await readErrorCode(response);
-    if (response.status === 400 && isTransientOAuthError(code)) {
+    if (
+      response.status === 400 &&
+      isTransientOAuthError(await readErrorCode(response))
+    ) {
       return { ok: false, reason: "refresh_failed" };
     }
-    markOAuthSessionNeedsReauth(db, provider, now);
-    return { ok: false, reason: "reauth_required" };
+    return markReauthOrResolve(ctx, writeNow);
   }
+  if (!response.ok) return { ok: false, reason: "refresh_failed" };
 
-  if (!response.ok) {
-    return { ok: false, reason: "refresh_failed" };
-  }
+  const token = await parseTokenResponse(response);
+  if (!token) return { ok: false, reason: "refresh_failed" };
 
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    return { ok: false, reason: "refresh_failed" };
-  }
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    Array.isArray(payload)
-  ) {
-    return { ok: false, reason: "refresh_failed" };
-  }
-  const tokenResponse = payload as Record<string, unknown>;
-  if (
-    typeof tokenResponse.access_token !== "string" ||
-    !tokenResponse.access_token
-  ) {
-    return { ok: false, reason: "refresh_failed" };
-  }
-
-  const nextRefreshToken =
-    typeof tokenResponse.refresh_token === "string" &&
-    tokenResponse.refresh_token
-      ? tokenResponse.refresh_token
-      : session.refreshToken;
-  const nextExpiresAt =
-    typeof tokenResponse.expires_in === "number" &&
-    Number.isFinite(tokenResponse.expires_in) &&
-    tokenResponse.expires_in > 0
-      ? now + Math.floor(tokenResponse.expires_in * 1000)
-      : session.expiresAt;
-
-  saveOAuthSession(
-    db,
-    masterKey,
+  const updated = updateOAuthSessionIfUnchanged(
+    ctx.db,
+    ctx.masterKey,
     {
-      provider,
-      origin,
+      provider: ctx.provider,
+      origin: ctx.origin,
       session: {
-        ...session,
-        accessToken: tokenResponse.access_token,
-        refreshToken: nextRefreshToken,
-        expiresAt: nextExpiresAt,
+        ...ctx.session,
+        accessToken: token.accessToken,
+        refreshToken: token.refreshToken ?? ctx.refreshToken,
+        expiresAt: token.expiresIn
+          ? writeNow + Math.floor(token.expiresIn * 1000)
+          : null,
         needsReauth: false,
       },
     },
-    now,
+    ctx.sessionUpdatedAt,
+    writeNow,
   );
-
-  return {
-    ok: true,
-    accessToken: tokenResponse.access_token,
-    refreshed: true,
-  };
+  return updated
+    ? { ok: true, accessToken: token.accessToken, refreshed: true }
+    : resolveConcurrent(ctx);
 }
 
 export async function resolveOAuthAccessToken(
@@ -178,48 +239,61 @@ export async function resolveOAuthAccessToken(
   origin: string,
   options: OAuthRefreshOptions = {},
 ): Promise<OAuthRefreshResult> {
-  const existing = inFlightRefreshes.get(provider);
-  if (existing) return existing;
+  const validated = validateOrigin(origin);
+  if (!validated.ok) return { ok: false, reason: "missing_session" };
+  const canonicalOrigin = validated.value;
+  const flightKey = `${provider}|${canonicalOrigin}`;
+
+  const existing = inFlightRefreshes.get(flightKey);
+  if (existing) return existing.promise;
 
   const nowFn = options.now ?? (() => Date.now());
   const now = nowFn();
-  const session = readOAuthSession(db, masterKey, provider, origin);
-  if (!session) return { ok: false, reason: "missing_session" };
-  if (session.needsReauth) return { ok: false, reason: "reauth_required" };
-
-  if (!needsRefresh(session.expiresAt, now)) {
-    return { ok: true, accessToken: session.accessToken, refreshed: false };
-  }
-
-  if (!session.refreshToken) {
-    if (session.expiresAt !== null && now >= session.expiresAt) {
-      markOAuthSessionNeedsReauth(db, provider, now);
-      return { ok: false, reason: "reauth_required" };
-    }
-    return { ok: true, accessToken: session.accessToken, refreshed: false };
-  }
-
-  if (!Object.hasOwn(OAUTH_REFRESH_ENDPOINTS, provider)) {
-    return { ok: false, reason: "unsupported_provider" };
-  }
-  const endpoint = OAUTH_REFRESH_ENDPOINTS[provider];
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
-
-  const run = performRefresh(
+  const record = readOAuthSessionRecord(
     db,
     masterKey,
     provider,
-    origin,
-    session,
-    endpoint,
-    fetchImpl,
-    now,
-  ).finally(() => {
-    if (inFlightRefreshes.get(provider) === run) {
-      inFlightRefreshes.delete(provider);
-    }
-  });
+    canonicalOrigin,
+  );
+  if (!record) return { ok: false, reason: "missing_session" };
+  const { session, updatedAt: sessionUpdatedAt } = record;
+  if (session.needsReauth) return { ok: false, reason: "reauth_required" };
+  if (!options.forceRefresh && !needsRefresh(session.expiresAt, now)) {
+    return { ok: true, accessToken: session.accessToken, refreshed: false };
+  }
 
-  inFlightRefreshes.set(provider, run);
-  return run;
+  const ref: SessionRef = {
+    db,
+    masterKey,
+    provider,
+    origin: canonicalOrigin,
+    sessionUpdatedAt,
+  };
+  if (!session.refreshToken) {
+    const expired = session.expiresAt !== null && now >= session.expiresAt;
+    return options.forceRefresh || expired
+      ? markReauthOrResolve(ref, now)
+      : { ok: true, accessToken: session.accessToken, refreshed: false };
+  }
+  if (!Object.hasOwn(OAUTH_REFRESH_ENDPOINTS, provider)) {
+    return { ok: false, reason: "unsupported_provider" };
+  }
+  const controller = new AbortController();
+  const entry: InFlightRefresh = {
+    controller,
+    promise: performRefresh({
+      ...ref,
+      session,
+      refreshToken: session.refreshToken,
+      endpoint: OAUTH_REFRESH_ENDPOINTS[provider],
+      fetchImpl: options.fetchImpl ?? globalThis.fetch,
+      nowFn,
+      signal: controller.signal,
+    }).finally(() => {
+      if (inFlightRefreshes.get(flightKey) === entry)
+        inFlightRefreshes.delete(flightKey);
+    }),
+  };
+  inFlightRefreshes.set(flightKey, entry);
+  return entry.promise;
 }

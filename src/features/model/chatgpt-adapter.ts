@@ -48,6 +48,7 @@ export function createChatGptAdapter(
         body: {
           model,
           stream: true,
+          stream_options: { include_usage: true },
           messages: toWireMessages(request),
           ...toolsBody(request.tools),
         },

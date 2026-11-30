@@ -166,15 +166,16 @@ function startStream(
   if (!primary) {
     return Response.json({ error: "no_provider_configured" }, { status: 503 });
   }
-  const fallback =
-    modelRequest.fallbackConfig && !skipFallback
+  const fallback = skipFallback
+    ? null
+    : modelRequest.fallbackConfig
       ? selectAdapter(
           env,
           modelRequest.fallbackConfig,
           fetchImpl,
           adapterOptions,
         )
-      : null;
+      : undefined;
 
   // The slot is taken only after validation, and before any provider call.
   const release = slots.acquire(clientKey(request.headers, env));

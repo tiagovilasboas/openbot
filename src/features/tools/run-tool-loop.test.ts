@@ -257,3 +257,37 @@ test("a model error ends the loop with that error", async () => {
   );
   assert.equal(outcome.kind, "error");
 });
+
+test("costUsd is summed across multiple tool loop steps", async () => {
+  const { tool } = fakeTool({ name: "t" });
+  let stepIndex = 0;
+  const { input } = loopInput([tool], async function* () {
+    const current = stepIndex++;
+    yield { type: "start", provider: "router", model: "m" };
+    if (current === 0) {
+      yield { type: "tool_call", id: "c1", name: "t", argsJson: "{}" };
+      yield {
+        type: "done",
+        provider: "router",
+        model: "m",
+        usage: { inputTokens: 10, outputTokens: 2, costUsd: 0.0015 },
+      };
+      return;
+    }
+    yield { type: "delta", text: "done" };
+    yield {
+      type: "done",
+      provider: "router",
+      model: "m",
+      usage: { inputTokens: 20, outputTokens: 5, costUsd: 0.0025 },
+    };
+  });
+  const { events, outcome } = await drain(runToolLoop(input));
+  assert.equal(outcome.kind, "done");
+  assert.deepEqual(events.at(-1), {
+    type: "done",
+    provider: "router",
+    model: "m",
+    usage: { inputTokens: 30, outputTokens: 7, costUsd: 0.004 },
+  });
+});

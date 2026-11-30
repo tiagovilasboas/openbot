@@ -4,6 +4,7 @@ import {
   withDefaultThread,
   type Thread,
 } from "./thread-model.ts";
+import { currentThreadsSync } from "./threads-sync-port.ts";
 
 const cache = new Map<string, { raw: string | null; threads: Thread[] }>();
 const listeners = new Map<string, Set<() => void>>();
@@ -55,6 +56,7 @@ export function saveThreads(
   threads: readonly Thread[],
   storage:
     Pick<Storage, "setItem" | "removeItem"> | undefined = browserStorage(),
+  options: { sync?: boolean } = {},
 ): void {
   const extras = storableThreads(threads);
   try {
@@ -63,5 +65,6 @@ export function saveThreads(
   } catch {
     // Blocked storage: the list stays as it was.
   }
+  if (options.sync !== false) currentThreadsSync()?.saved(botId, extras);
   listeners.get(botId)?.forEach((l) => l());
 }

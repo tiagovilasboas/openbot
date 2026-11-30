@@ -1,3 +1,4 @@
+import { cancelInFlightRefresh } from "../../key-vault/oauth-refresh.ts";
 import { isConnectionId } from "../core/index.ts";
 import {
   finishOAuthConnect,
@@ -58,5 +59,8 @@ export async function handleCallback(
     error: stringField(body, "error"),
     ...(clientId ? { clientId } : {}),
   });
+  if (outcome.status === "connected") {
+    cancelInFlightRefresh(rawId);
+  }
   return json(outcome, statusFor(outcome));
 }

@@ -4,7 +4,12 @@ import {
   withVaultKeys,
   type KeyLookup,
 } from "../../../key-vault/apply-vault-keys.ts";
+import {
+  noOAuthSessionLookup,
+  type OAuthSessionLookup,
+} from "../../../key-vault/vault-key-lookup.ts";
 import type { FetchLike } from "../../../model/model-adapter.ts";
+import { resolveOAuthAuth } from "../../../model/resolve-oauth-auth.ts";
 import { selectAdapter } from "../../../model/select-adapter.ts";
 import { createStreamSignal } from "../../../model/stream-signal.ts";
 import type { ToolRegistry } from "../../../tools/tool-registry.ts";
@@ -33,6 +38,7 @@ import { buildChannelRequest } from "./model-channel-asker.ts";
 export type ToolChannelAskerOptions = {
   env?: Readonly<Record<string, string | undefined>>;
   keyLookup?: KeyLookup;
+  oauthLookup?: OAuthSessionLookup;
   fetchImpl?: FetchLike;
   tools?: ToolRegistry;
   capabilityOf?: CapabilityLookup;
@@ -59,8 +65,22 @@ export function createToolChannelAsker(
     if (!speaker?.toolsEnabled || !toolsGateOn(env)) return plain(call);
     const parsed = buildChannelRequest(db, env, call);
     if (!parsed) return { ok: false };
+    const auth = await resolveOAuthAuth({
+      config: parsed.config,
+      fallbackConfig: parsed.fallbackConfig,
+      oauthLookup: options.oauthLookup ?? noOAuthSessionLookup,
+    });
+    if (!auth.ok) return { ok: false };
     const request = withVaultKeys(parsed, options.keyLookup ?? noKeyLookup);
-    const primary = selectAdapter(env, request.config, options.fetchImpl);
+    const adapterOptions = auth.oauthTokens
+      ? { oauthTokens: auth.oauthTokens }
+      : {};
+    const primary = selectAdapter(
+      env,
+      request.config,
+      options.fetchImpl,
+      adapterOptions,
+    );
     if (!primary) return { ok: false };
     const capability = await (options.capabilityOf ?? catalogCapability)(
       request.config,
@@ -101,9 +121,15 @@ export function createToolChannelAsker(
           : rule,
       },
       primary,
-      fallback: request.fallbackConfig
-        ? selectAdapter(env, request.fallbackConfig, options.fetchImpl)
-        : null,
+      fallback:
+        request.fallbackConfig && !auth.skipFallback
+          ? selectAdapter(
+              env,
+              request.fallbackConfig,
+              options.fetchImpl,
+              adapterOptions,
+            )
+          : null,
       env,
       fetchImpl: options.fetchImpl,
       signal,

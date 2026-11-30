@@ -15,6 +15,13 @@ const local: ClientModelConfig = {
   model: "m",
 };
 const anthropic: ClientModelConfig = { provider: "anthropic", model: "m" };
+const chatgpt: ClientModelConfig = { provider: "chatgpt", model: "gpt-4o" };
+
+test("chatgpt is always native regardless of catalog entry", () => {
+  assert.equal(toolCapability(chatgpt), "native");
+  assert.equal(toolCapability(chatgpt, { supportsTools: false }), "native");
+  assert.equal(toolCapability(chatgpt, { supportsTools: true }), "native");
+});
 
 test("router is native only when the catalog entry says it supports tools", () => {
   assert.equal(toolCapability(router, { supportsTools: true }), "native");

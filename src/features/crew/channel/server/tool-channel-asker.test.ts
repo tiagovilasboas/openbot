@@ -141,3 +141,53 @@ test("the per-turn call cap holds in a group", async () => {
     assert.ok(bodies.length <= 4);
   });
 });
+
+test("chatgpt group member uses oauthLookup token and fails closed without a session", async () => {
+  await withDb(async (db) => {
+    applySettings(db, {
+      language: "en",
+      modelConfig: { provider: "chatgpt", model: "gpt-4o" },
+    });
+    const { registry, lookup } = fakeTools();
+    let seenAuth: string | undefined;
+    const { fetchImpl } = scriptedProvider((_b, index) =>
+      index === 0 ? toolCall("lookup", "c1") : textReply("from chatgpt"),
+    );
+    const capturingFetch: FetchLike = async (url, init) => {
+      seenAuth = (init?.headers as Record<string, string>)?.authorization;
+      return fetchImpl(url, init);
+    };
+
+    const withToken = createToolChannelAsker(db, noPlain, {
+      env: { OPENBOT_TOOLS: "1" },
+      fetchImpl: capturingFetch,
+      tools: registry,
+      capabilityOf: async () => "native",
+      oauthLookup: async () => ({
+        ok: true,
+        accessToken: "oauth-tok-123",
+        refreshed: false,
+      }),
+    });
+    assert.deepEqual(await withToken(call()), {
+      ok: true,
+      text: "from chatgpt",
+    });
+    assert.equal(seenAuth, "Bearer oauth-tok-123");
+    assert.deepEqual(lookup.runs, [{ q: "c1" }]);
+
+    let calledWithoutSession = false;
+    const withoutSession = createToolChannelAsker(db, noPlain, {
+      env: { OPENBOT_TOOLS: "1" },
+      fetchImpl: async () => {
+        calledWithoutSession = true;
+        throw new Error("must not fetch without OAuth session");
+      },
+      tools: registry,
+      capabilityOf: async () => "native",
+      oauthLookup: async () => ({ ok: false, reason: "missing_session" }),
+    });
+    assert.deepEqual(await withoutSession(call()), { ok: false });
+    assert.equal(calledWithoutSession, false);
+  });
+});

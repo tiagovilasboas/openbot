@@ -28,6 +28,7 @@ export interface BuiltAuthorize {
   authorizeUrl: string;
   redirectUri: string;
   nonce?: string;
+  clientId?: string;
 }
 
 export interface ExchangeCodeInput {

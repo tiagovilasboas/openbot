@@ -9,12 +9,16 @@ import {
   deleteOAuthSession,
   listOAuthSessionSummaries,
   markOAuthSessionNeedsReauth,
+  markOAuthSessionNeedsReauthIfUnchanged,
   MAX_OAUTH_SESSION_BYTES,
   OAUTH_SESSION_AAD_PREFIX,
   readOAuthSession,
+  readOAuthSessionRecord,
   readOrCreateOAuthHostIdentity,
   saveOAuthClientId,
   saveOAuthSession,
+  updateOAuthSessionIfUnchanged,
+  type OAuthSessionSecret,
 } from "./oauth-session-repository.ts";
 import { migrateKeyVault } from "./provider-key-repository.ts";
 import { openKey } from "./vault-crypto.ts";
@@ -41,23 +45,25 @@ function withVault(
   }
 }
 
+const sessionInput = (session: OAuthSessionSecret, origin = ORIGIN) => ({
+  provider: "chatgpt",
+  origin,
+  session,
+});
+
 test("saves and reads back an OAuth session including long JWT tokens", () => {
   withVault(({ db, masterKey }) => {
     const summary = saveOAuthSession(
       db,
       masterKey,
-      {
-        provider: "chatgpt",
-        origin: ORIGIN,
-        session: {
-          accessToken: LONG_ACCESS_TOKEN,
-          refreshToken: REFRESH_TOKEN,
-          expiresAt: 2_000_000,
-          clientId: "oaiapp_123",
-          hostId: "host-uuid-1",
-          accountLabel: "Plus",
-        },
-      },
+      sessionInput({
+        accessToken: LONG_ACCESS_TOKEN,
+        refreshToken: REFRESH_TOKEN,
+        expiresAt: 2_000_000,
+        clientId: "oaiapp_123",
+        hostId: "host-uuid-1",
+        accountLabel: "Plus",
+      }),
       1_000_000,
     );
     assert.deepEqual(summary, {
@@ -68,8 +74,7 @@ test("saves and reads back an OAuth session including long JWT tokens", () => {
       needsReauth: false,
       accountLabel: "Plus",
     });
-    const secret = readOAuthSession(db, masterKey, "chatgpt", ORIGIN);
-    assert.deepEqual(secret, {
+    assert.deepEqual(readOAuthSession(db, masterKey, "chatgpt", ORIGIN), {
       accessToken: LONG_ACCESS_TOKEN,
       refreshToken: REFRESH_TOKEN,
       expiresAt: 2_000_000,
@@ -86,27 +91,25 @@ test("enforces 16 KB limit on serialized session payload without leaking tokens"
     const oversized = "tok_" + "x".repeat(MAX_OAUTH_SESSION_BYTES);
     assert.throws(
       () =>
-        saveOAuthSession(db, masterKey, {
-          provider: "chatgpt",
-          origin: ORIGIN,
-          session: { accessToken: oversized, expiresAt: null },
-        }),
-      (error: Error) => {
-        assert.equal(error.message, "oauth_session_too_large");
-        assert.ok(!error.message.includes(oversized));
-        return true;
-      },
+        saveOAuthSession(
+          db,
+          masterKey,
+          sessionInput({ accessToken: oversized, expiresAt: null }),
+        ),
+      (error: Error) =>
+        error.message === "oauth_session_too_large" &&
+        !error.message.includes(oversized),
     );
   });
 });
 
 test("uses openbot-oauth-session AAD and blocks tampering or cross-origin moves", () => {
   withVault(({ db, masterKey }) => {
-    saveOAuthSession(db, masterKey, {
-      provider: "chatgpt",
-      origin: ORIGIN,
-      session: { accessToken: LONG_ACCESS_TOKEN, expiresAt: null },
-    });
+    saveOAuthSession(
+      db,
+      masterKey,
+      sessionInput({ accessToken: LONG_ACCESS_TOKEN, expiresAt: null }),
+    );
     const row = db
       .prepare(
         "SELECT iv, tag, ciphertext FROM oauth_sessions WHERE provider = 'chatgpt'",
@@ -144,16 +147,12 @@ test("lists summaries without secrets and marks needs_reauth cleanly", () => {
     saveOAuthSession(
       db,
       masterKey,
-      {
-        provider: "chatgpt",
-        origin: ORIGIN,
-        session: {
-          accessToken: LONG_ACCESS_TOKEN,
-          refreshToken: REFRESH_TOKEN,
-          expiresAt: 5000,
-          accountLabel: "Pro",
-        },
-      },
+      sessionInput({
+        accessToken: LONG_ACCESS_TOKEN,
+        refreshToken: REFRESH_TOKEN,
+        expiresAt: 5000,
+        accountLabel: "Pro",
+      }),
       1000,
     );
     markOAuthSessionNeedsReauth(db, "chatgpt", 2000);
@@ -169,8 +168,10 @@ test("lists summaries without secrets and marks needs_reauth cleanly", () => {
       },
     ]);
     const serialized = JSON.stringify(summaries);
-    assert.ok(!serialized.includes(LONG_ACCESS_TOKEN));
-    assert.ok(!serialized.includes(REFRESH_TOKEN));
+    assert.ok(
+      !serialized.includes(LONG_ACCESS_TOKEN) &&
+        !serialized.includes(REFRESH_TOKEN),
+    );
     const secret = readOAuthSession(db, masterKey, "chatgpt", ORIGIN);
     assert.equal(secret?.needsReauth, true);
     assert.equal(secret?.accessToken, LONG_ACCESS_TOKEN);
@@ -179,11 +180,11 @@ test("lists summaries without secrets and marks needs_reauth cleanly", () => {
 
 test("deletes an OAuth session", () => {
   withVault(({ db, masterKey }) => {
-    saveOAuthSession(db, masterKey, {
-      provider: "chatgpt",
-      origin: ORIGIN,
-      session: { accessToken: LONG_ACCESS_TOKEN, expiresAt: null },
-    });
+    saveOAuthSession(
+      db,
+      masterKey,
+      sessionInput({ accessToken: LONG_ACCESS_TOKEN, expiresAt: null }),
+    );
     deleteOAuthSession(db, "chatgpt");
     assert.deepEqual(listOAuthSessionSummaries(db), []);
     assert.equal(readOAuthSession(db, masterKey, "chatgpt", ORIGIN), undefined);
@@ -195,32 +196,33 @@ test("persists host_id and dynamic client_id in oauth_client_identities", () => 
     const first = readOrCreateOAuthHostIdentity(db, "chatgpt", 100);
     assert.ok(first.hostId.length > 0);
     assert.equal(first.clientId, null);
-
-    const second = readOrCreateOAuthHostIdentity(db, "chatgpt", 200);
-    assert.equal(second.hostId, first.hostId);
+    assert.equal(
+      readOrCreateOAuthHostIdentity(db, "chatgpt", 200).hostId,
+      first.hostId,
+    );
 
     const withClient = saveOAuthClientId(db, "chatgpt", "oaiapp_abc123", 300);
     assert.equal(withClient.hostId, first.hostId);
     assert.equal(withClient.clientId, "oaiapp_abc123");
     assert.equal(withClient.updatedAt, 300);
-
-    const reloaded = readOrCreateOAuthHostIdentity(db, "chatgpt", 400);
-    assert.equal(reloaded.hostId, first.hostId);
-    assert.equal(reloaded.clientId, "oaiapp_abc123");
+    assert.equal(
+      readOrCreateOAuthHostIdentity(db, "chatgpt", 400).clientId,
+      "oaiapp_abc123",
+    );
   });
 });
 
 test("database files on disk never contain plaintext tokens", () => {
   withVault(({ db, masterKey, dir }) => {
-    saveOAuthSession(db, masterKey, {
-      provider: "chatgpt",
-      origin: ORIGIN,
-      session: {
+    saveOAuthSession(
+      db,
+      masterKey,
+      sessionInput({
         accessToken: LONG_ACCESS_TOKEN,
         refreshToken: REFRESH_TOKEN,
         expiresAt: null,
-      },
-    });
+      }),
+    );
     const file = join(dir, "openbot.db");
     const files = [file, `${file}-wal`].filter((path) => existsSync(path));
     assert.ok(files.length >= 1);
@@ -229,5 +231,57 @@ test("database files on disk never contain plaintext tokens", () => {
       assert.equal(content.includes(Buffer.from(LONG_ACCESS_TOKEN)), false);
       assert.equal(content.includes(Buffer.from(REFRESH_TOKEN)), false);
     }
+  });
+});
+
+test("conditional update and reauth reject stale updated_at and never resurrect deleted sessions", () => {
+  withVault(({ db, masterKey }) => {
+    const read = () => readOAuthSession(db, masterKey, "chatgpt", ORIGIN);
+    const update = (tok: string, expected: number, now: number) =>
+      updateOAuthSessionIfUnchanged(
+        db,
+        masterKey,
+        sessionInput({
+          accessToken: tok,
+          refreshToken: "rt-2",
+          expiresAt: 7000,
+        }),
+        expected,
+        now,
+      );
+
+    saveOAuthSession(
+      db,
+      masterKey,
+      sessionInput({
+        accessToken: "tok-1",
+        refreshToken: "rt-1",
+        expiresAt: 5000,
+      }),
+      1000,
+    );
+    assert.equal(
+      readOAuthSessionRecord(db, masterKey, "chatgpt", ORIGIN)?.updatedAt,
+      1000,
+    );
+    assert.equal(update("stale", 999, 1500), false);
+    assert.equal(read()?.accessToken, "tok-1");
+    assert.equal(update("tok-2", 1000, 2000), true);
+    assert.equal(read()?.accessToken, "tok-2");
+
+    assert.equal(
+      markOAuthSessionNeedsReauthIfUnchanged(db, "chatgpt", 1000, 2500),
+      false,
+    );
+    assert.equal(read()?.needsReauth, false);
+    assert.equal(
+      markOAuthSessionNeedsReauthIfUnchanged(db, "chatgpt", 2000, 2600),
+      true,
+    );
+    assert.equal(read()?.needsReauth, true);
+
+    deleteOAuthSession(db, "chatgpt");
+    assert.equal(update("zombie", 2600, 3000), false);
+    assert.deepEqual(listOAuthSessionSummaries(db), []);
   });
 });

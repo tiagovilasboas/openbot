@@ -47,6 +47,7 @@ export interface PendingAuth {
   verifier: string;
   redirectUri: string;
   nonce?: string;
+  clientId?: string;
   createdAt: number;
 }
 

@@ -1,0 +1,15 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "openbot-dev",
+      "runtimeExecutable": "/Users/tiago.boas/.nvm/versions/node/v24.22.0/bin/npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "url": "http://127.0.0.1:3000",
+      "env": {
+        "PATH": "/Users/tiago.boas/.nvm/versions/node/v24.22.0/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin"
+      }
+    }
+  ]
+}

@@ -12,6 +12,8 @@ export type GuardInput = {
   method: string;
   /** Request path, for route-specific body caps; the default cap when absent. */
   path?: string;
+  /** Optional request URL, used as Host fallback only when headers omit Host. */
+  url?: string;
   headers: Headers;
   /** Rate-limit key (see client-key.ts). */
   ip: string;
@@ -37,13 +39,14 @@ export function createRequestGuard(
   return function guard({
     method,
     path,
+    url,
     headers,
     ip,
     address,
   }: GuardInput): GuardDecision {
     const origin = checkOrigin(headers);
     if (!origin.ok) return origin;
-    const auth = checkAccessToken(headers, token, address);
+    const auth = checkAccessToken(headers, token, address, env, url);
     if (!auth.ok) return auth;
     if (method !== "GET" && method !== "HEAD") {
       const size = checkBodySize(headers, bodyLimitFor(method, path));

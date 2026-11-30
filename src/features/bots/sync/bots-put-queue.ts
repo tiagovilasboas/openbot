@@ -45,8 +45,12 @@ export function createBotsPutQueue(options: QueueOptions): BotsPutQueue {
     while (pending.length > 0) {
       const payload = pending.shift()!;
       inFlight = payload;
-      const result = await send(payload);
-      inFlight = null;
+      let result: ApiResult;
+      try {
+        result = await send(payload);
+      } finally {
+        inFlight = null;
+      }
       if (result.ok) {
         confirmedMain = result.state.mainBotId ?? payload.mainBotId;
       } else {
@@ -88,9 +92,14 @@ export function createBotsPutQueue(options: QueueOptions): BotsPutQueue {
       schedule();
     },
     async flush() {
-      if (timer) clearTimeout(timer);
-      timer = null;
-      await run();
+      while (pending.length > 0 || running) {
+        if (timer) clearTimeout(timer);
+        timer = null;
+        if (pending.length > 0) void run();
+        await running;
+        // Let the finally handler settle before looking again.
+        await Promise.resolve();
+      }
     },
     noteServerMain(mainBotId) {
       confirmedMain = mainBotId;

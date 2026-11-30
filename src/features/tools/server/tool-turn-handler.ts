@@ -246,15 +246,16 @@ async function streamToolTurn(
       fetchImpl,
       adapterOptions,
     )!,
-    fallback:
-      modelRequest.fallbackConfig && !skipFallback
+    fallback: skipFallback
+      ? null
+      : modelRequest.fallbackConfig
         ? selectAdapter(
             env,
             modelRequest.fallbackConfig,
             fetchImpl,
             adapterOptions,
           )
-        : null,
+        : undefined,
     env,
     fetchImpl,
     signal,

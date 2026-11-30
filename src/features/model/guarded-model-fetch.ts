@@ -32,7 +32,10 @@ export async function modelFetch(
   if (options.guardUrl) {
     const verdict = await checkBaseUrl(url, options.resolver);
     if (!verdict.ok) throw new BlockedBaseUrlError();
-    dispatcher = verdict.pin && pinnedDispatcher(verdict.pin);
+    if (verdict.pin) {
+      dispatcher = pinnedDispatcher(verdict.pin);
+      if (!dispatcher) throw new BlockedBaseUrlError();
+    }
   }
   const request: RequestInit & { dispatcher?: object } = {
     ...init,

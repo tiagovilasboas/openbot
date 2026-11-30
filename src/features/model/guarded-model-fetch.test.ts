@@ -76,6 +76,44 @@ test("modelFetch never calls fetch for a blocked guarded URL", async () => {
     ),
     BlockedBaseUrlError,
   );
+  await assert.rejects(
+    modelFetch(
+      impl,
+      "http://127.0.0.1.nip.io/v1",
+      {},
+      {
+        guardUrl: true,
+        resolver: async () => ["127.0.0.1"],
+      },
+    ),
+    BlockedBaseUrlError,
+  );
+  await assert.rejects(
+    modelFetch(
+      impl,
+      "https://empty.example/v1",
+      {},
+      {
+        guardUrl: true,
+        resolver: async () => [],
+      },
+    ),
+    BlockedBaseUrlError,
+  );
+  await assert.rejects(
+    modelFetch(
+      impl,
+      "https://unreachable.example/v1",
+      {},
+      {
+        guardUrl: true,
+        resolver: async () => {
+          throw new Error("ENOTFOUND");
+        },
+      },
+    ),
+    BlockedBaseUrlError,
+  );
   assert.equal(calls.length, 0);
 });
 

@@ -32,9 +32,15 @@ export function pinnedLookup(pin: PinnedHost): LookupFunction {
           : (options.family ?? 0);
     const records = pin.addresses
       .map((address) => ({ address, family: isIP(address) }))
-      .filter((record) => !family || record.family === family);
+      .filter(
+        (record) =>
+          record.family !== 0 && (!family || record.family === family),
+      );
     process.nextTick(() => {
-      if (normalizeHostname(hostname) !== pin.hostname || !records.length) {
+      if (
+        normalizeHostname(hostname) !== normalizeHostname(pin.hostname) ||
+        !records.length
+      ) {
         const error = Object.assign(new Error(`no pinned address`), {
           code: "ENOTFOUND",
           hostname,
@@ -67,15 +73,15 @@ function bundledAgentClass(): AgentClass | null {
 
 /** A dispatcher that connects only to the pinned addresses, or null. */
 export function pinnedDispatcher(pin: PinnedHost): Dispatcher | null {
-  const key = `${pin.hostname}|${pin.addresses.join(",")}`;
+  const Agent = bundledAgentClass();
+  if (!Agent) return null;
+  const key = `${normalizeHostname(pin.hostname)}|${pin.addresses.join(",")}`;
   const pooled = pool.get(key);
-  if (pooled) {
+  if (pooled && pooled instanceof Agent) {
     pool.delete(key);
     pool.set(key, pooled);
     return pooled;
   }
-  const Agent = bundledAgentClass();
-  if (!Agent) return null;
   const dispatcher = new Agent({ connect: { lookup: pinnedLookup(pin) } });
   pool.set(key, dispatcher);
   if (pool.size > MAX_POOLED_PINS) {

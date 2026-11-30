@@ -7,6 +7,7 @@ import {
   sseData,
   tokenCount,
 } from "./stream-lines.ts";
+import { tokenUsage } from "./token-usage.ts";
 
 /** An upstream error inside the stream; the status picks a fixed detail tag. */
 function failure(error: Record<string, unknown> | undefined): ModelStreamChunk {
@@ -48,10 +49,13 @@ export async function* parseRouterStream(
       return;
     }
     const usage = asRecord(event.usage);
-    const inputTokens = tokenCount(usage?.prompt_tokens);
-    const outputTokens = tokenCount(usage?.completion_tokens);
-    if (inputTokens !== undefined || outputTokens !== undefined) {
-      yield { type: "usage", usage: { inputTokens, outputTokens } };
+    const parsedUsage = tokenUsage(
+      usage?.prompt_tokens,
+      usage?.completion_tokens,
+      usage?.cost,
+    );
+    if (parsedUsage) {
+      yield { type: "usage", usage: parsedUsage };
     }
     const choice = asRecord(
       Array.isArray(event.choices) ? event.choices[0] : undefined,

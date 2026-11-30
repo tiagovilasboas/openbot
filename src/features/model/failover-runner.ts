@@ -33,6 +33,9 @@ export function resolveAutoFallbackAdapter(
   fetchImpl?: FetchLike,
 ): StreamingModelAdapter | null {
   if (request.fallbackConfig) {
+    if (request.fallbackConfig.provider === "chatgpt") {
+      return null;
+    }
     const custom = selectAdapter(env, request.fallbackConfig, fetchImpl);
     if (custom) return custom;
   }
@@ -102,8 +105,9 @@ export async function executeWithFailover({
   }
 
   const secondaryAdapter =
-    fallbackAdapter ??
-    resolveAutoFallbackAdapter(primaryAdapter, request, env, fetchImpl);
+    fallbackAdapter !== undefined
+      ? fallbackAdapter
+      : resolveAutoFallbackAdapter(primaryAdapter, request, env, fetchImpl);
 
   if (!secondaryAdapter) {
     return primaryResult;

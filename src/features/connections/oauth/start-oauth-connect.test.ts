@@ -90,9 +90,24 @@ test("start returns the ChatGPT SIWC authorize page on loopback and saves redire
   const [[state, saved]] = [...pending.entries];
   assert.equal(saved.id, "chatgpt");
   assert.equal(saved.redirectUri, "http://127.0.0.1:3000/?connect=chatgpt");
+  assert.equal(saved.clientId, "dynamic_agent_client");
   assert.ok(saved.nonce);
   assert.equal(url.searchParams.get("state"), state);
   assert.equal(url.searchParams.get("nonce"), saved.nonce);
+
+  const savedPending = fakePending();
+  const savedStarted = await startOAuthConnect(
+    {
+      pending: savedPending,
+      clock: () => NOW,
+      clientIdentities: fakeIdentities("oaiapp_saved_1"),
+    },
+    "chatgpt",
+    "http://127.0.0.1:3000",
+  );
+  assert.ok(savedStarted.ok);
+  const [[, savedEntry]] = [...savedPending.entries];
+  assert.equal(savedEntry.clientId, "oaiapp_saved_1");
 });
 
 test("start is refused where OAuth cannot call back, lacks identities, or has no OAuth", async () => {

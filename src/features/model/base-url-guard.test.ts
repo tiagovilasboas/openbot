@@ -153,12 +153,17 @@ test("blocks when any resolved address is blocked (round-robin trick)", async ()
   await blocked("https://evil.example/v1", resolvesTo("8.8.8.8", "10.0.0.5"));
 });
 
-test("allows a hostname resolving to loopback", async () => {
-  await allowed("http://local.example:3000", resolvesTo("127.0.0.1"));
+test("blocks external hostnames resolving to loopback (including nip.io)", async () => {
+  await blocked("http://local.example:3000", resolvesTo("127.0.0.1"));
+  await blocked("http://127.0.0.1.nip.io/v1", resolvesTo("127.0.0.1"));
+  await blocked("https://evil.example/v1", resolvesTo("::1"));
+  await blocked("https://evil.example/v1", resolvesTo("::ffff:127.0.0.1"));
+  await blocked("https://evil.example/v1", resolvesTo("8.8.8.8", "127.0.0.1"));
 });
 
-test("lets an unresolvable hostname through so fetch reports unreachable", async () => {
-  await allowed("https://nope.example/v1", async () => {
+test("blocks when DNS resolution fails or returns no addresses", async () => {
+  await blocked("https://nope.example/v1", async () => {
     throw new Error("ENOTFOUND");
   });
+  await blocked("https://empty.example/v1", resolvesTo());
 });

@@ -13,11 +13,47 @@ import { handleCallback, handleStart } from "./oauth-handlers.ts";
 
 const KEY = "sk-or-v1-OAUTH-SECRET-0123456789";
 const APP = "http://localhost:3000";
+const NOW = 1_700_000_000_000;
+
+async function createIdTokenSigner(kid = "handler-kid-1") {
+  const pair = (await crypto.subtle.generateKey(
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength: 2048,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    true,
+    ["sign", "verify"],
+  )) as CryptoKeyPair;
+  const jwk = (await crypto.subtle.exportKey(
+    "jwk",
+    pair.publicKey,
+  )) as JsonWebKey & {
+    kid?: string;
+  };
+  jwk.kid = kid;
+  jwk.use = "sig";
+  jwk.alg = "RS256";
+  const sign = async (claims: Record<string, unknown>) => {
+    const enc = (v: unknown) =>
+      Buffer.from(JSON.stringify(v)).toString("base64url");
+    const input = `${enc({ alg: "RS256", typ: "JWT", kid })}.${enc(claims)}`;
+    const sig = await crypto.subtle.sign(
+      { name: "RSASSA-PKCS1-v1_5" },
+      pair.privateKey,
+      new TextEncoder().encode(input),
+    );
+    return `${input}.${Buffer.from(sig).toString("base64url")}`;
+  };
+  return { jwk, sign };
+}
 
 function setup(
   http: HttpClient = async () => Response.json({ key: KEY, user_id: "u1" }),
+  initialClientId: string | null = null,
 ) {
-  let now = 1_700_000_000_000;
+  let now = NOW;
   const clock = () => now;
   const saved = new Map<ConnectionId, ConnectCredential>();
   const credentials: CredentialStore = {
@@ -25,12 +61,10 @@ function setup(
     remove: async (id) => void saved.delete(id),
     status: async () => ({ connected: false, updatedAt: null }),
   };
-  let savedClientId: string | null = null;
+  let savedClientId = initialClientId;
   const clientIdentities: OAuthClientIdentityStore = {
     readOrCreateHostId: () => "host-uuid-1",
-    saveClientId: (_id, clientId) => {
-      savedClientId = clientId;
-    },
+    saveClientId: (_id, clientId) => void (savedClientId = clientId),
     readClientId: () => savedClientId,
   };
   const deps: ConnectionsDeps = {
@@ -40,8 +74,12 @@ function setup(
     credentials,
     clientIdentities,
   };
-  const advance = (ms: number) => void (now += ms);
-  return { deps, saved, advance, getClientId: () => savedClientId };
+  return {
+    deps,
+    saved,
+    advance: (ms: number) => void (now += ms),
+    getClientId: () => savedClientId,
+  };
 }
 
 const post = (path: string, body?: unknown) =>
@@ -51,7 +89,7 @@ const post = (path: string, body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-async function start(deps: ConnectionsDeps): Promise<string> {
+async function startRouter(deps: ConnectionsDeps): Promise<string> {
   const response = await handleStart(
     post("/api/connections/router/start"),
     "router",
@@ -59,10 +97,26 @@ async function start(deps: ConnectionsDeps): Promise<string> {
   );
   assert.equal(response.status, 200);
   const { authorizeUrl } = (await response.json()) as { authorizeUrl: string };
-  const callback = new URL(
-    new URL(authorizeUrl).searchParams.get("callback_url") ?? "",
+  return (
+    new URL(
+      new URL(authorizeUrl).searchParams.get("callback_url") ?? "",
+    ).searchParams.get("state") ?? ""
   );
-  return callback.searchParams.get("state") ?? "";
+}
+
+async function startChatgpt(deps: ConnectionsDeps) {
+  const started = await handleStart(
+    post("/api/connections/chatgpt/start"),
+    "chatgpt",
+    deps,
+  );
+  assert.equal(started.status, 200);
+  const { authorizeUrl } = (await started.json()) as { authorizeUrl: string };
+  const authUrl = new URL(authorizeUrl);
+  return {
+    state: authUrl.searchParams.get("state") ?? "",
+    nonce: authUrl.searchParams.get("nonce") ?? "",
+  };
 }
 
 const finish = (deps: ConnectionsDeps, body: unknown) =>
@@ -74,7 +128,7 @@ const finish = (deps: ConnectionsDeps, body: unknown) =>
 
 test("start then callback saves the key and answers without it", async () => {
   const { deps, saved } = setup();
-  const state = await start(deps);
+  const state = await startRouter(deps);
   const response = await finish(deps, { state, code: "c1" });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
@@ -84,29 +138,31 @@ test("start then callback saves the key and answers without it", async () => {
   assert.deepEqual(saved.get("router"), { kind: "api-key", secret: KEY });
 });
 
-test("chatgpt start then callback persists oauth session and client_id without leaking secrets", async () => {
-  const { deps, saved, getClientId } = setup(async () =>
-    Response.json({
+test("chatgpt start then callback verifies id_token and persists oauth session and client_id without leaking secrets", async () => {
+  const signer = await createIdTokenSigner("handler-dyn-1");
+  let expectedNonce = "";
+  const { deps, saved, getClientId } = setup(async (url) => {
+    if (url.endsWith("/jwks.json"))
+      return Response.json({ keys: [signer.jwk] });
+    return Response.json({
       access_token: "at_chatgpt_secret",
       refresh_token: "rt_chatgpt_secret",
       expires_in: 3600,
-    }),
-  );
+      id_token: await signer.sign({
+        iss: "https://auth.openai.com",
+        aud: "oaiapp_dynamic_1",
+        exp: Math.floor(NOW / 1000) + 300,
+        nonce: expectedNonce,
+        email: "tiago@example.com",
+      }),
+    });
+  });
 
-  const started = await handleStart(
-    post("/api/connections/chatgpt/start"),
-    "chatgpt",
-    deps,
-  );
-  assert.equal(started.status, 200);
-  const { authorizeUrl } = (await started.json()) as { authorizeUrl: string };
-  const authUrl = new URL(authorizeUrl);
-  const state = authUrl.searchParams.get("state") ?? "";
-  assert.ok(state);
-
+  const started = await startChatgpt(deps);
+  expectedNonce = started.nonce;
   const response = await handleCallback(
     post("/api/connections/chatgpt/callback", {
-      state,
+      state: started.state,
       code: "c1",
       client_id: "oaiapp_dynamic_1",
     }),
@@ -116,10 +172,11 @@ test("chatgpt start then callback persists oauth session and client_id without l
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.deepEqual(JSON.parse(text), { status: "connected" });
-  assert.ok(!text.includes("at_chatgpt_secret"));
-  assert.ok(!text.includes("rt_chatgpt_secret"));
-  assert.ok(!text.includes("oaiapp_dynamic_1"));
-
+  assert.ok(
+    !text.includes("at_chatgpt_secret") &&
+      !text.includes("rt_chatgpt_secret") &&
+      !text.includes("oaiapp_dynamic_1"),
+  );
   assert.equal(getClientId(), "oaiapp_dynamic_1");
   const session = saved.get("chatgpt");
   assert.equal(session?.kind, "oauth-session");
@@ -128,32 +185,74 @@ test("chatgpt start then callback persists oauth session and client_id without l
     assert.equal(session.refreshToken, "rt_chatgpt_secret");
     assert.equal(session.clientId, "oaiapp_dynamic_1");
     assert.equal(session.hostId, "host-uuid-1");
+    assert.equal(session.accountLabel, "tiago@example.com");
   }
+});
+
+test("chatgpt callback ignores injected client_id on registered flow and rejects missing id_token", async () => {
+  const signer = await createIdTokenSigner("handler-reg-1");
+  let expectedNonce = "";
+  const { deps, getClientId } = setup(async (url) => {
+    if (url.endsWith("/jwks.json"))
+      return Response.json({ keys: [signer.jwk] });
+    return Response.json({
+      access_token: "at_reg",
+      id_token: await signer.sign({
+        iss: "https://auth.openai.com",
+        aud: "oaiapp_saved_1",
+        exp: Math.floor(NOW / 1000) + 300,
+        nonce: expectedNonce,
+      }),
+    });
+  }, "oaiapp_saved_1");
+
+  const started = await startChatgpt(deps);
+  expectedNonce = started.nonce;
+  const res = await handleCallback(
+    post("/api/connections/chatgpt/callback", {
+      state: started.state,
+      code: "c1",
+      client_id: "oaiapp_attacker",
+    }),
+    "chatgpt",
+    deps,
+  );
+  assert.equal(res.status, 200);
+  assert.equal(getClientId(), "oaiapp_saved_1");
+
+  const missingDeps = setup(async () =>
+    Response.json({ access_token: "at_only" }),
+  );
+  const s2 = await startChatgpt(missingDeps.deps);
+  const failRes = await handleCallback(
+    post("/api/connections/chatgpt/callback", { state: s2.state, code: "c2" }),
+    "chatgpt",
+    missingDeps.deps,
+  );
+  assert.equal(failRes.status, 400);
+  assert.deepEqual(await failRes.json(), {
+    status: "failed",
+    reason: "invalid_key",
+  });
 });
 
 test("start is refused for an origin OAuth cannot call back to", async () => {
   const { deps } = setup();
-  const request = new Request(
-    "http://192.168.0.10:3000/api/connections/router/start",
-    {
-      method: "POST",
-      headers: { origin: "http://192.168.0.10:3000" },
-    },
-  );
-  const response = await handleStart(request, "router", deps);
-  assert.equal(response.status, 409);
-  assert.deepEqual(await response.json(), { error: "oauth_unavailable" });
-
-  const chatgptHttps = new Request(
-    "https://bot.example.com/api/connections/chatgpt/start",
-    {
-      method: "POST",
-      headers: { origin: "https://bot.example.com" },
-    },
-  );
-  const chatgptRes = await handleStart(chatgptHttps, "chatgpt", deps);
-  assert.equal(chatgptRes.status, 409);
-  assert.deepEqual(await chatgptRes.json(), { error: "oauth_unavailable" });
+  for (const [id, origin] of [
+    ["router", "http://192.168.0.10:3000"],
+    ["chatgpt", "https://bot.example.com"],
+  ] as const) {
+    const res = await handleStart(
+      new Request(`${origin}/api/connections/${id}/start`, {
+        method: "POST",
+        headers: { origin },
+      }),
+      id,
+      deps,
+    );
+    assert.equal(res.status, 409);
+    assert.deepEqual(await res.json(), { error: "oauth_unavailable" });
+  }
 });
 
 test("an unknown connection is a 404", async () => {
@@ -175,12 +274,12 @@ test("callback failures map to their status codes", async () => {
   });
 
   const denied = await finish(deps, {
-    state: await start(deps),
+    state: await startRouter(deps),
     error: "access_denied",
   });
   assert.deepEqual(await denied.json(), { status: "failed", reason: "denied" });
 
-  const late = await start(deps);
+  const late = await startRouter(deps);
   advance(PENDING_TTL_MS + 1);
   const expired = await finish(deps, { state: late, code: "c1" });
   assert.equal(expired.status, 410);

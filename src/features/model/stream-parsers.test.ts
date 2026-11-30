@@ -83,6 +83,31 @@ test("the router parser reads deltas and usage, ignores comments, ends at [DONE]
   ]);
 });
 
+test("the router parser preserves costUsd alongside tokens or by itself", async () => {
+  const withTokens = await collect(parseRouterStream, [
+    'data: {"choices":[{"delta":{"content":"Hi"}}]}',
+    'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":10,"completion_tokens":5,"cost":0.0042}}',
+    "data: [DONE]",
+  ]);
+  assert.deepEqual(withTokens, [
+    { type: "delta", text: "Hi" },
+    {
+      type: "usage",
+      usage: { inputTokens: 10, outputTokens: 5, costUsd: 0.0042 },
+    },
+  ]);
+
+  const costOnly = await collect(parseRouterStream, [
+    'data: {"choices":[{"delta":{"content":"Hi"},"finish_reason":"stop"}]}',
+    'data: {"choices":[],"usage":{"cost":0.0015}}',
+    "data: [DONE]",
+  ]);
+  assert.deepEqual(costOnly, [
+    { type: "delta", text: "Hi" },
+    { type: "usage", usage: { costUsd: 0.0015 } },
+  ]);
+});
+
 test("a router stream without [DONE] is fine after a finish_reason, a failure otherwise", async () => {
   const done = await collect(parseRouterStream, [
     'data: {"choices":[{"delta":{"content":"x"},"finish_reason":"stop"}]}',

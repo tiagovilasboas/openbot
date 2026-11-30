@@ -54,15 +54,16 @@ export async function answerChatRequest(
     return { status: 503, body: { error: "no_provider_configured" } };
   }
 
-  const fallbackAdapter =
-    modelRequest.fallbackConfig && !auth.skipFallback
+  const fallbackAdapter = auth.skipFallback
+    ? null
+    : modelRequest.fallbackConfig
       ? selectAdapter(
           process.env,
           modelRequest.fallbackConfig,
           undefined,
           adapterOptions,
         )
-      : null;
+      : undefined;
 
   const result = await executeWithFailover({
     request: modelRequest,

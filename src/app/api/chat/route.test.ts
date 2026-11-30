@@ -34,7 +34,7 @@ afterEach(() => {
 
 const routerConfig = {
   provider: "router",
-  baseUrl: "https://router.test/v1",
+  baseUrl: "https://93.184.216.34/v1",
   model: "vendor/model-a",
   apiKey: "client-key",
 };
@@ -75,7 +75,7 @@ test("a valid request returns the provider reply without a failover marker", asy
     provider: "router",
     text: "hi there",
   });
-  assert.deepEqual(urls, ["https://router.test/v1/chat/completions"]);
+  assert.deepEqual(urls, ["https://93.184.216.34/v1/chat/completions"]);
 });
 
 test("the system prompt reaches the provider as the first message", async () => {
@@ -199,7 +199,7 @@ test("when the primary fails and the fallback answers, the reply carries the fai
     validBody({
       fallbackConfig: {
         provider: "router",
-        baseUrl: "https://fallback.test/v1",
+        baseUrl: "https://1.1.1.1/v1",
         model: "vendor/model-b",
       },
     }),
@@ -236,7 +236,7 @@ test("a failing fallback surfaces the fallback's error as 502", async () => {
     validBody({
       fallbackConfig: {
         provider: "router",
-        baseUrl: "https://fallback.test/v1",
+        baseUrl: "https://1.1.1.1/v1",
         model: "vendor/model-b",
       },
     }),

@@ -19,8 +19,6 @@ const KEY = "sk-or-v1-OAUTH-SECRET-0123456789";
 const STATE = "state-1";
 const REDIRECT_URI = `http://localhost:3000/?connect=router&state=${STATE}`;
 
-type Call = { url: string; body: unknown };
-
 function setup(reply: () => Promise<Response>, createdAt = NOW) {
   const entries = new Map<string, PendingAuth>([
     [
@@ -41,9 +39,19 @@ function setup(reply: () => Promise<Response>, createdAt = NOW) {
       return value;
     },
   };
-  const calls: Call[] = [];
+  const calls: Array<{
+    url: string;
+    body: unknown;
+    redirect?: RequestRedirect;
+    hasSignal: boolean;
+  }> = [];
   const http: HttpClient = async (url, init) => {
-    calls.push({ url, body: JSON.parse(String(init.body)) });
+    calls.push({
+      url,
+      body: JSON.parse(String(init.body)),
+      redirect: init.redirect,
+      hasSignal: init.signal instanceof AbortSignal,
+    });
     return reply();
   };
   const saved = new Map<ConnectionId, ConnectCredential>();
@@ -89,6 +97,8 @@ test("a valid callback exchanges the code and saves the key, never returning it"
         code_verifier: "the-verifier",
         code_challenge_method: "S256",
       },
+      redirect: "error",
+      hasSignal: true,
     },
   ]);
   assert.deepEqual(saved.get("router"), { kind: "api-key", secret: KEY });

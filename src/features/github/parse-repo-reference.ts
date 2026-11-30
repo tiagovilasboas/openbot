@@ -32,6 +32,9 @@ export function parseRepoReference(input: string): GitHubRepoRef | null {
   const repo = match[2].trim().replace(/\.git$/, "");
 
   if (!owner || !repo) return null;
+  if (owner === "." || owner === ".." || repo === "." || repo === "..") {
+    return null;
+  }
   if (reservedOwners.has(owner.toLowerCase())) {
     return null;
   }
