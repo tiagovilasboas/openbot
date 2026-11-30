@@ -45,7 +45,6 @@ import { selectThread } from "../threads/thread-selection.ts";
 import { ThreadBar } from "../threads/ThreadBar.tsx";
 import { SideQuestionPanel } from "../side-question/SideQuestionPanel.tsx";
 import { useBotThreads } from "../threads/use-bot-threads.ts";
-import { useRoutineThreads } from "../routines/client/use-routine-threads.ts";
 
 export function ChatExperience() {
   const [language, setLanguage] = useLanguage();
@@ -183,7 +182,6 @@ export function ChatExperience() {
     });
 
   const threadList = useBotThreads(activeBot.id, language);
-  useRoutineThreads(activeBot.id, language);
   const threadsLocked = blockedRollback !== null;
 
   const newChatUndo = useNewChatUndo({

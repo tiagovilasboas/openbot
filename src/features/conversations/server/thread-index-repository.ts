@@ -74,6 +74,31 @@ export function readThreadIndex(
   }));
 }
 
+/**
+ * Adds the thread to the bot's list when it is not there; an existing entry is
+ * never touched. The title is truncated to the index limit.
+ */
+export function ensureThreadIndexEntry(
+  db: DatabaseSync,
+  botId: string,
+  entry: { id: string; title: string },
+  now: number = Date.now(),
+): ReplaceIndexResult {
+  const current = readThreadIndex(db, botId);
+  if (current.some((e) => e.id === entry.id)) return { ok: true };
+  const title = entry.title.trim().slice(0, THREAD_INDEX_TITLE_MAX);
+  return replaceThreadIndex(db, botId, [
+    ...current,
+    {
+      id: entry.id,
+      title: title || null,
+      pinned: false,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ]);
+}
+
 /** Replaces the bot's whole list atomically; other bots are untouched. */
 export function replaceThreadIndex(
   db: DatabaseSync,

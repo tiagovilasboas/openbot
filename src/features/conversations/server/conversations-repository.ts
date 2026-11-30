@@ -127,6 +127,61 @@ export function replaceThread(
   }
 }
 
+export type AppendResult =
+  | { ok: true; updatedAt: number; count: number }
+  | { ok: false; error: "too_many_threads" };
+
+/**
+ * Appends one message to a thread, creating it when missing. The read and the
+ * write share one immediate transaction, so a concurrent writer is never lost.
+ * The id is the thread's highest id plus one; the message is validated like
+ * any stored one.
+ */
+export function appendToThread(
+  db: DatabaseSync,
+  botId: string,
+  threadId: string,
+  message: Omit<MessageData, "id">,
+): AppendResult {
+  ensureConversationsSchema(db);
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const row = db
+      .prepare(
+        "SELECT data, updated_at FROM conversations WHERE bot_id = ? AND thread_id = ?",
+      )
+      .get(botId, threadId) as { data: string; updated_at: number } | undefined;
+    if (!row) {
+      const { total } = db
+        .prepare("SELECT COUNT(*) AS total FROM conversations")
+        .get() as { total: number };
+      if (total >= THREADS_MAX) {
+        db.exec("ROLLBACK");
+        return { ok: false, error: "too_many_threads" };
+      }
+    }
+    let current: MessageData[] = [];
+    if (row) {
+      try {
+        current = sanitizeStoredMessages(JSON.parse(row.data));
+      } catch {
+        current = [];
+      }
+    }
+    const id = current.reduce((max, m) => Math.max(max, m.id), 0) + 1;
+    const next = sanitizeStoredMessages([...current, { ...message, id }]);
+    const now = Math.max(Date.now(), (row?.updated_at ?? 0) + 1);
+    db.prepare(
+      "INSERT INTO conversations (bot_id, thread_id, data, count, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(bot_id, thread_id) DO UPDATE SET data = excluded.data, count = excluded.count, updated_at = excluded.updated_at",
+    ).run(botId, threadId, JSON.stringify(next), next.length, now);
+    db.exec("COMMIT");
+    return { ok: true, updatedAt: now, count: next.length };
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
 /** Removes a thread; idempotent. */
 export function deleteThread(
   db: DatabaseSync,
