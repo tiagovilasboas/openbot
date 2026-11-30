@@ -19,6 +19,8 @@ export interface LoadDeps {
   /** Makes the cache match the server, without sending anything back. */
   mirror(botId: string, messages: MessageData[], threadId: string): void;
   reportFailure(failure: SyncFailure): void;
+  /** Merges the server's thread list in; runs before the bot's threads load. */
+  syncThreadList?(botId: string): Promise<void>;
 }
 
 /** Loads one thread; false when something could not be delivered or read. */
@@ -62,11 +64,16 @@ async function loadThread(
  */
 export async function syncConversationsOnLoad(deps: LoadDeps): Promise<void> {
   await Promise.all(
-    deps.botIds().flatMap((botId) => {
+    deps.botIds().map(async (botId) => {
+      try {
+        await deps.syncThreadList?.(botId);
+      } catch {
+        // The list stays as it is; the messages still load.
+      }
       const extras = deps.threadIds?.(botId) ?? [];
       const threadIds = new Set([DEFAULT_THREAD_ID, ...extras]);
-      return [...threadIds].map((threadId) =>
-        loadThread(deps, botId, threadId),
+      await Promise.all(
+        [...threadIds].map((threadId) => loadThread(deps, botId, threadId)),
       );
     }),
   );
