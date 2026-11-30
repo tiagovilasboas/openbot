@@ -7,6 +7,7 @@ export interface UsageCopy {
   deviceNote: string;
   noBots: string;
   noReplies: string;
+  overallTotal: string;
   total: string;
   lastSevenDays: string;
   input: string;
@@ -30,6 +31,7 @@ const PT: UsageCopy = {
   deviceNote: "Fica só neste navegador e não entra no backup.",
   noBots: "Nenhum bot ainda.",
   noReplies: "Nenhuma resposta contada ainda.",
+  overallTotal: "Total geral",
   total: "Total",
   lastSevenDays: "Últimos 7 dias",
   input: "entrada",
@@ -55,6 +57,7 @@ const EN: UsageCopy = {
   deviceNote: "It stays in this browser and is not part of the backup.",
   noBots: "No bots yet.",
   noReplies: "No replies counted yet.",
+  overallTotal: "Grand total",
   total: "Total",
   lastSevenDays: "Last 7 days",
   input: "in",
@@ -81,6 +84,7 @@ const ES: UsageCopy = {
     "Se queda solo en este navegador y no entra en la copia de seguridad.",
   noBots: "Aún no hay bots.",
   noReplies: "Aún no hay respuestas contadas.",
+  overallTotal: "Total general",
   total: "Total",
   lastSevenDays: "Últimos 7 días",
   input: "entrada",

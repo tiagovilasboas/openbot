@@ -56,6 +56,7 @@ export const chatCopyPt = {
   retryAction: "Tentar de novo",
   openSettingsAction: "Abrir configurações",
   settings: "Configurações",
+  usage: "Uso",
   settingsTitle: "Configurações do OpenBot",
   settingsSubtitle:
     "Configure o modelo de IA e conexões externas com ferramentas.",

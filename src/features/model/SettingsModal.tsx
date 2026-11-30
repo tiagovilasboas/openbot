@@ -56,6 +56,13 @@ export function SettingsModal({
   onChangePassword,
 }: SettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  const [seenInitialTab, setSeenInitialTab] = useState(initialTab);
+  if (wasOpen !== isOpen || seenInitialTab !== initialTab) {
+    setWasOpen(isOpen);
+    setSeenInitialTab(initialTab);
+    if (isOpen) setActiveTab(initialTab);
+  }
   const t = chatCopy[language];
   const s = getSettingsCopy(language);
 

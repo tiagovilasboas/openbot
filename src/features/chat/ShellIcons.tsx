@@ -95,6 +95,14 @@ export function SettingsIcon(props: IconProps) {
   );
 }
 
+export function UsageIcon(props: IconProps) {
+  return (
+    <ShellIcon {...props}>
+      <path d="M18 19v-9M12 19V5M6 19v-5" />
+    </ShellIcon>
+  );
+}
+
 export function LockIcon(props: IconProps) {
   return (
     <ShellIcon {...props}>

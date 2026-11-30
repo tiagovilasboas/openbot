@@ -7,6 +7,7 @@ import { canHideBot } from "@/features/bots/bot-visibility.ts";
 import type { useBots } from "@/features/bots/use-bots.ts";
 import type { useLocalAuth } from "@/features/auth/use-local-auth.ts";
 import { SettingsModal } from "@/features/model/SettingsModal.tsx";
+import type { SettingsTabId } from "@/features/model/SettingsTabs.tsx";
 import type { useModelConfig } from "@/features/model/use-model-config.ts";
 import type { ChatLanguage } from "./respond-to-message.ts";
 import type { useBotEditor } from "./use-bot-editor.ts";
@@ -14,7 +15,7 @@ import type { useBotEditor } from "./use-bot-editor.ts";
 type ChatDialogsProps = {
   language: ChatLanguage;
   onLanguageChange: (language: ChatLanguage) => void;
-  isSettingsOpen: boolean;
+  settingsTab: SettingsTabId | null;
   onCloseSettings: () => void;
   modelConfig: ReturnType<typeof useModelConfig>;
   auth: ReturnType<typeof useLocalAuth>;
@@ -26,7 +27,7 @@ type ChatDialogsProps = {
 export function ChatDialogs({
   language,
   onLanguageChange,
-  isSettingsOpen,
+  settingsTab,
   onCloseSettings,
   modelConfig,
   auth,
@@ -37,7 +38,8 @@ export function ChatDialogs({
   return (
     <>
       <SettingsModal
-        isOpen={isSettingsOpen}
+        isOpen={settingsTab !== null}
+        initialTab={settingsTab ?? "model"}
         language={language}
         onLanguageChange={onLanguageChange}
         currentConfig={modelConfig}

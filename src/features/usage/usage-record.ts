@@ -114,6 +114,19 @@ function sum(records: readonly UsageRecord[]): UsageTotals {
   }, NO_TOTALS);
 }
 
+function sumLastSevenDays(
+  records: readonly UsageRecord[],
+  today: UsageDay,
+  botId?: string,
+): UsageTotals {
+  const window = new Set(lastDays(today, 7));
+  return sum(
+    records.filter(
+      (r) => (botId === undefined || r.botId === botId) && window.has(r.day),
+    ),
+  );
+}
+
 /** Everything kept for the bot. */
 export function totalForBot(
   records: readonly UsageRecord[],
@@ -122,14 +135,26 @@ export function totalForBot(
   return sum(records.filter((r) => r.botId === botId));
 }
 
+/** Everything kept across all bots. */
+export function totalAcrossBots(records: readonly UsageRecord[]): UsageTotals {
+  return sum(records);
+}
+
 /** The bot's usage over the 7 local days ending at `today`, today included. */
 export function lastSevenDays(
   records: readonly UsageRecord[],
   botId: string,
   today: UsageDay,
 ): UsageTotals {
-  const window = new Set(lastDays(today, 7));
-  return sum(records.filter((r) => r.botId === botId && window.has(r.day)));
+  return sumLastSevenDays(records, today, botId);
+}
+
+/** Consolidated usage across all bots over the 7 local days ending at `today`. */
+export function lastSevenDaysAcrossBots(
+  records: readonly UsageRecord[],
+  today: UsageDay,
+): UsageTotals {
+  return sumLastSevenDays(records, today);
 }
 
 export function clearBot(

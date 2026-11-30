@@ -9,7 +9,12 @@ import { visibleBots } from "@/features/bots/bot-visibility.ts";
 import { BotWorkingDot } from "./BotWorkingDot.tsx";
 import { chatCopy } from "./chat-copy.ts";
 import { CreateBotGlyph, type SidebarNavProps } from "./SidebarPanel.tsx";
-import { LockIcon, NewChatIcon, SettingsIcon } from "./ShellIcons.tsx";
+import {
+  LockIcon,
+  NewChatIcon,
+  SettingsIcon,
+  UsageIcon,
+} from "./ShellIcons.tsx";
 
 interface RailButtonProps {
   label: string;
@@ -68,6 +73,7 @@ export function SidebarRail({
   onSelectBot,
   onCreateBot,
   onOpenSettings,
+  onOpenUsage,
   hasPassword,
   onLock,
   onNewChat,
@@ -143,6 +149,11 @@ export function SidebarRail({
         {hasPassword && onLock && (
           <RailButton label={content.sidebarLock} onPress={onLock}>
             <LockIcon />
+          </RailButton>
+        )}
+        {onOpenUsage && (
+          <RailButton label={content.usage} onPress={onOpenUsage}>
+            <UsageIcon />
           </RailButton>
         )}
         <RailButton label={content.settings} onPress={onOpenSettings}>

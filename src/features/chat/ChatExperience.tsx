@@ -16,6 +16,7 @@ import { useBots } from "@/features/bots/use-bots.ts";
 import { useGitHubToken } from "@/features/github/use-github-token.ts";
 import { useContextUsage } from "@/features/context-window/use-context-usage.ts";
 import { useModelConfig } from "@/features/model/use-model-config.ts";
+import type { SettingsTabId } from "@/features/model/SettingsTabs.tsx";
 import { useMigrateLocalKeys } from "@/features/key-vault/use-migrate-local-keys.ts";
 import { BotModelNotice } from "@/features/bots/BotModelNotice.tsx";
 import { BotModelPicker } from "@/features/bots/BotModelPicker.tsx";
@@ -76,8 +77,9 @@ export function ChatExperience() {
   // Sidebar & Modals state
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const sidebarCollapse = useSidebarCollapse();
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const openSettings = useCallback(() => setIsSettingsOpen(true), []);
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId | null>(null);
+  const openSettings = useCallback(() => setSettingsTab("model"), []);
+  const openUsage = useCallback(() => setSettingsTab("usage"), []);
   const botEditor = useBotEditor();
   const mentionableBots = visibleBots(bots);
 
@@ -107,8 +109,8 @@ export function ChatExperience() {
   // (One started from the first-run card returns to the chat instead.)
   useConnectReturn(
     useCallback(() => {
-      if (!consumeFirstRunConnect()) setIsSettingsOpen(true);
-    }, []),
+      if (!consumeFirstRunConnect()) openSettings();
+    }, [openSettings]),
   );
 
   const contextUsage = useContextUsage(
@@ -162,7 +164,7 @@ export function ChatExperience() {
     isConfigured,
     activeModelLabel,
     provider: modelConfig?.provider ?? serverModel?.provider,
-    onOpenSettings: () => setIsSettingsOpen(true),
+    onOpenSettings: openSettings,
   });
 
   const blockedRollback = rollbackBlock(
@@ -226,7 +228,8 @@ export function ChatExperience() {
         onCreateBot={gate.locked ? openSettings : botEditor.openNew}
         onEditBot={botEditor.openFor}
         onRestoreBot={restoreBot}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenSettings={openSettings}
+        onOpenUsage={openUsage}
         onNewChat={newChatUndo.newChatWithUndo}
         canStartNewChat={messages.length > 0}
       />
@@ -238,7 +241,7 @@ export function ChatExperience() {
           activeModelLabel={headerModelLabel}
           modelStatus={modelStatus}
           contextUsage={contextUsage}
-          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenSettings={openSettings}
           onOpenModelPicker={modelPicker.open}
           modelPickerLabel={getBotModelPickerCopy(language).pickerButton}
           hasMessages={messages.length > 0}
@@ -290,7 +293,7 @@ export function ChatExperience() {
           modelId={activeBot.modelId}
           onChoose={modelPicker.choose}
           onClose={modelPicker.close}
-          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenSettings={openSettings}
         />
         <ChatSyncNotices
           language={language}
@@ -322,7 +325,7 @@ export function ChatExperience() {
           toolTurn={toolTurn}
           onDraftChange={setDraft}
           onSend={sendMessage}
-          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenSettings={openSettings}
           onCancel={cancelTurn}
           onSteer={steerTurn}
           onRetry={retryMessage}
@@ -343,8 +346,8 @@ export function ChatExperience() {
       <ChatDialogs
         language={language}
         onLanguageChange={setLanguage}
-        isSettingsOpen={isSettingsOpen}
-        onCloseSettings={() => setIsSettingsOpen(false)}
+        settingsTab={settingsTab}
+        onCloseSettings={() => setSettingsTab(null)}
         modelConfig={modelConfig}
         auth={auth}
         bots={botsState}

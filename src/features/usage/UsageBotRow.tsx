@@ -22,7 +22,11 @@ const usdFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 4,
 });
 
-function Tokens({
+export function formatUsd(costUsd: number): string {
+  return usdFormatter.format(costUsd);
+}
+
+export function UsageTokens({
   copy,
   format,
   totals,
@@ -36,10 +40,7 @@ function Tokens({
       {format(totals.inputTokens)} {copy.input} · {format(totals.outputTokens)}{" "}
       {copy.output}
       {totals.costUsd !== undefined && totals.costUsd > 0 && (
-        <span className="text-muted">
-          {" "}
-          · {usdFormatter.format(totals.costUsd)}
-        </span>
+        <span className="text-muted"> · {formatUsd(totals.costUsd)}</span>
       )}
     </span>
   );
@@ -88,12 +89,12 @@ export function UsageBotRow({
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs md:gap-x-4 md:gap-y-1 md:text-[13px]">
           <dt className="text-muted">{copy.total}</dt>
           <dd className="text-foreground">
-            <Tokens copy={copy} format={format} totals={total} />
+            <UsageTokens copy={copy} format={format} totals={total} />
             <span className="text-muted"> · {copy.replies(total.calls)}</span>
           </dd>
           <dt className="text-muted">{copy.lastSevenDays}</dt>
           <dd className="text-foreground">
-            <Tokens copy={copy} format={format} totals={lastSevenDays} />
+            <UsageTokens copy={copy} format={format} totals={lastSevenDays} />
           </dd>
         </dl>
       )}

@@ -7,10 +7,16 @@ import type { BotProfile } from "../bots/bot-types.ts";
 import type { ChatLanguage } from "../chat/respond-to-message.ts";
 import { getUsageCopy } from "./usage-copy.ts";
 import { localDay } from "./usage-day.ts";
-import { lastSevenDays, totalForBot } from "./usage-record.ts";
+import {
+  lastSevenDays,
+  lastSevenDaysAcrossBots,
+  totalAcrossBots,
+  totalForBot,
+} from "./usage-record.ts";
 import { clearAllUsage, clearBotUsage } from "./usage-storage.ts";
 import { UsageBotRow } from "./UsageBotRow.tsx";
 import { UsageResetControl } from "./UsageResetControl.tsx";
+import { UsageSummaryCard } from "./UsageSummaryCard.tsx";
 import { useUsage } from "./use-usage.ts";
 
 const NO_BOTS: BotProfile[] = [];
@@ -48,6 +54,15 @@ export function UsageSection({ language }: { language: ChatLanguage }) {
           {copy.description} {copy.deviceNote}
         </p>
       </div>
+
+      {records.length > 0 && (
+        <UsageSummaryCard
+          copy={copy}
+          format={format}
+          total={totalAcrossBots(records)}
+          lastSevenDays={lastSevenDaysAcrossBots(records, today)}
+        />
+      )}
 
       {bots.length === 0 ? (
         <p className="text-xs text-subtle md:text-[13px]">{copy.noBots}</p>

@@ -5,6 +5,8 @@ import {
   addCall,
   clearBot,
   lastSevenDays,
+  lastSevenDaysAcrossBots,
+  totalAcrossBots,
   totalForBot,
   USAGE_MAX_COUNT,
   USAGE_MAX_DAYS,
@@ -186,5 +188,72 @@ describe("costUsd tracking", () => {
     assert.equal(records[0]?.costUsd, 0.004);
     const totals = totalForBot(records, "a");
     assert.equal(totals.costUsd, 0.004);
+  });
+});
+
+describe("cross-bot totals", () => {
+  it("sums tokens, calls, callsWithoutUsage, and costUsd across all bots", () => {
+    let records = addCall(
+      NONE,
+      "a",
+      { inputTokens: 100, outputTokens: 20, costUsd: 0.05 },
+      "2026-03-10",
+    );
+    records = addCall(
+      records,
+      "a",
+      { inputTokens: 50, outputTokens: 10, costUsd: 0.025 },
+      "2026-03-01",
+    );
+    records = addCall(
+      records,
+      "b",
+      { inputTokens: 200, outputTokens: 40, costUsd: 0.055 },
+      "2026-03-10",
+    );
+    records = addCall(records, "c", undefined, "2026-03-09");
+
+    assert.deepEqual(totalAcrossBots(records), {
+      inputTokens: 350,
+      outputTokens: 70,
+      calls: 4,
+      callsWithoutUsage: 1,
+      costUsd: 0.13,
+    });
+    assert.deepEqual(totalAcrossBots(NONE), {
+      inputTokens: 0,
+      outputTokens: 0,
+      calls: 0,
+      callsWithoutUsage: 0,
+    });
+  });
+
+  it("totals the last 7 days across all bots and excludes older days", () => {
+    let records = addCall(
+      NONE,
+      "a",
+      { inputTokens: 100, outputTokens: 10, costUsd: 0.08 },
+      "2026-03-10",
+    );
+    records = addCall(
+      records,
+      "a",
+      { inputTokens: 1000, outputTokens: 100, costUsd: 0.5 },
+      "2026-03-03",
+    );
+    records = addCall(
+      records,
+      "b",
+      { inputTokens: 50, outputTokens: 5, costUsd: 0.02 },
+      "2026-03-04",
+    );
+
+    assert.deepEqual(lastSevenDaysAcrossBots(records, "2026-03-10"), {
+      inputTokens: 150,
+      outputTokens: 15,
+      calls: 2,
+      callsWithoutUsage: 0,
+      costUsd: 0.1,
+    });
   });
 });

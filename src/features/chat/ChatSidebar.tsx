@@ -66,6 +66,7 @@ export function ChatSidebar(props: ChatSidebarProps) {
     onEditBot,
     onRestoreBot,
     onOpenSettings,
+    onOpenUsage,
     onLock,
     onNewChat,
   } = props;
@@ -156,6 +157,7 @@ export function ChatSidebar(props: ChatSidebarProps) {
               onEditBot={thenClose(onEditBot)}
               onRestoreBot={onRestoreBot}
               onOpenSettings={thenClose(onOpenSettings)}
+              onOpenUsage={onOpenUsage && thenClose(onOpenUsage)}
               onLock={onLock && thenClose(onLock)}
               onNewChat={onNewChat && thenClose(onNewChat)}
             />

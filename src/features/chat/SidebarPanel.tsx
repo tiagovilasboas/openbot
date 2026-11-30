@@ -18,6 +18,7 @@ import {
   NewChatIcon,
   PlusIcon,
   SettingsIcon,
+  UsageIcon,
 } from "./ShellIcons.tsx";
 
 /** What the sidebar navigates and acts on, shared by panel, rail and drawer. */
@@ -40,6 +41,7 @@ export interface SidebarNavProps {
   onEditBot: (bot: BotProfile) => void;
   onRestoreBot?: (botId: string) => void;
   onOpenSettings: () => void;
+  onOpenUsage?: () => void;
   hasPassword?: boolean;
   onLock?: () => void;
   onNewChat?: () => void;
@@ -70,6 +72,7 @@ export function SidebarPanel({
   onEditBot,
   onRestoreBot,
   onOpenSettings,
+  onOpenUsage,
   hasPassword,
   onLock,
   onNewChat,
@@ -202,6 +205,13 @@ export function SidebarPanel({
             icon={<LockIcon />}
             label={content.sidebarLock}
             onPress={onLock}
+          />
+        )}
+        {onOpenUsage && (
+          <SidebarActionRow
+            icon={<UsageIcon />}
+            label={content.usage}
+            onPress={onOpenUsage}
           />
         )}
         <div className="flex items-center gap-1">
