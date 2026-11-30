@@ -81,3 +81,22 @@ test("a thread write failure leaves the run recorded and chains going", () =>
     assert.equal(listRuns(db, "a")[0].status, "succeeded");
     assert.equal(listRuns(db, "b").length, 1);
   }));
+
+test("a reported failure is a failed run and its reason reaches the thread", () =>
+  withDb(async (db) => {
+    const calls: string[] = [];
+    const port: RoutineThreadPort = (_r, output) => void calls.push(output);
+    saveRoutine(db, routine({ id: "rf", runInThread: true }), T0);
+    const claimed = claimRoutine(db, "rf", T0)!;
+    const end = await runClaimedRoutine(
+      db,
+      claimed,
+      "schedule",
+      async () => ({ kind: "failed", reason: "Token expired", reported: true }),
+      clock,
+      { threadPort: port },
+    );
+    assert.equal(end.status, "failed");
+    assert.deepEqual(calls, ["Token expired"]);
+    assert.equal(listRuns(db, "rf")[0]?.status, "failed");
+  }));
