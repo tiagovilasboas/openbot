@@ -30,9 +30,7 @@ test("the composer chip warns while the model's provider is switched off", async
   });
   await page.goto("/");
   const app = appPage(page);
-  const pill = page
-    .locator("header")
-    .getByRole("button", { name: /Escolher modelo do bot/ });
+  const pill = page.getByRole("button", { name: /Modelo do bot: / });
   const chip = page.locator('button[data-tone][aria-haspopup="dialog"]');
   const picker = page.getByRole("dialog", { name: "Modelo deste bot" });
 

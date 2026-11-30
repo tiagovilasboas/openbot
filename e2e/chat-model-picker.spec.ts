@@ -2,7 +2,7 @@ import { appPage, expect, test } from "./app-fixture.ts";
 
 type ChatBody = { modelId?: string };
 
-test("the model badge opens a picker that saves the bot's model", async ({
+test("the composer chip opens a picker that saves the bot's model", async ({
   page,
   model,
 }) => {
@@ -22,7 +22,7 @@ test("the model badge opens a picker that saves the bot's model", async ({
   const app = appPage(page);
   const picker = page.getByRole("dialog", { name: "Modelo deste bot" });
 
-  await page.getByRole("button", { name: /Escolher modelo do bot/ }).click();
+  await page.getByRole("button", { name: /Modelo do bot: / }).click();
   await expect(
     picker.getByRole("radio", { name: /Modelo padrão das Configurações/ }),
   ).toHaveAttribute("aria-checked", "true");
@@ -43,7 +43,7 @@ test("the model badge opens a picker that saves the bot's model", async ({
   );
 
   // The choice is marked next time, and can be cleared back to the default.
-  await page.getByRole("button", { name: /Escolher modelo do bot/ }).click();
+  await page.getByRole("button", { name: /Modelo do bot: / }).click();
   await expect(
     picker.getByRole("radio", { name: /Picked Model/ }),
   ).toHaveAttribute("aria-checked", "true");
@@ -76,7 +76,7 @@ test("a model picked mid-reply waits for the next message", async ({
   await expect.poll(() => model.chatRequests().length).toBe(1);
   expect("modelId" in (model.chatRequests()[0] as ChatBody)).toBe(false);
 
-  await page.getByRole("button", { name: /Escolher modelo do bot/ }).click();
+  await page.getByRole("button", { name: /Modelo do bot: / }).click();
   await picker
     .getByRole("textbox", { name: "Outro modelo (id)" })
     .fill("vendor/next:free");

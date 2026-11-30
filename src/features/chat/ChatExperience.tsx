@@ -20,7 +20,6 @@ import type { SettingsTabId } from "@/features/model/SettingsTabs.tsx";
 import { useMigrateLocalKeys } from "@/features/key-vault/use-migrate-local-keys.ts";
 import { BotModelNotice } from "@/features/bots/BotModelNotice.tsx";
 import { BotModelPicker } from "@/features/bots/BotModelPicker.tsx";
-import { getBotModelPickerCopy } from "@/features/bots/bot-model-picker-copy.ts";
 import { ChatDialogs } from "./ChatDialogs.tsx";
 import { ChatConversationPane } from "./ChatConversationPane.tsx";
 import { ChatHeader } from "./ChatHeader.tsx";
@@ -240,8 +239,6 @@ export function ChatExperience() {
           modelStatus={modelStatus}
           contextUsage={contextUsage}
           onOpenSettings={openSettings}
-          onOpenModelPicker={modelPicker.open}
-          modelPickerLabel={getBotModelPickerCopy(language).pickerButton}
           hasMessages={messages.length > 0}
           onNewChat={newChatUndo.newChatWithUndo}
           activeBot={activeBot}
