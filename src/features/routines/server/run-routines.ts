@@ -10,6 +10,11 @@ import {
   type RunEnd,
   type RunOrigin,
 } from "./routine-runs-repository.ts";
+import {
+  deliverRunToThread,
+  writeToThreadOf,
+  type RoutineThreadPort,
+} from "./routine-thread-writer.ts";
 import { listRoutines, type StoredRoutine } from "./routines-repository.ts";
 
 /** What running a routine produced: the model's reply, or why it failed. */
@@ -51,7 +56,11 @@ export async function runClaimedRoutine(
   origin: RunOrigin,
   runner: RoutineRunner,
   clock: () => number,
-  chain: { previousOutput?: string; visited?: Set<string> } = {},
+  chain: {
+    previousOutput?: string;
+    visited?: Set<string>;
+    threadPort?: RoutineThreadPort;
+  } = {},
 ): Promise<RunEnd> {
   const runId = startRun(db, routine.id, origin, clock());
   let result: RoutineRunResult;
@@ -62,10 +71,20 @@ export async function runClaimedRoutine(
   }
   const end = toEnd(result, routine, origin);
   finishRun(db, runId, routine.id, end, clock());
+  const threadPort = chain.threadPort ?? writeToThreadOf(db);
+  deliverRunToThread(threadPort, routine, end);
   const visited = chain.visited ?? new Set<string>();
   visited.add(routine.id);
   if (end.status === "succeeded" && !end.nothingNew) {
-    await runFollowers(db, routine, end.output, runner, clock, visited);
+    await runFollowers(
+      db,
+      routine,
+      end.output,
+      runner,
+      clock,
+      visited,
+      threadPort,
+    );
   }
   return end;
 }
@@ -78,6 +97,7 @@ async function runFollowers(
   runner: RoutineRunner,
   clock: () => number,
   visited: Set<string>,
+  threadPort: RoutineThreadPort,
 ): Promise<void> {
   if (visited.size >= MAX_CHAIN_DEPTH) return;
   for (const follower of followersOf(finished, listRoutines(db))) {
@@ -87,6 +107,7 @@ async function runFollowers(
     await runClaimedRoutine(db, claimed, "chain", runner, clock, {
       previousOutput: output,
       visited,
+      threadPort,
     });
   }
 }

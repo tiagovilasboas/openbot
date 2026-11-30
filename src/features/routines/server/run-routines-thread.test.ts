@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { readThread } from "../../conversations/server/conversations-repository.ts";
+import { readThreadIndex } from "../../conversations/server/thread-index-repository.ts";
+import { routineThreadId } from "../routine-thread-id.ts";
+import { claimRoutine, listRuns } from "./routine-runs-repository.ts";
+import type { RoutineThreadPort } from "./routine-thread-writer.ts";
+import { saveRoutine } from "./routines-repository.ts";
+import { routine, withDb } from "./routines-test-db.ts";
+import { runClaimedRoutine, type RoutineRunner } from "./run-routines.ts";
+
+const T0 = Date.parse("2026-11-18T10:00:00Z");
+const clock = () => T0;
+const replies =
+  (text: string): RoutineRunner =>
+  async () => ({ kind: "replied", text });
+
+test("a succeeded run lands once in the routine's thread and index", () =>
+  withDb(async (db) => {
+    saveRoutine(db, routine({ runInThread: true }), T0);
+    const claimed = claimRoutine(db, "r1", T0)!;
+    await runClaimedRoutine(db, claimed, "schedule", replies("  Olá  "), clock);
+    const thread = readThread(db, "bot-a", routineThreadId("r1"));
+    assert.equal(thread.messages.length, 1);
+    assert.deepEqual(thread.messages[0], {
+      id: 1,
+      language: "pt",
+      role: "assistant",
+      text: "Olá",
+    });
+    const index = readThreadIndex(db, "bot-a");
+    assert.deepEqual(
+      index.map((e) => [e.id, e.title]),
+      [[routineThreadId("r1"), "Resumo"]],
+    );
+  }));
+
+test("failed, silent, empty and not-in-thread runs write nothing", () =>
+  withDb(async (db) => {
+    const calls: string[] = [];
+    const port: RoutineThreadPort = (_r, output) => void calls.push(output);
+    const run = async (id: string, runner: RoutineRunner, extra = {}) => {
+      saveRoutine(db, routine({ id, runInThread: true, ...extra }), T0);
+      const claimed = claimRoutine(db, id, T0)!;
+      await runClaimedRoutine(db, claimed, "schedule", runner, clock, {
+        threadPort: port,
+      });
+    };
+    await run("failed", async () => ({ kind: "failed", reason: "x" }));
+    await run("silent", replies("[SILENT]"), { silentWhenNothingNew: true });
+    await run("empty", replies("   "));
+    await run("off", replies("hi"), { runInThread: false });
+    assert.deepEqual(calls, []);
+    await run("ok", replies("hi"));
+    assert.deepEqual(calls, ["hi"]);
+  }));
+
+test("a thread write failure leaves the run recorded and chains going", () =>
+  withDb(async (db) => {
+    saveRoutine(db, routine({ id: "a", runInThread: true }), T0);
+    saveRoutine(db, routine({ id: "b", afterRoutineId: "a" }), T0);
+    const failing: RoutineThreadPort = () => {
+      throw new Error("disk full");
+    };
+    const original = console.error;
+    console.error = () => {};
+    try {
+      const claimed = claimRoutine(db, "a", T0)!;
+      const end = await runClaimedRoutine(
+        db,
+        claimed,
+        "manual",
+        replies("done"),
+        clock,
+        { threadPort: failing },
+      );
+      assert.equal(end.status, "succeeded");
+    } finally {
+      console.error = original;
+    }
+    assert.equal(listRuns(db, "a")[0].status, "succeeded");
+    assert.equal(listRuns(db, "b").length, 1);
+  }));
