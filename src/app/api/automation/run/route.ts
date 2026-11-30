@@ -11,7 +11,7 @@ export function POST(request: Request) {
     request,
     db,
     clientAddress(request.headers, process.env),
-    createModelRoutineRunner(db),
+    createModelRoutineRunner(db, process.env, "automation"),
     Date.now,
     process.env,
   );

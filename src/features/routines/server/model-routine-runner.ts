@@ -18,6 +18,7 @@ import type { RoutineRunner } from "./run-routines.ts";
 export function createModelRoutineRunner(
   db: DatabaseSync,
   env: Readonly<Record<string, string | undefined>> = process.env,
+  usageSource: "routine" | "automation" = "routine",
 ): RoutineRunner {
   return async (routine, previousOutput) => {
     const language = readSettings(db).language ?? "pt";
@@ -40,6 +41,7 @@ export function createModelRoutineRunner(
       [{ role: "user", text }],
       env,
       previousOutput ? externalDataRule : undefined,
+      usageSource,
     );
   };
 }

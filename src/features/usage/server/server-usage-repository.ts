@@ -1,8 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { TokenUsage } from "../../model/token-usage.ts";
-import type {
-  ServerUsageRow,
-  ServerUsageSource,
+import {
+  parseServerUsageSource,
+  type ServerUsageRow,
+  type ServerUsageSource,
 } from "../server-usage-merge.ts";
 import { capCostUsd, capCount } from "../usage-counts.ts";
 import { lastDays, localDay } from "../usage-day.ts";
@@ -84,7 +85,7 @@ export function readServerUsage(db: DatabaseSync): ServerUsageRow[] {
     botId: row.bot_id,
     day: row.day,
     model: row.model,
-    source: row.source === "group" ? "group" : "routine",
+    source: parseServerUsageSource(row.source),
     calls: capCount(row.calls),
     inputTokens: capCount(row.input_tokens),
     outputTokens: capCount(row.output_tokens),

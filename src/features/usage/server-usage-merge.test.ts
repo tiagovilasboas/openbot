@@ -86,3 +86,15 @@ test("sanitizeServerUsage drops malformed rows", () => {
   ]);
   assert.equal(kept.length, 1);
 });
+
+test("sanitizeServerUsage keeps the automation source and defaults unknown ones to routine", () => {
+  const kept = sanitizeServerUsage([
+    row({ source: "automation" }),
+    row({ source: "group", model: "g" }),
+    { ...row(), source: "weird", model: "w" },
+  ]);
+  assert.deepEqual(
+    kept.map((r) => r.source),
+    ["automation", "group", "routine"],
+  );
+});
