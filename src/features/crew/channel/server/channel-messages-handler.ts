@@ -120,11 +120,23 @@ export async function handlePostMessage(
     return channelJson({ error: "invalid_parent" }, 400);
   }
 
+  const replyToSeq = readSeq(raw.replyToSeq);
+  if (channel.paused) {
+    // Paused by the person: the post is kept, nobody answers by themselves.
+    const kept = appendMessage(
+      db,
+      channel.id,
+      { kind: "human", ...(replyToSeq ? { replyToSeq } : {}) },
+      text,
+      now(),
+      parentSeq,
+    );
+    return channelJson({ messages: [kept], turnId: null }, 202);
+  }
   stopRunningTurns(db, channel.id, now());
   cancelApprovals(db, channel.id);
   const turnId = claimTurn(db, channel.id, now());
   if (turnId === null) return channelJson({ error: "channel_busy" }, 409);
-  const replyToSeq = readSeq(raw.replyToSeq);
   const post = appendMessage(
     db,
     channel.id,

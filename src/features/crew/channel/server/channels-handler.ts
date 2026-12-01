@@ -4,6 +4,7 @@ import {
   readBodyWithCap,
 } from "../../../server-guard/body-limits.ts";
 import { keepStoredOwner } from "../channel-ownership.ts";
+import { keepStoredPause } from "../channel-task-control.ts";
 import { checkCrewChannel, isChannelId } from "../crew-channel.ts";
 import {
   deleteChannel,
@@ -61,10 +62,12 @@ export async function handleSaveChannel(
   if (!checked.channel.memberBotIds.every((id) => known.has(id))) {
     return channelJson({ error: "bot_missing" }, 404);
   }
-  // The owner changes only through its own path (see applyOwnerChange).
-  const next = keepStoredOwner(
-    checked.channel,
-    getChannel(db, checked.channel.id),
+  // The owner and the pause change only through their own paths (see
+  // applyOwnerChange and applyTaskControl).
+  const stored = getChannel(db, checked.channel.id);
+  const next = keepStoredPause(
+    keepStoredOwner(checked.channel, stored),
+    stored,
   );
   return channelJson({ channel: saveChannel(db, next, now()) });
 }

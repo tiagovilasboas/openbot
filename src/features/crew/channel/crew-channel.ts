@@ -14,6 +14,8 @@ export type CrewChannel = {
   instructions: string;
   /** The member that owns the channel's task; absent when nobody does. */
   ownerBotId?: string;
+  /** The person paused the task: no member answers until it is resumed. */
+  paused?: boolean;
 };
 
 export type CrewChannelProblem =
@@ -82,6 +84,7 @@ export function checkCrewChannel(input: unknown): CrewChannelCheck {
     ok: true,
     channel: {
       ...(owner ? { ownerBotId: owner } : {}),
+      ...(raw.paused === true ? { paused: true } : {}),
       id: raw.id,
       name,
       memberBotIds,
