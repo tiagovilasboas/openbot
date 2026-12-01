@@ -20,6 +20,7 @@ interface ToolsCopy {
     github_create_pull_request: string;
     ask_user: string;
     read_page: string;
+    render_page: string;
     create_bot: string;
     update_bot: string;
     workspace_list: string;
@@ -55,6 +56,7 @@ export const toolsCopy: Record<Language, ToolsCopy> = {
       github_create_pull_request: "Abrir um Pull Request no GitHub",
       ask_user: "Pergunta para você",
       read_page: "Ler uma página da web",
+      render_page: "Abrir uma página da web com JavaScript",
       create_bot: "Criar um bot na equipe",
       update_bot: "Alterar um bot da equipe",
       workspace_list: "Listar a pasta de trabalho",
@@ -96,6 +98,7 @@ export const toolsCopy: Record<Language, ToolsCopy> = {
       github_create_pull_request: "Open a GitHub pull request",
       ask_user: "Question for you",
       read_page: "Read a web page",
+      render_page: "Open a web page with JavaScript",
       create_bot: "Create a bot in the crew",
       update_bot: "Change a bot in the crew",
       workspace_list: "List the workspace folder",
@@ -137,6 +140,7 @@ export const toolsCopy: Record<Language, ToolsCopy> = {
       github_create_pull_request: "Abrir un Pull Request en GitHub",
       ask_user: "Pregunta para ti",
       read_page: "Leer una página web",
+      render_page: "Abrir una página web con JavaScript",
       create_bot: "Crear un bot en el equipo",
       update_bot: "Cambiar un bot del equipo",
       workspace_list: "Listar la carpeta de trabajo",
