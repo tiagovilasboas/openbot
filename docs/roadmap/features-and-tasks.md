@@ -87,11 +87,11 @@ Este documento rastreia todas as features e casos de uso (UC-01 a UC-12) derivad
 
 ## 5. Wave 5: Navegação e Inspeção Web
 
-| ID          | Caso de Uso | Feature                                 | Pontos | Dependência |    Status    |
-| :---------- | :---------- | :-------------------------------------- | :----: | :---------: | :----------: |
-| **FEAT-17** | UC-08       | **Ferramenta de Inspeção de Navegador** |   5    |      —      | Em andamento |
+| ID          | Caso de Uso | Feature                                 | Pontos | Dependência |  Status   |
+| :---------- | :---------- | :-------------------------------------- | :----: | :---------: | :-------: |
+| **FEAT-17** | UC-08       | **Ferramenta de Inspeção de Navegador** |   5    |      —      | Concluído |
 
 ### Tarefas da Wave 5:
 
-- [ ] **TASK-17.1**: Conector headless CDP/Playwright local com respeito estrito a zero janelas paralelas.
+- [x] **TASK-17.1**: Conector headless CDP/Playwright local com respeito estrito a zero janelas paralelas.
 - [x] **TASK-17.2**: Extração de DOM e resumo de páginas web sob demanda do agente.

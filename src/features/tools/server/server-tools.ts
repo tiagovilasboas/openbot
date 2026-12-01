@@ -11,6 +11,7 @@ import {
 } from "./github-pr-tools.ts";
 import { createMemoryAddNoteTool } from "./memory-add-note.ts";
 import { createReadPageTool } from "./read-page.ts";
+import { createRenderPageTool } from "./render-page.ts";
 import { createMessageBotTool } from "../../bot-messages/server/message-bot-tool.ts";
 import { createWakeupTool } from "../../routines/server/wakeup-tool.ts";
 import { workspaceTools } from "../../workspace/server/workspace-tools.ts";
@@ -46,6 +47,7 @@ export function serverToolRegistry(deps: ServerToolDeps): ToolRegistry {
     }),
     createMemoryAddNoteTool(deps.db),
     createReadPageTool({ fetchImpl: deps.fetchImpl }),
+    createRenderPageTool(),
     createAskUserTool(),
     createCreateBotTool(deps.db),
     createUpdateBotTool(deps.db),

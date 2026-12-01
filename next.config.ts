@@ -5,6 +5,8 @@ import { buildStaticSecurityHeaders } from "./src/features/server-guard/security
 const nextConfig: NextConfig = {
   // Inlined at build time: the sidebar shows the version next to the brand.
   env: { APP_VERSION: packageJson.version },
+  // Loaded on demand by render_page; bundling would break its browser lookup.
+  serverExternalPackages: ["playwright-core"],
   experimental: {
     optimizePackageImports: ["@heroui/react"],
   },
