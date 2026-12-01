@@ -4,7 +4,6 @@ import { useId, useLayoutEffect, useRef } from "react";
 import type { BotProfile } from "@/features/bots/bot-types.ts";
 import { AttachButton } from "@/features/attachments/AttachButton.tsx";
 import { AttachmentChips } from "@/features/attachments/AttachmentChips.tsx";
-import { useFileDrop } from "@/features/attachments/use-file-drop.ts";
 import type { ComposerAttachments } from "@/features/attachments/use-composer-attachments.ts";
 import type { SkillDefinition } from "@/features/skills/skill-types.ts";
 import { COMPOSER_ATTRIBUTE } from "./agent-shortcut.ts";
@@ -57,7 +56,6 @@ export function ChatComposer({
   const isCoarsePointer = useCoarsePointer();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const paletteId = useId();
-  const drop = useFileDrop((files) => void attachments?.addFiles(files));
   const palette = useComposerPalette({ draft, skills, bots, onDraftChange });
   const activeOption =
     palette.kind && palette.activeIndex >= 0
@@ -113,10 +111,7 @@ export function ChatComposer({
       <fieldset
         disabled={Boolean(disabledReason)}
         aria-describedby={disabledReason ? reasonId : undefined}
-        className={`m-0 flex w-full min-w-0 cursor-text flex-col disabled:opacity-60 rounded-[1.375rem] border md:rounded-3xl bg-surface transition-colors duration-(--duration-ui) ease-out-expo focus-within:border-[color:color-mix(in_oklab,var(--bot-accent)_45%,var(--border))] ${
-          drop.dragging ? "border-dashed border-bot-accent" : "border-border"
-        }`}
-        {...(attachments ? drop.handlers : {})}
+        className={`m-0 flex w-full min-w-0 cursor-text flex-col disabled:opacity-60 rounded-[1.375rem] border md:rounded-3xl bg-surface transition-colors duration-(--duration-ui) ease-out-expo focus-within:border-[color:color-mix(in_oklab,var(--bot-accent)_45%,var(--border))] border-border`}
         onClick={(event) => {
           const target = event.target as HTMLElement;
           if (!target.closest("button, textarea")) textareaRef.current?.focus();

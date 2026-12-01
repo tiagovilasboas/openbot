@@ -151,3 +151,59 @@ test("a file dropped on the composer is attached", async ({ page }) => {
 
   await expect(chips(page).getByText("dropped.txt")).toBeVisible();
 });
+
+test("a file dragged over the window shows the overlay and drops anywhere", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  const data = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File(["dropped text"], "dropped.txt", { type: "text/plain" }),
+    );
+    return transfer;
+  });
+  const region = appPage(page).composer;
+  const overlay = page.getByTestId("file-drop-overlay");
+
+  await region.dispatchEvent("dragenter", { dataTransfer: data });
+  await expect(overlay).toContainText("Solte os arquivos para anexar");
+  await region.dispatchEvent("dragleave", { dataTransfer: data });
+  await expect(overlay).toHaveCount(0);
+
+  await region.dispatchEvent("dragenter", { dataTransfer: data });
+  await region.dispatchEvent("drop", { dataTransfer: data });
+  await expect(overlay).toHaveCount(0);
+  await expect(chips(page).getByText("dropped.txt")).toBeVisible();
+});
+
+test("a message with a long file folds it behind a toggle", async ({
+  page,
+  model,
+}) => {
+  model.queue({ text: "Got them." });
+  await page.goto("/");
+  const app = appPage(page);
+
+  await attach(page, {
+    name: "big.log",
+    mimeType: "text/plain",
+    buffer: Buffer.from("line of log\n".repeat(2000)),
+  });
+  await app.send("read these");
+
+  const mine = page
+    .getByRole("region", { name: "Conversa" })
+    .locator("article")
+    .nth(0);
+  const toggle = mine.getByRole("button", { name: /1 arquivo anexado/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(mine.getByText("big.log")).toBeHidden();
+
+  await toggle.click();
+  await expect(
+    mine.getByRole("button", { name: "Ocultar arquivos" }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(mine.getByText("big.log")).toBeVisible();
+});
