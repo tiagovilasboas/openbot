@@ -28,7 +28,7 @@ export const DEFAULT_COLORS: Record<
     warning: "oklch(0.84 0.13 80)",
     "warning-foreground": "oklch(0.22 0.03 80)",
     danger: "oklch(0.68 0.19 25)",
-    "danger-foreground": "oklch(0.98 0.01 25)",
+    "danger-foreground": "oklch(0.2 0.03 25)",
     segment: "oklch(0.3 0.008 264)",
     border: "oklch(0.27 0.007 264)",
     separator: "oklch(0.21 0.006 264)",
