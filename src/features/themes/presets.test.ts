@@ -8,12 +8,7 @@ import { BUILTIN_THEMES } from "./presets.ts";
 import { DEFAULT_THEME_ID, THEME_TOKENS } from "./theme-types.ts";
 import { themeVariables } from "./theme-vars.ts";
 
-// True black is the stylesheet as it always was, and its danger pair predates
-// the contrast gate (about 3:1). Changing it would alter the default colors,
-// so the exception is pinned here: a fix must delete this line, not widen it.
-const KNOWN_FAILURES: Record<string, string[]> = {
-  "true-black": ["danger-foreground/danger"],
-};
+const KNOWN_FAILURES: Record<string, string[]> = {};
 
 test("the default theme is the first one and overrides nothing", () => {
   assert.equal(BUILTIN_THEMES[0].id, DEFAULT_THEME_ID);
@@ -38,10 +33,7 @@ test("a pair under 4.5:1 is flagged, one over it is not", () => {
     base: "dark" as const,
     colors: { foreground: "#444444", background: "#333333" },
   };
-  assert.deepEqual(failingPairs(theme), [
-    "foreground/background",
-    "danger-foreground/danger",
-  ]);
+  assert.deepEqual(failingPairs(theme), ["foreground/background"]);
   const black = parseColor("#000000")!;
   const white = parseColor("#ffffff")!;
   assert.ok(Math.abs(contrastRatio(black, white) - 21) < 0.01);

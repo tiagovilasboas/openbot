@@ -53,4 +53,4 @@ Anything else is rejected. Colors are limited to plain color syntax: `#rgb`, `#r
 
 The code lives in `src/features/themes/`. Validation (`theme-validation.ts`, `color-value.ts`) is the only gate between a file and CSS, so changes there need a regression test in `theme-validation.test.ts`. The dark defaults in `default-colors.ts` must match `src/app/globals.css`; a test checks it.
 
-Known gap: the stock dark `danger-foreground` on `danger` is about 3:1, under AA. It predates the themes and changing it would alter the default colors, so `presets.test.ts` pins it as the one exception. The browser tab color (`theme-color`) does not follow the theme yet.
+Known gap: the browser tab color (`theme-color`) does not follow the theme yet.
