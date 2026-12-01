@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { DeviceCacheGuard } from "@/features/device-cache/DeviceCacheGuard";
+import { ThemeApplier } from "@/features/themes/ThemeApplier";
+import { themeBootScript } from "@/features/themes/theme-boot-script";
 import { RegisterServiceWorker } from "@/features/pwa/RegisterServiceWorker";
 import "./globals.css";
 
@@ -47,13 +49,24 @@ export default async function RootLayout({
   // meta tag; without it the style is blocked by the CSP.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="pt-BR" data-theme="dark" className="dark">
+    <html
+      lang="pt-BR"
+      data-theme="dark"
+      className="dark"
+      suppressHydrationWarning
+    >
       <head>
         <meta property="csp-nonce" nonce={nonce} />
+        {/* Repeats the last theme before the first paint, so no flash. */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: themeBootScript() }}
+        />
       </head>
       <body className="bg-background text-foreground antialiased">
         <RegisterServiceWorker />
         <DeviceCacheGuard />
+        <ThemeApplier />
         {children}
       </body>
     </html>

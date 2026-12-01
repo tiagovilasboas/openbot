@@ -308,6 +308,15 @@
     background: transparent;
   }
 
+  /* The light base needs a dark thumb: the default one is white. */
+  [data-theme="light"] * {
+    scrollbar-color: oklch(0 0 0 / 0.28) transparent;
+  }
+  [data-theme="light"] *::-webkit-scrollbar-thumb {
+    background: oklch(0 0 0 / 0.28);
+    background-clip: padding-box;
+  }
+
   a {
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;

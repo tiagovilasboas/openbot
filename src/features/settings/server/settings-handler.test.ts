@@ -125,6 +125,33 @@ test("the providers switched off round-trip and refuse anything unknown", async 
   });
 });
 
+test("the theme id round-trips and refuses anything that is not an id", async () => {
+  await withDb(async (db) => {
+    const saved = await put(db, { settings: { themeId: "graphite" } });
+    assert.equal(saved.status, 200);
+    assert.deepEqual(readSettings(db), { themeId: "graphite" });
+    for (const themeId of [
+      "../x",
+      "Has Space",
+      "a;b",
+      "",
+      "x".repeat(41),
+      7,
+      ["light"],
+    ]) {
+      const refused = await put(db, { settings: { themeId } });
+      assert.equal(refused.status, 400);
+      assert.deepEqual(await refused.json(), {
+        error: "invalid_setting",
+        key: "themeId",
+      });
+    }
+    assert.deepEqual(readSettings(db), { themeId: "graphite" });
+    await put(db, { settings: { themeId: null } });
+    assert.deepEqual(readSettings(db), {});
+  });
+});
+
 test("an unknown key is refused with unknown_setting", async () => {
   await withDb(async (db) => {
     await put(db, { settings: { language: "en" } });

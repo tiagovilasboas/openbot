@@ -8,6 +8,7 @@ export const SETTING_KEYS = [
   "memoryEnabled",
   "modelConfig",
   "providersOff",
+  "themeId",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -19,6 +20,8 @@ export interface AppSettings {
   modelConfig?: ClientModelConfig;
   /** The providers switched off; the model routes refuse them. */
   providersOff?: ConnectionId[];
+  /** The chosen color theme: a built-in id or one from the themes folder. */
+  themeId?: string;
 }
 
 /** A change to the settings: `null` clears that key, an absent key is kept. */
