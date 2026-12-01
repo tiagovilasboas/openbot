@@ -73,8 +73,8 @@ _Especificação completa em [spec-background-routines.md](../specs/spec-backgro
 - [ ] **TASK-F4.1 (3 pts):** Agendador em Web Worker para tarefas periódicas em segundo plano.
 - [ ] **TASK-F4.2 (2 pts):** Tratamento do marcador `[[no-update]]` e supressão de notificações em execuções silenciosas.
 - [ ] **TASK-F4.3 (3 pts):** Interface de criação e pausa de rotinas no `BotEditModal.tsx`.
-- [ ] **TASK-F4.4 (2 pts):** Alerta visual e comutação para `failed` em falhas (`routine_report_failure`).
-- [ ] **TASK-F4.5 (3 pts):** Listener HTTP loopback em `127.0.0.1` com token bearer e trava de 30 runs/hora.
+- [x] **TASK-F4.4 (2 pts):** Alerta visual e comutação para `failed` em falhas (`routine_report_failure`).
+- [x] **TASK-F4.5 (3 pts):** Listener HTTP loopback em `127.0.0.1` com token bearer e trava de 30 runs/hora.
 
 ---
 

@@ -8,6 +8,8 @@ export type SavedRoutine = RoutineInput & {
   lastRunAt: number | null;
   /** When the scheduler paused it for inactivity; null when it did not. */
   idlePausedAt: number | null;
+  /** How the newest finished run ended; null when it never ran. */
+  lastRunStatus: "succeeded" | "failed" | null;
 };
 
 /** One past run, newest first in the list. Output is null when silent. */
@@ -42,6 +44,10 @@ export function parseSavedRoutine(raw: unknown): SavedRoutine | null {
     nextRunAt: numberOrNull(extra.nextRunAt),
     lastRunAt: numberOrNull(extra.lastRunAt),
     idlePausedAt: numberOrNull(extra.idlePausedAt),
+    lastRunStatus:
+      extra.lastRunStatus === "failed" || extra.lastRunStatus === "succeeded"
+        ? extra.lastRunStatus
+        : null,
   };
 }
 

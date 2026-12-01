@@ -27,7 +27,7 @@ export type RoutineRunResult =
  * also gets the previous routine's result, which is untrusted text.
  */
 export type RoutineRunner = (
-  routine: Omit<StoredRoutine, "updatedAt" | "idlePausedAt">,
+  routine: Omit<StoredRoutine, "updatedAt" | "idlePausedAt" | "lastRunStatus">,
   previousOutput?: string,
 ) => Promise<RoutineRunResult>;
 
