@@ -118,7 +118,14 @@ export function ResponsiveSheet({
               </div>
             )}
             <FooterTargetContext.Provider value={footerEl}>
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-6 md:py-5">
+              {/* Focusable so a keyboard can scroll it even when the body has
+                  no control of its own (WCAG 2.1.1). */}
+              <div
+                role="region"
+                aria-label={title}
+                tabIndex={0}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--bot-accent) md:px-6 md:py-5"
+              >
                 {children}
               </div>
               <footer

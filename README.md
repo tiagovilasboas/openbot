@@ -178,6 +178,7 @@ The [roadmap](docs/roadmap/README.md) and the [developer-first plan](docs/roadma
 | [DESIGN.md](DESIGN.md)                      | Color, type, touch targets, motion and voice                  |
 | [Harness](docs/harness/README.md)           | Guides, sensors and agent boundaries                          |
 | [Git conventions](docs/git-conventions.md)  | Commits, branches, pull requests and releases                 |
+| [Accessibility](docs/accessibility.md)      | WCAG 2.1 AA target and the automated axe check                |
 
 ## Why Open Bot
 
