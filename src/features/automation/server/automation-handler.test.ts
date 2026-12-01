@@ -9,6 +9,7 @@ import {
   handleTokenRevoke,
   handleTokenStatus,
 } from "./automation-handler.ts";
+import { createAutomationRateLimiter } from "./automation-rate-limit.ts";
 import { createAutomationToken } from "./automation-token-repository.ts";
 
 const LOCAL = "127.0.0.1";
@@ -166,4 +167,28 @@ test("rebinding hosts and proxy markers are refused on every automation route", 
       { OPENBOT_TRUST_PROXY: "1" },
     );
     assert.equal(trusted.status, 403);
+  }));
+
+test("answers 429 with Retry-After once the hourly cap is spent", () =>
+  withDb(async (db) => {
+    const token = createAutomationToken(db, 1);
+    const limiter = createAutomationRateLimiter(2);
+    const body = { botId: "bot-a", prompt: "oi" };
+    const call = (now: number) =>
+      handleAutomationRun(
+        post(token, body),
+        db,
+        LOCAL,
+        replying,
+        () => now,
+        {},
+        limiter,
+      );
+    assert.equal((await call(1_000)).status, 200);
+    assert.equal((await call(2_000)).status, 200);
+    const over = await call(3_000);
+    assert.equal(over.status, 429);
+    assert.deepEqual(await over.json(), { error: "automation_rate_limited" });
+    assert.ok(Number(over.headers.get("retry-after")) > 0);
+    assert.equal((await call(3_600_000 + 1_001)).status, 200);
   }));

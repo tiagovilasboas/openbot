@@ -14,6 +14,10 @@ import type { ClientKeyEnv } from "../../server-guard/client-key.ts";
 import { isDirectLocalRequest } from "../../server-guard/local-only-request.ts";
 import { checkAutomationRequest } from "./automation-auth.ts";
 import {
+  sharedAutomationRateLimiter,
+  type AutomationRateLimiter,
+} from "./automation-rate-limit.ts";
+import {
   automationTokenStatus,
   createAutomationToken,
   revokeAutomationToken,
@@ -50,9 +54,20 @@ export async function handleAutomationRun(
   runner: RoutineRunner,
   clock: () => number = Date.now,
   env: ClientKeyEnv = {},
+  limiter: AutomationRateLimiter = sharedAutomationRateLimiter,
 ): Promise<Response> {
   const auth = checkAutomationRequest(db, request.headers, address, env);
   if (!auth.ok) return json({ error: auth.error }, auth.status);
+  const slot = limiter.take(clock());
+  if (!slot.ok) {
+    return Response.json(
+      { error: "automation_rate_limited" },
+      {
+        status: 429,
+        headers: { ...NO_STORE, "Retry-After": String(slot.retryAfterSeconds) },
+      },
+    );
+  }
   const body = await readJson(request);
   if (body === undefined) return json({ error: "payload_too_large" }, 413);
   const input = (body ?? {}) as Record<string, unknown>;

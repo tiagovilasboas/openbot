@@ -17,6 +17,8 @@ export type StoredRoutine = RoutineInput & {
   updatedAt: number;
   /** When the scheduler paused it for inactivity; null when it did not. */
   idlePausedAt: number | null;
+  /** How the newest finished run ended; null when it never ran. */
+  lastRunStatus: "succeeded" | "failed" | null;
 };
 
 type Row = {
@@ -25,12 +27,13 @@ type Row = {
   next_run_at: number | null;
   last_run_at: number | null;
   idle_paused_at: number | null;
+  last_run_status: "succeeded" | "failed" | null;
   goal_linked: number;
   active_at: number;
 };
 
 const COLUMNS =
-  "data, running_since, next_run_at, last_run_at, idle_paused_at, goal_linked, MAX(updated_at, COALESCE(idle_baseline_at, 0)) AS active_at";
+  "data, running_since, next_run_at, last_run_at, idle_paused_at, (SELECT status FROM routine_runs WHERE routine_id = routines.id AND status != 'running' ORDER BY id DESC LIMIT 1) AS last_run_status, goal_linked, MAX(updated_at, COALESCE(idle_baseline_at, 0)) AS active_at";
 
 // A damaged row is skipped, never trusted and never fatal.
 function fromRow(row: Row): StoredRoutine | null {
@@ -55,6 +58,7 @@ function fromRow(row: Row): StoredRoutine | null {
     lastRunAt: row.last_run_at,
     updatedAt: row.active_at,
     idlePausedAt: row.idle_paused_at,
+    lastRunStatus: row.last_run_status,
   };
 }
 

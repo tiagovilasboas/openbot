@@ -36,6 +36,8 @@ export interface RoutinesCopy {
   weeklyAt: (days: string, time: string) => string;
   nextRun: (when: string) => string;
   paused: string;
+  /** Badge when the last run failed; `when` is the formatted time. */
+  lastRunFailed: (when: string) => string;
   /** Why the scheduler paused a routine: the person has been away. */
   idlePaused: (days: number) => string;
   resume: string;
@@ -96,6 +98,7 @@ const PT: RoutinesCopy = {
   weeklyAt: (days, time) => `${days} às ${time}`,
   nextRun: (when) => `Próxima: ${when}`,
   paused: "Pausada",
+  lastRunFailed: (when) => `A última execução falhou · ${when}`,
   idlePaused: (days) =>
     `Pausada: você ficou ${days} dias sem usar este bot. Assim ela não gasta cota à toa.`,
   resume: "Retomar",
@@ -170,6 +173,7 @@ const EN: RoutinesCopy = {
   weeklyAt: (days, time) => `${days} at ${time}`,
   nextRun: (when) => `Next: ${when}`,
   paused: "Paused",
+  lastRunFailed: (when) => `Last run failed · ${when}`,
   idlePaused: (days) =>
     `Paused: you went ${days} days without using this bot, so it stops spending quota.`,
   resume: "Resume",
@@ -246,6 +250,7 @@ const ES: RoutinesCopy = {
   weeklyAt: (days, time) => `${days} a las ${time}`,
   nextRun: (when) => `Próxima: ${when}`,
   paused: "Pausada",
+  lastRunFailed: (when) => `La última ejecución falló · ${when}`,
   idlePaused: (days) =>
     `Pausada: pasaste ${days} días sin usar este bot, así no gasta cuota de más.`,
   resume: "Reanudar",

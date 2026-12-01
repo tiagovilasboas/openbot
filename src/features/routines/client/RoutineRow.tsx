@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Language } from "../../language/language.ts";
 import type { SavedRoutine } from "./routines-api.ts";
 import { IDLE_PAUSE_DAYS } from "../routine-idle.ts";
+import { showsLastRunFailed } from "./routine-failure.ts";
 import { formatWhen, scheduleSummary } from "./routine-format.ts";
 import { RoutineRunsList } from "./RoutineRunsList.tsx";
 import { getRoutinesCopy } from "./routines-copy.ts";
@@ -111,6 +112,11 @@ export function RoutineRow(props: RoutineRowProps) {
             {copy.resume}
           </button>
         </div>
+      )}
+      {showsLastRunFailed(routine) && routine.lastRunAt !== null && (
+        <p role="alert" className="text-xs md:text-[13px] text-danger">
+          {copy.lastRunFailed(formatWhen(routine.lastRunAt, language))}
+        </p>
       )}
       {runError && (
         <p role="alert" className="text-xs md:text-[13px] text-danger">

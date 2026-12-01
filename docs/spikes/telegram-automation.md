@@ -8,7 +8,9 @@ como falar com um bot do Open Bot pelo Telegram sem expor o servidor?
 ## O que já existe
 
 A rota `/api/automation/run` (ROT-5) aceita um token próprio e só responde a
-chamadas de loopback. Ela roda uma rotina ou um prompt e devolve o texto.
+chamadas de loopback. Ela roda uma rotina ou um prompt e devolve o texto, com
+teto de 30 execuções por hora (acima disso responde 429, `automation_rate_limited`,
+com `Retry-After`).
 
 ## Desenho
 
