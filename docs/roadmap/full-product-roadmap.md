@@ -45,9 +45,9 @@ flowchart LR
 
 _Especificação completa em [spec-workspaces-files.md](../specs/spec-workspaces-files.md) e [spec-context-compaction.md](../specs/spec-context-compaction.md)._
 
-- [ ] **TASK-F2.1 (2 pts):** Input de anexo e componente `FileAttachmentPill` no `ChatComposer.tsx`.
+- [x] **TASK-F2.1 (2 pts):** Input de anexo e componente `FileAttachmentPill` no `ChatComposer.tsx`. _entregue como `AttachButton` e `AttachmentChips` (#94)._
 - [x] **TASK-F2.2 (2 pts):** Handler de drag-and-drop global de arquivos com overlay visual.
-- [ ] **TASK-F2.3 (3 pts):** Persistência de arquivos de workspace no `IndexedDB` local.
+- [ ] **TASK-F2.3 (3 pts):** Persistência de arquivos de workspace no `IndexedDB` local. _Em aberto: os arquivos de workspace já persistem no servidor local (#241); a cópia em IndexedDB não foi feita._
 - [x] **TASK-F2.4 (3 pts):** Renderizador de anexos colapsáveis no balão de mensagem (`ChatMessageItem.tsx`).
 - [x] **TASK-F2.5 (3 pts, #128):** Monitor de tokens em tempo real e cálculo da janela de contexto (`calculateContextBudget`).
 - [x] **TASK-F2.6 (3 pts, #129):** Algoritmo de Auto-Compaction de turnos antigos em bloco de memória consolidada.
@@ -59,10 +59,10 @@ _Especificação completa em [spec-workspaces-files.md](../specs/spec-workspaces
 
 _Especificação completa em [spec-multi-agent-channels.md](../specs/spec-multi-agent-channels.md)._
 
-- [ ] **TASK-F3.1 (3 pts):** Estrutura e armazenamento de canais compartilhados (`channel-storage.ts`).
-- [ ] **TASK-F3.2 (3 pts):** UI de canais temáticos (`#canal`) no `ChatSidebar.tsx`.
+- [x] **TASK-F3.1 (3 pts):** Estrutura e armazenamento de canais compartilhados (`channel-storage.ts`). _entregue em `crew/channel/server/channels-repository.ts`, SQLite (#199)._
+- [x] **TASK-F3.2 (3 pts):** UI de canais temáticos (`#canal`) no `ChatSidebar.tsx`. _entregue em `SidebarGroups.tsx` e `ChannelRoom.tsx` (#199)._
 - [x] **TASK-F3.3 (2 pts):** Barra superior de controle de `TaskOwner` (Pausar, Reatribuir, Concluir).
-- [ ] **TASK-F3.4 (3 pts):** Sensor computacional e prompt de proteção anti-looping entre bots.
+- [x] **TASK-F3.4 (3 pts):** Sensor computacional e prompt de proteção anti-looping entre bots. _`crew/loop-guard` (#187) e regra anti-loop no prompt (#239)._
 
 ---
 
@@ -70,9 +70,9 @@ _Especificação completa em [spec-multi-agent-channels.md](../specs/spec-multi-
 
 _Especificação completa em [spec-background-routines.md](../specs/spec-background-routines.md)._
 
-- [ ] **TASK-F4.1 (3 pts):** Agendador em Web Worker para tarefas periódicas em segundo plano.
-- [ ] **TASK-F4.2 (2 pts):** Tratamento do marcador `[[no-update]]` e supressão de notificações em execuções silenciosas.
-- [ ] **TASK-F4.3 (3 pts):** Interface de criação e pausa de rotinas no `BotEditModal.tsx`.
+- [x] **TASK-F4.1 (3 pts):** Agendador em Web Worker para tarefas periódicas em segundo plano. _substituído por agendador no servidor, que roda com o app fechado (#186)._
+- [x] **TASK-F4.2 (2 pts):** Tratamento do marcador `[[no-update]]` e supressão de notificações em execuções silenciosas. _`[[no-update]]` em `silent-run.ts` e notificação só com novidade (#234, #243)._
+- [x] **TASK-F4.3 (3 pts):** Interface de criação e pausa de rotinas no `BotEditModal.tsx`. _entregue na tela de rotinas, `RoutinesSection.tsx` (#187)._
 - [x] **TASK-F4.4 (2 pts):** Alerta visual e comutação para `failed` em falhas (`routine_report_failure`).
 - [x] **TASK-F4.5 (3 pts):** Listener HTTP loopback em `127.0.0.1` com token bearer e trava de 30 runs/hora.
 
@@ -82,9 +82,9 @@ _Especificação completa em [spec-background-routines.md](../specs/spec-backgro
 
 _Especificação completa em [spec-browser-tools.md](../specs/spec-browser-tools.md)._
 
-- [ ] **TASK-F5.1 (3 pts):** Endpoint de extração segura de páginas web em Markdown (`/api/web/extract`).
-- [ ] **TASK-F5.2 (2 pts):** Ferramenta autônoma `fetch_url_content` para bots lerem links enviados no chat.
-- [ ] **TASK-F5.3 (5 pts):** Adaptador de inspeção headless CDP porta 9222 sob estrito guardrail de zero janelas paralelas.
+- [x] **TASK-F5.1 (3 pts):** Endpoint de extração segura de páginas web em Markdown (`/api/web/extract`). _substituído pela ferramenta `read_page`, sem rota HTTP própria (#187)._
+- [x] **TASK-F5.2 (2 pts):** Ferramenta autônoma `fetch_url_content` para bots lerem links enviados no chat. _entregue como a ferramenta `read_page` (#187)._
+- [x] **TASK-F5.3 (5 pts):** Adaptador de inspeção headless CDP porta 9222 sob estrito guardrail de zero janelas paralelas. _entregue como `render_page`, Playwright headless com um navegador por vez, sem porta 9222 (#244)._
 
 ---
 
