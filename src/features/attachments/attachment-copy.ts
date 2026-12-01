@@ -61,6 +61,10 @@ export const attachmentCopy = {
     chipsLabel: "Arquivos anexados",
     removeLabel: (name: string) => `Remover ${name}`,
     truncatedNote: "só o começo vai ao modelo",
+    dropHint: "Solte os arquivos para anexar",
+    collapseHide: "Ocultar arquivos",
+    collapseShow: (count: number, size: string) =>
+      `${count} ${count === 1 ? "arquivo anexado" : "arquivos anexados"} (${size})`,
     sentLabel: "Arquivos enviados com esta mensagem",
     tooBig:
       "A mensagem com os arquivos é grande demais para enviar. Remova um arquivo ou encurte a mensagem.",
@@ -72,6 +76,10 @@ export const attachmentCopy = {
     chipsLabel: "Attached files",
     removeLabel: (name: string) => `Remove ${name}`,
     truncatedNote: "only the start goes to the model",
+    dropHint: "Drop files to attach",
+    collapseHide: "Hide files",
+    collapseShow: (count: number, size: string) =>
+      `${count} ${count === 1 ? "attached file" : "attached files"} (${size})`,
     sentLabel: "Files sent with this message",
     tooBig:
       "The message with its files is too big to send. Remove a file or shorten the message.",
@@ -83,6 +91,10 @@ export const attachmentCopy = {
     chipsLabel: "Archivos adjuntos",
     removeLabel: (name: string) => `Quitar ${name}`,
     truncatedNote: "solo el inicio llega al modelo",
+    dropHint: "Suelta los archivos para adjuntar",
+    collapseHide: "Ocultar archivos",
+    collapseShow: (count: number, size: string) =>
+      `${count} ${count === 1 ? "archivo adjunto" : "archivos adjuntos"} (${size})`,
     sentLabel: "Archivos enviados con este mensaje",
     tooBig:
       "El mensaje con sus archivos es demasiado grande para enviarlo. Quita un archivo o acorta el mensaje.",

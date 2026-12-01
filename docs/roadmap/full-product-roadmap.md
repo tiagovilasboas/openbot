@@ -46,9 +46,9 @@ flowchart LR
 _Especificação completa em [spec-workspaces-files.md](../specs/spec-workspaces-files.md) e [spec-context-compaction.md](../specs/spec-context-compaction.md)._
 
 - [ ] **TASK-F2.1 (2 pts):** Input de anexo e componente `FileAttachmentPill` no `ChatComposer.tsx`.
-- [ ] **TASK-F2.2 (2 pts):** Handler de drag-and-drop global de arquivos com overlay visual.
+- [x] **TASK-F2.2 (2 pts):** Handler de drag-and-drop global de arquivos com overlay visual.
 - [ ] **TASK-F2.3 (3 pts):** Persistência de arquivos de workspace no `IndexedDB` local.
-- [ ] **TASK-F2.4 (3 pts):** Renderizador de anexos colapsáveis no balão de mensagem (`ChatMessageItem.tsx`).
+- [x] **TASK-F2.4 (3 pts):** Renderizador de anexos colapsáveis no balão de mensagem (`ChatMessageItem.tsx`).
 - [x] **TASK-F2.5 (3 pts, #128):** Monitor de tokens em tempo real e cálculo da janela de contexto (`calculateContextBudget`).
 - [x] **TASK-F2.6 (3 pts, #129):** Algoritmo de Auto-Compaction de turnos antigos em bloco de memória consolidada.
 - [ ] **TASK-F2.7 (2 pts):** Validação de instalação PWA real no iOS e Android via HTTPS local.

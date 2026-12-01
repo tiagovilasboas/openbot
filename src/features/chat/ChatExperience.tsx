@@ -5,6 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useConnectReturn } from "@/features/connections/index.ts";
 import { useConnectGate } from "@/features/onboarding/use-connect-gate.ts";
 import { consumeFirstRunConnect } from "@/features/onboarding/first-run-return.ts";
+import { FileDropOverlay } from "@/features/attachments/FileDropOverlay.tsx";
 import { useComposerAttachments } from "@/features/attachments/use-composer-attachments.ts";
 import { useAttention } from "@/features/attention/use-attention.ts";
 import { LockScreen } from "@/features/auth/LockScreen.tsx";
@@ -387,6 +388,8 @@ export function ChatExperience() {
         visible={newChatUndo.canUndo}
         onUndo={newChatUndo.undo}
       />
+
+      <FileDropOverlay language={language} onFiles={attachments.addFiles} />
 
       <ChatDialogs
         language={language}
