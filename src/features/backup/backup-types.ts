@@ -45,7 +45,7 @@ export interface Backup {
 }
 
 export type BackupErrorCode =
-  "invalid_file" | "unsupported_version" | "too_large";
+  "invalid_file" | "unsupported_version" | "too_large" | "wrong_passphrase";
 
 export type ParseBackupResult =
   { ok: true; backup: Backup } | { ok: false; error: BackupErrorCode };
