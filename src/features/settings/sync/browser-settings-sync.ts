@@ -16,6 +16,10 @@ import {
   writeOffProviders,
 } from "../../connections/index.ts";
 import type { ConnectionId } from "../../connections/copy.ts";
+import {
+  loadStoredThemeId,
+  saveThemeId,
+} from "../../themes/theme-preference.ts";
 import type { Language } from "../../language/language.ts";
 import type { SettingsSyncPort } from "../settings-sync-port.ts";
 import type { AppSettings, SettingKey } from "../settings-types.ts";
@@ -78,6 +82,7 @@ const READ_LOCAL: { [K in SettingKey]: () => AppSettings[K] | undefined } = {
   memoryEnabled: () => loadStoredMemoryEnabled(),
   modelConfig: () => loadStoredModelConfig() ?? undefined,
   providersOff: () => loadStoredOffProviders(),
+  themeId: () => loadStoredThemeId(),
 };
 
 // Each write is a mirror: the cache changes, nothing goes back to the server.
@@ -88,6 +93,8 @@ function mirrorLocal(key: SettingKey, value: AppSettings[SettingKey]): void {
     saveMemoryEnabled(value as boolean, undefined, noSend);
   } else if (key === "providersOff") {
     writeOffProviders(value as ConnectionId[], noSend);
+  } else if (key === "themeId") {
+    saveThemeId(value as string, undefined, noSend);
   } else saveStoredModelConfig(value as ClientModelConfig, noSend);
 }
 

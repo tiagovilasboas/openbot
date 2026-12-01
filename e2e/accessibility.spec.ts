@@ -121,3 +121,62 @@ test("the team room has no serious violations", async ({
   ).toBeVisible();
   await audit(page, "team room", testInfo);
 });
+
+// The same screens under the other built-in themes: the light base flips
+// every token, so contrast has to hold there too.
+for (const themeId of ["graphite", "light"]) {
+  test.describe(`theme ${themeId}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(
+        (id) => window.localStorage.setItem("openbot_theme", id),
+        themeId,
+      );
+    });
+
+    test("empty chat has no serious violations", async ({ page }, testInfo) => {
+      await page.goto("/");
+      await expect(appPage(page).composer).toBeVisible();
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-theme",
+        themeId === "light" ? "light" : "dark",
+      );
+      await audit(page, `${themeId} empty chat`, testInfo);
+    });
+
+    test("a streamed reply has no serious violations", async ({
+      page,
+      model,
+    }, testInfo) => {
+      model.stream.queue([{ delta: "Hello, **world**" }, { done: true }]);
+      await page.goto("/");
+      await appPage(page).send("Say hi");
+      const thread = page.getByRole("region", { name: "Conversa" });
+      await expect(thread.getByText("Hello")).toBeVisible();
+      await expect(thread).toHaveAttribute("aria-busy", "false");
+      await audit(page, `${themeId} chat with reply`, testInfo);
+    });
+
+    test("the settings model tab has no serious violations", async ({
+      page,
+    }, testInfo) => {
+      await page.goto("/");
+      await appPage(page).openSettingsTab("Modelo");
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await audit(page, `${themeId} settings Modelo`, testInfo);
+    });
+
+    test("the open sidebar on a phone has no serious violations", async ({
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Abrir menu" }).click();
+      const drawer = page.getByRole("dialog").filter({
+        has: page.getByRole("button", { name: "Fechar menu" }),
+      });
+      await expect(drawer.locator("li").first()).toBeVisible();
+      await page.waitForTimeout(600);
+      await audit(page, `${themeId} mobile sidebar`, testInfo);
+    });
+  });
+}

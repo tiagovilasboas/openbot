@@ -15,6 +15,7 @@ import { LanguageToggle } from "@/features/chat/LanguageToggle.tsx";
 import type { ChatLanguage } from "@/features/chat/respond-to-message.ts";
 import type { ClientModelConfig } from "./model-config.ts";
 import { RoutineNewsSetting } from "@/features/notifications/RoutineNewsSetting.tsx";
+import { ThemePicker } from "@/features/themes/ThemePicker.tsx";
 import { UsageSection } from "@/features/usage/UsageSection.tsx";
 import { Disclosure } from "@/shared/ui/Disclosure.tsx";
 import { ResponsiveSheet } from "@/shared/ui/ResponsiveSheet.tsx";
@@ -120,6 +121,7 @@ export function SettingsModal({
                 />
               </section>
             )}
+            <ThemePicker language={language} />
             <RoutineNewsSetting language={language} />
             <SettingsForm
               key={

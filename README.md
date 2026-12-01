@@ -179,6 +179,7 @@ The [roadmap](docs/roadmap/README.md) and the [developer-first plan](docs/roadma
 | [Harness](docs/harness/README.md)           | Guides, sensors and agent boundaries                          |
 | [Git conventions](docs/git-conventions.md)  | Commits, branches, pull requests and releases                 |
 | [Accessibility](docs/accessibility.md)      | WCAG 2.1 AA target and the automated axe check                |
+| [Themes](docs/themes.md)                    | Built-in color themes and how to add your own                 |
 
 ## Why Open Bot
 

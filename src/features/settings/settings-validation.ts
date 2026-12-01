@@ -4,6 +4,7 @@ import {
   validateClientModelConfig,
   withoutApiKey,
 } from "../model/model-config.ts";
+import { isThemeId } from "../themes/theme-validation.ts";
 import type { AppSettings, SettingKey } from "./settings-types.ts";
 
 /**
@@ -22,6 +23,7 @@ const VALIDATORS: {
     return config ? withoutApiKey(config) : undefined;
   },
   providersOff: validateOffProviders,
+  themeId: (value) => (isThemeId(value) ? value : undefined),
 };
 
 export function validateSetting(
