@@ -10,6 +10,9 @@ export const OWNER_COPY: Record<
     passed: (from: string, to: string, reason: string) => string;
     userSet: (to: string) => string;
     userCleared: string;
+    paused: string;
+    resumed: string;
+    completed: string;
   }
 > = {
   pt: {
@@ -21,6 +24,10 @@ export const OWNER_COPY: Record<
       `${from} passou a tarefa para ${to}: ${reason}`,
     userSet: (to) => `Você fez ${to} o dono da tarefa.`,
     userCleared: "Você tirou o dono da tarefa.",
+    paused:
+      "Você pausou a tarefa: os membros só voltam a responder quando você retomar.",
+    resumed: "Você retomou a tarefa.",
+    completed: "Você concluiu a tarefa.",
   },
   en: {
     owner: (name) => `This group's task owner: ${name}.`,
@@ -30,6 +37,9 @@ export const OWNER_COPY: Record<
     passed: (from, to, reason) => `${from} passed the task to ${to}: ${reason}`,
     userSet: (to) => `You made ${to} the owner.`,
     userCleared: "You removed the task owner.",
+    paused: "You paused the task: members answer again only after you resume.",
+    resumed: "You resumed the task.",
+    completed: "You completed the task.",
   },
   es: {
     owner: (name) => `Dueño de la tarea de este grupo: ${name}.`,
@@ -39,6 +49,10 @@ export const OWNER_COPY: Record<
     passed: (from, to, reason) => `${from} pasó la tarea a ${to}: ${reason}`,
     userSet: (to) => `Hiciste a ${to} el dueño de la tarea.`,
     userCleared: "Quitaste al dueño de la tarea.",
+    paused:
+      "Pausaste la tarea: los miembros solo vuelven a responder cuando la reanudes.",
+    resumed: "Reanudaste la tarea.",
+    completed: "Completaste la tarea.",
   },
 };
 

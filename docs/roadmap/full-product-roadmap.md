@@ -61,7 +61,7 @@ _Especificação completa em [spec-multi-agent-channels.md](../specs/spec-multi-
 
 - [ ] **TASK-F3.1 (3 pts):** Estrutura e armazenamento de canais compartilhados (`channel-storage.ts`).
 - [ ] **TASK-F3.2 (3 pts):** UI de canais temáticos (`#canal`) no `ChatSidebar.tsx`.
-- [ ] **TASK-F3.3 (2 pts):** Barra superior de controle de `TaskOwner` (Pausar, Reatribuir, Concluir).
+- [x] **TASK-F3.3 (2 pts):** Barra superior de controle de `TaskOwner` (Pausar, Reatribuir, Concluir).
 - [ ] **TASK-F3.4 (3 pts):** Sensor computacional e prompt de proteção anti-looping entre bots.
 
 ---

@@ -8,6 +8,7 @@ import {
   type ApprovalPause,
 } from "../../../tools/client/tool-stream-events.ts";
 import { parseChannelAuthor, type ChannelMessage } from "../channel-message.ts";
+import type { TaskAction } from "../channel-task-control.ts";
 import { checkCrewChannel, type CrewChannel } from "../crew-channel.ts";
 
 /** What a call failed with: the server's error code, or "network". */
@@ -187,7 +188,16 @@ export function stopChannel(channelId: string) {
 
 /** The person names a member as the group's task owner, or null for none. */
 export function putChannelOwner(channelId: string, ownerBotId: string | null) {
-  return call(`${BASE}/owner`, json("PUT", { channelId, ownerBotId }), (b) =>
+  return call(
+    `${BASE}/owner`,
+    json("PUT", { channelId, action: "reassign", ownerBotId }),
+    (b) => parseChannel(b.channel),
+  );
+}
+
+/** The person pauses, resumes or completes the group's task. */
+export function putChannelTask(channelId: string, action: TaskAction) {
+  return call(`${BASE}/owner`, json("PUT", { channelId, action }), (b) =>
     parseChannel(b.channel),
   );
 }

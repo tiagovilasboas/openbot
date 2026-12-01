@@ -45,6 +45,11 @@ export interface ChannelsCopy {
   /** The owner bar of the room: who owns the group's task. */
   ownerLabel: string;
   ownerNone: string;
+  /** The owner bar's task controls. */
+  taskPause: string;
+  taskResume: string;
+  taskComplete: string;
+  taskPausedNote: string;
   close: string;
   errors: Record<string, string> & { unknown: string; load: string };
 }
@@ -91,6 +96,10 @@ const pt: ChannelsCopy = {
   failed: "Não respondeu",
   ownerLabel: "Dono da tarefa",
   ownerNone: "Ninguém",
+  taskPause: "Pausar",
+  taskResume: "Retomar",
+  taskComplete: "Concluir",
+  taskPausedNote: "Tarefa pausada",
   close: "Fechar",
   errors: {
     unknown: "Não deu certo. Tente de novo.",
@@ -109,6 +118,10 @@ const pt: ChannelsCopy = {
     not_found: "Este grupo não existe mais.",
     not_member: "Só um membro do grupo pode ser o dono.",
     already_owner: "Essa pessoa já é a dona da tarefa.",
+    no_task: "Só dá para concluir uma tarefa que tem dono.",
+    already_paused: "A tarefa já está pausada.",
+    not_paused: "A tarefa não está pausada.",
+    invalid_action: "Ação inválida.",
     turn_expired: "Esse pedido expirou. Mande a mensagem de novo.",
   },
 };
@@ -155,6 +168,10 @@ const en: ChannelsCopy = {
   failed: "Did not answer",
   ownerLabel: "Task owner",
   ownerNone: "Nobody",
+  taskPause: "Pause",
+  taskResume: "Resume",
+  taskComplete: "Complete",
+  taskPausedNote: "Task paused",
   close: "Close",
   errors: {
     unknown: "That didn't work. Try again.",
@@ -173,6 +190,10 @@ const en: ChannelsCopy = {
     not_found: "This group no longer exists.",
     not_member: "Only a member of the group can be the owner.",
     already_owner: "That member already owns the task.",
+    no_task: "Only a task with an owner can be completed.",
+    already_paused: "The task is already paused.",
+    not_paused: "The task is not paused.",
+    invalid_action: "Invalid action.",
     turn_expired: "That request expired. Send the message again.",
   },
 };
@@ -219,6 +240,10 @@ const es: ChannelsCopy = {
   failed: "No respondió",
   ownerLabel: "Dueño de la tarea",
   ownerNone: "Nadie",
+  taskPause: "Pausar",
+  taskResume: "Reanudar",
+  taskComplete: "Completar",
+  taskPausedNote: "Tarea en pausa",
   close: "Cerrar",
   errors: {
     unknown: "No funcionó. Inténtalo de nuevo.",
@@ -237,6 +262,10 @@ const es: ChannelsCopy = {
     not_found: "Este grupo ya no existe.",
     not_member: "Solo un miembro del grupo puede ser el dueño.",
     already_owner: "Ese miembro ya es el dueño de la tarea.",
+    no_task: "Solo se puede completar una tarea que tiene dueño.",
+    already_paused: "La tarea ya está en pausa.",
+    not_paused: "La tarea no está en pausa.",
+    invalid_action: "Acción inválida.",
     turn_expired: "Ese pedido venció. Envía el mensaje de nuevo.",
   },
 };
