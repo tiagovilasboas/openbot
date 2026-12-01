@@ -4,6 +4,12 @@ import { useRef, useState } from "react";
 import { AlertIcon, CheckIcon } from "@/shared/ui/FieldIcons.tsx";
 import type { ChatLanguage } from "../chat/respond-to-message.ts";
 import { describeBackupError, getBackupCopy } from "./backup-copy.ts";
+import {
+  decryptBackupText,
+  isEncryptedBackup,
+  PASSPHRASE_MIN_LENGTH,
+} from "./backup-crypto.ts";
+import { BackupUnlockForm } from "./BackupUnlockForm.tsx";
 import { downloadBackupFile } from "./backup-file.ts";
 import type { Backup, RestoreMode } from "./backup-types.ts";
 import { summarizeBackup } from "./build-backup.ts";
@@ -17,6 +23,8 @@ import { restoreBackup } from "./restore-backup.ts";
 const BUTTON =
   "min-h-10 rounded-full px-5 text-sm font-semibold transition-opacity hover:opacity-90 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40";
 const PRIMARY = `${BUTTON} bg-foreground text-background`;
+const FIELD =
+  "min-h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-[15px] text-foreground placeholder:text-subtle";
 const SECONDARY = `${BUTTON} border border-border text-foreground`;
 
 type Notice = { kind: "error" | "success"; text: string } | null;
@@ -28,23 +36,40 @@ export function BackupSection({ language }: { language: ChatLanguage }) {
   const [mode, setMode] = useState<RestoreMode>("merge");
   const [notice, setNotice] = useState<Notice>(null);
   const [busy, setBusy] = useState(false);
+  // Passphrases live in state only while typed; they are cleared after use.
+  const [exportPassphrase, setExportPassphrase] = useState("");
+  const [locked, setLocked] = useState<string | null>(null);
+  const [unlockPassphrase, setUnlockPassphrase] = useState("");
 
-  function handleExport() {
-    downloadBackupFile(language);
-    setNotice({ kind: "success", text: c.exported });
-  }
-
-  async function handleFile(file: File | undefined) {
-    setNotice(null);
-    setPending(null);
-    if (!file) return;
-    let text: string;
-    try {
-      text = await file.text();
-    } catch {
-      setNotice({ kind: "error", text: c.readFailed });
+  async function handleExport() {
+    const passphrase = exportPassphrase;
+    if (passphrase && passphrase.length < PASSPHRASE_MIN_LENGTH) {
+      setNotice({
+        kind: "error",
+        text: c.passphraseTooShort.replace(
+          "{min}",
+          String(PASSPHRASE_MIN_LENGTH),
+        ),
+      });
       return;
     }
+    setNotice(null);
+    setBusy(true);
+    try {
+      await downloadBackupFile(language, passphrase || undefined);
+      setNotice({
+        kind: "success",
+        text: passphrase ? c.exportedProtected : c.exported,
+      });
+      setExportPassphrase("");
+    } catch {
+      setNotice({ kind: "error", text: c.exportFailed });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function readBackupText(text: string) {
     const result = parseBackup(text);
     if (!result.ok) {
       setNotice({
@@ -54,6 +79,45 @@ export function BackupSection({ language }: { language: ChatLanguage }) {
       return;
     }
     setPending(result.backup);
+  }
+
+  async function handleUnlock() {
+    if (locked === null || !unlockPassphrase) return;
+    const passphrase = unlockPassphrase;
+    setUnlockPassphrase("");
+    setNotice(null);
+    setBusy(true);
+    const result = await decryptBackupText(locked, passphrase);
+    setBusy(false);
+    if (!result.ok) {
+      setNotice({
+        kind: "error",
+        text: describeBackupError(language, result.error),
+      });
+      return;
+    }
+    setLocked(null);
+    readBackupText(result.text);
+  }
+
+  async function handleFile(file: File | undefined) {
+    setNotice(null);
+    setPending(null);
+    setLocked(null);
+    setUnlockPassphrase("");
+    if (!file) return;
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setNotice({ kind: "error", text: c.readFailed });
+      return;
+    }
+    if (isEncryptedBackup(text)) {
+      setLocked(text);
+      return;
+    }
+    readBackupText(text);
   }
 
   async function handleConfirm() {
@@ -82,6 +146,8 @@ export function BackupSection({ language }: { language: ChatLanguage }) {
 
   function handleCancel() {
     setPending(null);
+    setLocked(null);
+    setUnlockPassphrase("");
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -118,9 +184,26 @@ export function BackupSection({ language }: { language: ChatLanguage }) {
         )}
       </div>
 
+      <label className="flex flex-col gap-1 text-[13px] text-subtle">
+        {c.passphraseLabel}
+        <input
+          type="password"
+          autoComplete="new-password"
+          value={exportPassphrase}
+          onChange={(e) => setExportPassphrase(e.target.value)}
+          className={FIELD}
+        />
+        <span className="text-xs">{c.passphraseHint}</span>
+      </label>
+
       <div className="flex flex-col gap-2 min-[360px]:flex-row">
-        <button type="button" onClick={handleExport} className={PRIMARY}>
-          {c.exportAction}
+        <button
+          type="button"
+          onClick={() => void handleExport()}
+          disabled={busy}
+          className={PRIMARY}
+        >
+          {busy && !pending && !locked ? c.exporting : c.exportAction}
         </button>
         <button
           type="button"
@@ -139,6 +222,17 @@ export function BackupSection({ language }: { language: ChatLanguage }) {
           onChange={(e) => void handleFile(e.target.files?.[0])}
         />
       </div>
+
+      {locked !== null && (
+        <BackupUnlockForm
+          copy={c}
+          passphrase={unlockPassphrase}
+          busy={busy}
+          onChange={setUnlockPassphrase}
+          onSubmit={() => void handleUnlock()}
+          onCancel={handleCancel}
+        />
+      )}
 
       {pending && summary && (
         <div className="flex flex-col gap-3 rounded-2xl border border-border p-4">

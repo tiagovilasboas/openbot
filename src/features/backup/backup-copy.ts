@@ -30,7 +30,20 @@ export const backupCopy = {
       unsupported_version:
         "Esse backup vem de uma versão que este OpenBot não entende.",
       too_large: "Esse arquivo é grande demais. O limite é 5 MB.",
+      wrong_passphrase:
+        "Senha incorreta ou arquivo alterado. Confira a senha e tente de novo.",
     },
+    passphraseLabel: "Proteger com senha (opcional)",
+    passphraseHint:
+      "Criptografa o arquivo. Sem a senha ele não abre, e ela não pode ser recuperada.",
+    passphraseTooShort: "Use pelo menos {min} caracteres na senha.",
+    exportedProtected: "Backup protegido baixado.",
+    exportFailed: "Não foi possível gerar o backup. Tente novamente.",
+    exporting: "Exportando...",
+    unlockTitle: "Este backup está protegido por senha.",
+    unlockLabel: "Senha do backup",
+    unlockAction: "Desbloquear",
+    unlocking: "Desbloqueando...",
     readFailed: "Não foi possível ler o arquivo. Tente novamente.",
     restoreFailed:
       "Não foi possível guardar o backup neste navegador. Libere espaço e tente de novo.",
@@ -62,7 +75,20 @@ export const backupCopy = {
       unsupported_version:
         "That backup comes from a version this OpenBot does not understand.",
       too_large: "That file is too large. The limit is 5 MB.",
+      wrong_passphrase:
+        "Wrong passphrase or the file was changed. Check the passphrase and try again.",
     },
+    passphraseLabel: "Protect with a passphrase (optional)",
+    passphraseHint:
+      "Encrypts the file. It will not open without the passphrase, which cannot be recovered.",
+    passphraseTooShort: "Use at least {min} characters for the passphrase.",
+    exportedProtected: "Protected backup downloaded.",
+    exportFailed: "Could not create the backup. Try again.",
+    exporting: "Exporting...",
+    unlockTitle: "This backup is protected by a passphrase.",
+    unlockLabel: "Backup passphrase",
+    unlockAction: "Unlock",
+    unlocking: "Unlocking...",
     readFailed: "Could not read the file. Try again.",
     restoreFailed:
       "Could not save the backup in this browser. Free some space and try again.",
@@ -96,7 +122,20 @@ export const backupCopy = {
       unsupported_version:
         "Esa copia viene de una versión que este OpenBot no entiende.",
       too_large: "Ese archivo es demasiado grande. El límite es de 5 MB.",
+      wrong_passphrase:
+        "Contraseña incorrecta o archivo alterado. Revisa la contraseña e inténtalo de nuevo.",
     },
+    passphraseLabel: "Proteger con contraseña (opcional)",
+    passphraseHint:
+      "Cifra el archivo. Sin la contraseña no se abre, y no se puede recuperar.",
+    passphraseTooShort: "Usa al menos {min} caracteres en la contraseña.",
+    exportedProtected: "Copia protegida descargada.",
+    exportFailed: "No se pudo crear la copia. Inténtalo de nuevo.",
+    exporting: "Exportando...",
+    unlockTitle: "Esta copia está protegida con contraseña.",
+    unlockLabel: "Contraseña de la copia",
+    unlockAction: "Desbloquear",
+    unlocking: "Desbloqueando...",
     readFailed: "No se pudo leer el archivo. Inténtalo de nuevo.",
     restoreFailed:
       "No se pudo guardar la copia en este navegador. Libera espacio e inténtalo de nuevo.",
