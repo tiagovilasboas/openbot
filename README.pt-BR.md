@@ -178,6 +178,7 @@ O `npm ci` instala os hooks do Husky. O pre-commit formata e aplica lint aos arq
 | [DESIGN.md](DESIGN.md)                       | Cor, tipografia, áreas de toque, movimento e voz              |
 | [Harness](docs/harness/README.md)            | Guias, sensores e limites dos agentes                         |
 | [Convenções de Git](docs/git-conventions.md) | Commits, branches, pull requests e releases                   |
+| [Acessibilidade](docs/accessibility.md)      | Meta WCAG 2.1 AA e a checagem automatizada com axe            |
 
 ## Por que o Open Bot
 
