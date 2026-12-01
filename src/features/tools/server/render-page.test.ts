@@ -56,6 +56,8 @@ function fake(opts: {
               await handler({
                 request: () => ({
                   url: () => req.url,
+                  method: () => "GET",
+                  headers: () => ({}),
                   resourceType: () =>
                     (req as { type?: string }).type ?? "document",
                 }),
@@ -63,6 +65,7 @@ function fake(opts: {
                   aborted = true;
                 },
                 continue: async () => undefined,
+                fulfill: async () => undefined,
               });
               state.decisions.push({ url: req.url, aborted });
             }
@@ -90,7 +93,14 @@ function toolFor(f: Fake, extra: { busyWaitMs?: number } = {}) {
     idleMs: 10_000,
     ...extra,
   });
-  return { tool: createRenderPageTool({ session, lookup }), session };
+  const fetchImpl = (async () =>
+    new Response("ok", {
+      headers: { "content-type": "text/plain" },
+    })) as unknown as typeof fetch;
+  return {
+    tool: createRenderPageTool({ session, lookup, fetchImpl }),
+    session,
+  };
 }
 
 test("parseArgs accepts exactly one url string", () => {

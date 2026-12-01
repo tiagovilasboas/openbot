@@ -2,9 +2,19 @@
 // Playwright package out of the unit tests: a test injects a fake launcher.
 
 export type RenderRoute = {
-  request(): { url(): string; resourceType(): string };
+  request(): {
+    url(): string;
+    method(): string;
+    resourceType(): string;
+    headers(): Record<string, string>;
+  };
   abort(): Promise<void>;
   continue(): Promise<void>;
+  fulfill(response: {
+    status: number;
+    headers: Record<string, string>;
+    body: Buffer;
+  }): Promise<void>;
 };
 
 export type RenderPage = {

@@ -4,7 +4,7 @@ import {
 } from "../../server-guard/guarded-fetch.ts";
 import type { ToolDefinition } from "../tool-definition.ts";
 import { htmlToText } from "./html-to-text.ts";
-import { createRequestGuard } from "./render-request-guard.ts";
+import { createRenderRouteHandler } from "./render-route-handler.ts";
 import {
   sharedRenderSession,
   type RenderPage,
@@ -24,11 +24,10 @@ export const RENDER_PAGE_LIMITS = {
   toolTimeoutMs: 40_000,
 } as const;
 
-const BLOCKED_RESOURCES = new Set(["image", "media", "font"]);
-
 export type RenderPageDeps = {
   session?: RenderSession;
   lookup?: HostLookup;
+  fetchImpl?: typeof fetch;
 };
 
 function parseArgs(raw: unknown): { ok: true; args: Args } | { ok: false } {
@@ -114,7 +113,6 @@ export function createRenderPageTool(
     async run(args, ctx) {
       const checked = await checkPublicUrl(args.url, deps.lookup);
       if (!checked.ok) return { ok: false, code: CHECK_CODES[checked.code] };
-      const allow = createRequestGuard(deps.lookup);
       try {
         const rendered = await session.run(async (browser) => {
           const context = await browser.newContext({
@@ -126,15 +124,14 @@ export function createRenderPageTool(
           const abort = () => void context.close().catch(() => undefined);
           ctx.signal.addEventListener("abort", abort, { once: true });
           try {
-            await context.route("**/*", async (route) => {
-              const request = route.request();
-              const blocked =
-                BLOCKED_RESOURCES.has(request.resourceType()) ||
-                !(await allow(request.url()));
-              await (blocked ? route.abort() : route.continue()).catch(
-                () => undefined,
-              );
-            });
+            await context.route(
+              "**/*",
+              createRenderRouteHandler({
+                fetchImpl: deps.fetchImpl,
+                lookup: deps.lookup,
+                signal: ctx.signal,
+              }),
+            );
             // WebSockets are not worth a guard of their own: refuse them all.
             await context.routeWebSocket("**/*", (ws) => void ws.close());
             const page = await context.newPage();
