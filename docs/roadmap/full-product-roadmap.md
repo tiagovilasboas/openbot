@@ -90,6 +90,6 @@ _Especificação completa em [spec-browser-tools.md](../specs/spec-browser-tools
 
 ### Fase 6: Polimento de Produto, Temas & Exportação (8 pts)
 
-- [ ] **TASK-F6.1 (3 pts):** Exportação completa de dados locais em JSON/ZIP criptografado para backup.
+- [x] **TASK-F6.1 (3 pts):** Exportação completa de dados locais em JSON/ZIP criptografado para backup. _backup JSON com senha opcional, AES-256-GCM e PBKDF2, sem ZIP (#250)._
 - [ ] **TASK-F6.2 (3 pts):** Suporte a paletas de temas customizadas (`themes/<nome>.json`), mantendo o padrão dark true-black.
-- [ ] **TASK-F6.3 (2 pts):** Auditoria de acessibilidade e conformidade total com WCAG AA.
+- [x] **TASK-F6.3 (2 pts):** Auditoria de acessibilidade e conformidade total com WCAG AA. _checagem axe WCAG 2.1 AA no e2e e duas violações graves corrigidas (#249)._
