@@ -13,6 +13,7 @@ import { useLocalAuth } from "@/features/auth/use-local-auth.ts";
 import { useRoutineNews } from "@/features/notifications/use-routine-news.ts";
 import { useConversationsSync } from "@/features/conversations/sync/use-conversations-sync.ts";
 import { useSettingsSync } from "@/features/settings/sync/use-settings-sync.ts";
+import { UsageDashboard } from "@/features/usage/UsageDashboard.tsx";
 import { useUsageSync } from "@/features/usage/sync/use-usage-sync.ts";
 import { visibleBots } from "@/features/bots/bot-visibility.ts";
 import { useBots } from "@/features/bots/use-bots.ts";
@@ -99,7 +100,9 @@ export function ChatExperience() {
   const sidebarCollapse = useSidebarCollapse();
   const [settingsTab, setSettingsTab] = useState<SettingsTabId | null>(null);
   const openSettings = useCallback(() => setSettingsTab("model"), []);
-  const openUsage = useCallback(() => setSettingsTab("usage"), []);
+  const [usageOpen, setUsageOpen] = useState(false);
+  const openUsage = useCallback(() => setUsageOpen(true), []);
+  const closeUsage = useCallback(() => setUsageOpen(false), []);
   const botEditor = useBotEditor();
   const mentionableBots = visibleBots(bots);
 
@@ -233,6 +236,7 @@ export function ChatExperience() {
       if (gate.locked) return;
       clearQueue();
       setActiveBotId(id);
+      setUsageOpen(false);
     },
     [clearQueue, gate.locked, setActiveBotId],
   );
@@ -284,7 +288,11 @@ export function ChatExperience() {
         canStartNewChat={messages.length > 0}
       />
 
-      <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+      {usageOpen && <UsageDashboard language={language} onClose={closeUsage} />}
+
+      <main
+        className={`${usageOpen ? "hidden" : "flex"} h-full min-w-0 flex-1 flex-col overflow-hidden`}
+      >
         <ChatHeader
           language={language}
           onLanguageChange={setLanguage}

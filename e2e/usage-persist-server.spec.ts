@@ -31,12 +31,8 @@ test("usage is saved on the server and survives clearing the browser storage", a
   // Only the server can bring the usage back after this.
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
-  await app.openSettingsTab("Uso");
-  const chiefRow = page
-    .getByRole("tabpanel")
-    .getByRole("listitem")
-    .filter({
-      has: page.getByText("Chief of Staff", { exact: true }),
-    });
-  await expect(chiefRow).toContainText("1.200 entrada · 300 saída");
+  const dashboard = await app.openUsage();
+  const chiefRow = dashboard.getByRole("row", { name: /Chief of Staff/ });
+  await expect(chiefRow).toContainText("1.200");
+  await expect(chiefRow).toContainText("300");
 });

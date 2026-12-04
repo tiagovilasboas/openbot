@@ -1,6 +1,6 @@
 import { appPage, expect, test } from "./app-fixture.ts";
 
-test("usage per bot is summed from what the provider reported, kept on reload, and can be reset", async ({
+test("usage is summed from what the provider reported, kept on reload, and can be reset", async ({
   page,
   model,
 }) => {
@@ -22,61 +22,64 @@ test("usage per bot is summed from what the provider reported, kept on reload, a
     await expect(page.getByText(answer)).toBeVisible();
   }
 
-  const panel = page.getByRole("tabpanel");
-  const chiefRow = panel.getByRole("listitem").filter({
-    has: page.getByText("Chief of Staff", { exact: true }),
-  });
+  const dashboard = await app.openUsage();
+  const totals = dashboard.getByRole("group", { name: "Totais do período" });
 
-  async function openUsage() {
-    await app.openSettingsTab("Uso");
-    await expect(
-      panel.getByRole("heading", { name: "Uso por bot" }),
-    ).toBeVisible();
-  }
-
-  await openUsage();
-  await expect(chiefRow).toContainText("2.000 entrada · 500 saída");
-  await expect(chiefRow).toContainText("3 respostas");
-  await expect(chiefRow).toContainText("1 resposta sem dados de uso");
-  // Today counts inside the last 7 days.
-  await expect(chiefRow.getByText("Últimos 7 dias")).toBeVisible();
-  await expect(chiefRow).toContainText("2.000 entrada · 500 saída");
-  // The same replies, by the model that answered. The stub reports no cost,
-  // so it says so instead of showing $0.
-  const byModel = panel.getByRole("list", { name: "Por modelo", exact: true });
-  await expect(byModel).toContainText("e2e/stub-model");
-  await expect(byModel).toContainText("2.000 entrada · 500 saída");
-  await expect(byModel).toContainText("3 respostas");
-  await expect(byModel).toContainText("custo não informado");
-  await expect(byModel).not.toContainText("$0");
-  // Other bots have not replied: nothing counted for them.
+  // The default window is the last 7 days, which holds today's replies.
   await expect(
-    panel.getByText("Nenhuma resposta contada ainda.").first(),
-  ).toBeVisible();
+    dashboard.getByRole("combobox", { name: "Período" }),
+  ).toHaveValue("week");
+  await expect(totals).toContainText("2.000");
+  await expect(totals).toContainText("500");
+  await expect(totals).toContainText("1 resposta sem dados de uso");
+  const chiefRow = dashboard.getByRole("row", { name: /Chief of Staff/ });
+  await expect(chiefRow).toContainText("2.000");
+  await expect(chiefRow).toContainText("500");
+
+  // The same replies by the model that answered. The stub reports no cost,
+  // so it says so instead of showing $0.
+  await dashboard
+    .getByRole("combobox", { name: "Ver por" })
+    .selectOption("model");
+  const modelRow = dashboard.getByRole("row", { name: /e2e\/stub-model/ });
+  await expect(modelRow).toContainText("2.000");
+  await expect(modelRow).toContainText("custo não informado");
+  await expect(dashboard.getByRole("table")).not.toContainText("$0");
+  // The 14-day bars carry their numbers as text.
+  await expect(
+    dashboard.getByRole("list", { name: "Últimos 14 dias" }),
+  ).toContainText("2.000 entrada · 500 saída");
 
   // The numbers live on the device: a reload keeps them.
   await page.reload();
-  await openUsage();
-  await expect(chiefRow).toContainText("2.000 entrada · 500 saída");
+  const again = await app.openUsage();
+  await expect(
+    again.getByRole("row", { name: /Chief of Staff/ }),
+  ).toContainText("2.000");
 
   // Reset asks first; cancelling keeps everything.
-  await chiefRow
+  await again.getByRole("button", { name: "Zerar uso", exact: true }).click();
+  await again
+    .getByRole("combobox", { name: "O que zerar" })
+    .selectOption({ label: "Chief of Staff" });
+  await again
     .getByRole("button", { name: "Zerar uso de Chief of Staff" })
     .click();
-  await expect(chiefRow.getByRole("alert")).toContainText(
+  await expect(again.getByRole("alert")).toContainText(
     "Zerar o uso deste bot?",
   );
-  await chiefRow.getByRole("button", { name: "Cancelar" }).click();
-  await expect(chiefRow).toContainText("2.000 entrada · 500 saída");
+  await again.getByRole("button", { name: "Cancelar" }).click();
+  await expect(
+    again.getByRole("row", { name: /Chief of Staff/ }),
+  ).toContainText("2.000");
 
-  await chiefRow
+  await again
     .getByRole("button", { name: "Zerar uso de Chief of Staff" })
     .click();
-  await chiefRow.getByRole("button", { name: "Sim, zerar" }).click();
-  await expect(chiefRow).toContainText("Nenhuma resposta contada ainda.");
-  await expect(chiefRow).not.toContainText("entrada");
+  await again.getByRole("button", { name: "Sim, zerar" }).click();
+  await expect(again).toContainText("Nenhuma resposta contada ainda.");
   await expect(
-    panel.getByRole("button", { name: "Zerar tudo" }),
+    again.getByRole("button", { name: "Zerar uso", exact: true }),
   ).toBeDisabled();
 });
 
@@ -93,14 +96,31 @@ test("reset all clears every bot after one confirmation", async ({
   await app.send("hello");
   await expect(page.getByText("Only answer")).toBeVisible();
 
-  await app.openSettingsTab("Uso");
-  const panel = page.getByRole("tabpanel");
-  await expect(panel).toContainText("10 entrada · 4 saída");
+  const dashboard = await app.openUsage();
+  await expect(
+    dashboard.getByRole("group", { name: "Totais do período" }),
+  ).toContainText("10");
 
-  await panel.getByRole("button", { name: "Zerar tudo" }).click();
-  await expect(panel.getByRole("alert")).toContainText(
+  await dashboard
+    .getByRole("button", { name: "Zerar uso", exact: true })
+    .click();
+  await dashboard.getByRole("button", { name: "Zerar tudo" }).click();
+  await expect(dashboard.getByRole("alert")).toContainText(
     "Zerar o uso de todos os bots?",
   );
-  await panel.getByRole("button", { name: "Sim, zerar" }).click();
-  await expect(panel).not.toContainText("entrada");
+  await dashboard.getByRole("button", { name: "Sim, zerar" }).click();
+  await expect(dashboard).toContainText("Nenhuma resposta contada ainda.");
+});
+
+test("the usage dashboard opens from the menu and returns to the chat", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const app = appPage(page);
+  const dashboard = await app.openUsage();
+  // The chat is out of the way, not gone: back brings it back as it was.
+  await expect(app.composer).toBeHidden();
+  await dashboard.getByRole("button", { name: "Voltar ao chat" }).click();
+  await expect(dashboard).toBeHidden();
+  await expect(app.composer).toBeVisible();
 });

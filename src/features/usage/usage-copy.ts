@@ -2,21 +2,33 @@ import type { ChatLanguage } from "../chat/respond-to-message.ts";
 import type { UsagePeriod } from "./usage-aggregate.ts";
 import type { UsageOrigin } from "./usage-origin.ts";
 
-/** Copy for the Usage tab of Settings. One entry per language. */
+/** Which list the breakdown card shows. */
+export type UsageView = "bot" | "model" | "origin";
+
+/** Copy for the Usage dashboard. One entry per language. */
 export interface UsageCopy {
   title: string;
-  description: string;
+  /** One line under the title. */
+  summary: string;
+  back: string;
+  /** Accessible name of the info buttons. */
+  moreInfo: string;
   deviceNote: string;
   noBots: string;
   noReplies: string;
-  overallTotal: string;
-  total: string;
+  emptyDashboard: string;
   input: string;
   output: string;
+  /** Column and card label for the number of replies. */
+  repliesLabel: string;
+  kpiGroup: string;
+  costLabel: string;
   replies: (count: number) => string;
   withoutData: (count: number) => string;
+  resetMenu: string;
+  resetScope: string;
+  resetAllBots: string;
   reset: (botName: string) => string;
-  /** Visible label of the per-bot reset; `reset` stays its accessible name. */
   resetShort: string;
   resetAll: string;
   confirmBot: string;
@@ -24,13 +36,13 @@ export interface UsageCopy {
   confirmAction: string;
   cancel: string;
   periodGroup: string;
-  /** Short label on the switch; `periodLabel` names the window in the totals. */
+  /** Short label on the period select; `periodLabel` names the window. */
   periodShort: Record<UsagePeriod, string>;
   periodLabel: Record<UsagePeriod, string>;
-  byModelTitle: string;
-  byModelHint: string;
-  byOriginTitle: string;
-  byOriginHint: string;
+  viewBy: string;
+  viewLabel: Record<UsageView, string>;
+  viewColumn: Record<UsageView, string>;
+  breakdownTitle: string;
   originLabel: Record<UsageOrigin, string>;
   noRepliesInPeriod: string;
   unknownModel: string;
@@ -39,31 +51,38 @@ export interface UsageCopy {
   costNotReported: string;
   costMissing: (count: number) => string;
   costNote: string;
-  modelsToggle: string;
   byDayTitle: string;
   byDayCaption: string;
-  dayHeader: string;
-  tokensHeader: string;
+  dayEntry: (day: string, summary: string) => string;
+  inHeader: string;
+  outHeader: string;
   costHeader: string;
 }
 
 const PT: UsageCopy = {
-  title: "Uso por bot",
-  description:
-    "Quantos tokens cada bot usou. O número vem do provedor; quando ele não informa, nada é estimado.",
+  title: "Uso",
+  summary: "Tokens e custo que os provedores informaram. Nada é estimado.",
+  back: "Voltar ao chat",
+  moreInfo: "Mais sobre o uso",
   deviceNote:
     "Fica só neste navegador e não entra no backup. Chamadas feitas pelo servidor (rotinas, grupos e automação) também entram na conta.",
   noBots: "Nenhum bot ainda.",
   noReplies: "Nenhuma resposta contada ainda.",
-  overallTotal: "Total geral",
-  total: "Total",
+  emptyDashboard:
+    "Nenhuma resposta contada ainda. O uso aparece aqui depois da primeira conversa.",
   input: "entrada",
   output: "saída",
+  repliesLabel: "Respostas",
+  kpiGroup: "Totais do período",
+  costLabel: "Custo (USD)",
   replies: (count) => (count === 1 ? "1 resposta" : `${count} respostas`),
   withoutData: (count) =>
     count === 1
       ? "1 resposta sem dados de uso"
       : `${count} respostas sem dados de uso`,
+  resetMenu: "Zerar uso",
+  resetScope: "O que zerar",
+  resetAllBots: "Todos os bots",
   reset: (botName) => `Zerar uso de ${botName}`,
   resetShort: "Zerar",
   resetAll: "Zerar tudo",
@@ -79,10 +98,10 @@ const PT: UsageCopy = {
     month: "Últimos 30 dias",
     all: "Todo o período",
   },
-  byModelTitle: "Por modelo",
-  byModelHint: "Modelo que respondeu, no período escolhido.",
-  byOriginTitle: "Onde rodou",
-  byOriginHint: "De onde vieram as chamadas, no período escolhido.",
+  viewBy: "Ver por",
+  viewLabel: { bot: "Bot", model: "Modelo", origin: "Onde rodou" },
+  viewColumn: { bot: "Bot", model: "Modelo", origin: "Onde rodou" },
+  breakdownTitle: "Detalhe",
   originLabel: {
     chat: "Chat no navegador",
     routine: "Rotinas",
@@ -99,31 +118,39 @@ const PT: UsageCopy = {
       : `custo não informado em ${count} respostas`,
   costNote:
     "O valor em USD é o que o provedor informou em cada resposta (o OpenRouter informa; outros provedores, como um endpoint compatível com OpenAI ou o login do ChatGPT, não). Nada é estimado.",
-  modelsToggle: "Modelos",
-  byDayTitle: "Por dia",
-  byDayCaption: "Uso dos últimos 14 dias, de todos os bots",
-  dayHeader: "Dia",
-  tokensHeader: "Tokens (entrada · saída)",
-  costHeader: "USD informado",
+  byDayTitle: "Últimos 14 dias",
+  byDayCaption: "Tokens por dia, de todos os bots",
+  dayEntry: (day, summary) => `${day}: ${summary}`,
+  inHeader: "Entrada",
+  outHeader: "Saída",
+  costHeader: "USD",
 };
 
 const EN: UsageCopy = {
-  title: "Usage per bot",
-  description:
-    "How many tokens each bot used. The number comes from the provider; when it reports none, nothing is guessed.",
+  title: "Usage",
+  summary:
+    "Tokens and cost as the providers reported them. Nothing is guessed.",
+  back: "Back to chat",
+  moreInfo: "More about usage",
   deviceNote:
     "It stays in this browser and is not part of the backup. Calls the server makes (routines, groups and automation) are counted too.",
   noBots: "No bots yet.",
   noReplies: "No replies counted yet.",
-  overallTotal: "Grand total",
-  total: "Total",
+  emptyDashboard:
+    "No replies counted yet. Usage shows up here after the first conversation.",
   input: "in",
   output: "out",
+  repliesLabel: "Replies",
+  kpiGroup: "Totals for the period",
+  costLabel: "Cost (USD)",
   replies: (count) => (count === 1 ? "1 reply" : `${count} replies`),
   withoutData: (count) =>
     count === 1
       ? "1 reply without usage data"
       : `${count} replies without usage data`,
+  resetMenu: "Reset usage",
+  resetScope: "What to reset",
+  resetAllBots: "All bots",
   reset: (botName) => `Reset usage of ${botName}`,
   resetShort: "Reset",
   resetAll: "Reset all",
@@ -139,10 +166,10 @@ const EN: UsageCopy = {
     month: "Last 30 days",
     all: "All time",
   },
-  byModelTitle: "By model",
-  byModelHint: "The model that answered, over the chosen period.",
-  byOriginTitle: "Where it ran",
-  byOriginHint: "Where the calls came from, over the chosen period.",
+  viewBy: "View by",
+  viewLabel: { bot: "Bot", model: "Model", origin: "Where it ran" },
+  viewColumn: { bot: "Bot", model: "Model", origin: "Where it ran" },
+  breakdownTitle: "Breakdown",
   originLabel: {
     chat: "Browser chat",
     routine: "Routines",
@@ -159,31 +186,39 @@ const EN: UsageCopy = {
       : `cost not reported for ${count} replies`,
   costNote:
     "The USD figure is what the provider reported for each reply (OpenRouter does; others, such as an OpenAI-compatible endpoint or the ChatGPT sign-in, do not). Nothing is estimated.",
-  modelsToggle: "Models",
-  byDayTitle: "By day",
-  byDayCaption: "Usage over the last 14 days, all bots",
-  dayHeader: "Day",
-  tokensHeader: "Tokens (in · out)",
-  costHeader: "USD reported",
+  byDayTitle: "Last 14 days",
+  byDayCaption: "Tokens per day, all bots",
+  dayEntry: (day, summary) => `${day}: ${summary}`,
+  inHeader: "In",
+  outHeader: "Out",
+  costHeader: "USD",
 };
 
 const ES: UsageCopy = {
-  title: "Uso por bot",
-  description:
-    "Cuántos tokens usó cada bot. El número viene del proveedor; cuando no lo informa, no se estima nada.",
+  title: "Uso",
+  summary:
+    "Tokens y costo según lo informado por los proveedores. No se estima nada.",
+  back: "Volver al chat",
+  moreInfo: "Más sobre el uso",
   deviceNote:
     "Se queda solo en este navegador y no entra en la copia de seguridad. Las llamadas que hace el servidor (rutinas, grupos y automatización) también cuentan.",
   noBots: "Aún no hay bots.",
   noReplies: "Aún no hay respuestas contadas.",
-  overallTotal: "Total general",
-  total: "Total",
+  emptyDashboard:
+    "Aún no hay respuestas contadas. El uso aparece aquí después de la primera conversación.",
   input: "entrada",
   output: "salida",
+  repliesLabel: "Respuestas",
+  kpiGroup: "Totales del período",
+  costLabel: "Costo (USD)",
   replies: (count) => (count === 1 ? "1 respuesta" : `${count} respuestas`),
   withoutData: (count) =>
     count === 1
       ? "1 respuesta sin datos de uso"
       : `${count} respuestas sin datos de uso`,
+  resetMenu: "Reiniciar uso",
+  resetScope: "Qué reiniciar",
+  resetAllBots: "Todos los bots",
   reset: (botName) => `Reiniciar el uso de ${botName}`,
   resetShort: "Reiniciar",
   resetAll: "Reiniciar todo",
@@ -199,10 +234,10 @@ const ES: UsageCopy = {
     month: "Últimos 30 días",
     all: "Todo el período",
   },
-  byModelTitle: "Por modelo",
-  byModelHint: "El modelo que respondió, en el período elegido.",
-  byOriginTitle: "Dónde se ejecutó",
-  byOriginHint: "De dónde vinieron las llamadas, en el período elegido.",
+  viewBy: "Ver por",
+  viewLabel: { bot: "Bot", model: "Modelo", origin: "Dónde se ejecutó" },
+  viewColumn: { bot: "Bot", model: "Modelo", origin: "Dónde se ejecutó" },
+  breakdownTitle: "Detalle",
   originLabel: {
     chat: "Chat en el navegador",
     routine: "Rutinas",
@@ -219,12 +254,12 @@ const ES: UsageCopy = {
       : `costo no informado en ${count} respuestas`,
   costNote:
     "El valor en USD es lo que el proveedor informó en cada respuesta (OpenRouter lo informa; otros, como un endpoint compatible con OpenAI o el inicio de sesión de ChatGPT, no). No se estima nada.",
-  modelsToggle: "Modelos",
-  byDayTitle: "Por día",
-  byDayCaption: "Uso de los últimos 14 días, de todos los bots",
-  dayHeader: "Día",
-  tokensHeader: "Tokens (entrada · salida)",
-  costHeader: "USD informado",
+  byDayTitle: "Últimos 14 días",
+  byDayCaption: "Tokens por día, de todos los bots",
+  dayEntry: (day, summary) => `${day}: ${summary}`,
+  inHeader: "Entrada",
+  outHeader: "Salida",
+  costHeader: "USD",
 };
 
 const USAGE_COPY: Record<ChatLanguage, UsageCopy> = { pt: PT, en: EN, es: ES };

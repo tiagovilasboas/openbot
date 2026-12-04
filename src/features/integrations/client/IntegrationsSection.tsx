@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Language } from "../../language/language.ts";
 import type { IntegrationsStatus } from "../server/integrations-status.ts";
+import { InfoHint } from "@/shared/ui/InfoHint.tsx";
 import { McpServerForm } from "./McpServerForm.tsx";
 import { McpServerRow } from "./McpServerRow.tsx";
 import {
@@ -68,15 +69,23 @@ export function IntegrationsSection({ language }: { language: Language }) {
   }, []);
 
   return (
-    <section aria-label={c.title} className="mt-4 flex flex-col gap-2 md:mt-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[15px] font-semibold text-foreground">{c.title}</h3>
-        <div className="flex items-center gap-2">
+    <section
+      aria-label={c.title}
+      className="mt-3 flex flex-col gap-1.5 md:mt-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          <h3 className="text-[15px] font-semibold text-foreground">
+            {c.title}
+          </h3>
+          <InfoHint label={c.moreInfo}>{c.note}</InfoHint>
+        </div>
+        <div className="flex items-center gap-1">
           {formMode.kind === "closed" && (
             <button
               type="button"
               onClick={() => setFormMode({ kind: "add" })}
-              className="min-h-11 rounded-full border border-border px-3 text-xs font-medium text-foreground hover:bg-surface"
+              className="min-h-10 rounded-full border border-border px-3 text-xs font-medium text-foreground hover:bg-surface"
             >
               {c.addServer}
             </button>
@@ -85,14 +94,12 @@ export function IntegrationsSection({ language }: { language: Language }) {
             type="button"
             onClick={() => void refresh()}
             disabled={state.kind === "loading"}
-            className="min-h-11 rounded-full px-3 text-xs font-medium text-muted hover:text-foreground disabled:opacity-50"
+            className="min-h-10 rounded-full px-3 text-xs font-medium text-muted hover:text-foreground disabled:opacity-50"
           >
             {c.refresh}
           </button>
         </div>
       </div>
-
-      <p className="text-xs text-muted md:text-[13px]">{c.note}</p>
 
       {formMode.kind !== "closed" && (
         <McpServerForm
@@ -116,21 +123,22 @@ export function IntegrationsSection({ language }: { language: Language }) {
         </p>
       )}
       {state.kind === "ready" && (
-        <div className="flex flex-col divide-y divide-border rounded-xl border border-border px-3">
-          <div className="py-2">
-            <p className="text-[13px] font-medium text-foreground">
-              {c.mcpTitle}
+        <>
+          {state.status.mcp.configError && (
+            <p role="alert" className="text-xs text-danger">
+              {c.mcpConfigError(state.status.mcp.configError)}
             </p>
-            {state.status.mcp.configError && (
-              <p role="alert" className="text-xs text-danger">
-                {c.mcpConfigError(state.status.mcp.configError)}
-              </p>
+          )}
+          {!state.status.mcp.configError &&
+            state.status.mcp.servers.length === 0 && (
+              <p className="text-xs text-subtle">{c.mcpNone}</p>
             )}
-            {!state.status.mcp.configError &&
-              state.status.mcp.servers.length === 0 && (
-                <p className="text-xs text-subtle">{c.mcpNone}</p>
-              )}
-            <div className="divide-y divide-border">
+          {state.status.mcp.servers.length > 0 && (
+            <div
+              role="group"
+              aria-label={c.mcpTitle}
+              className="flex flex-col divide-y divide-border rounded-xl border border-border px-3"
+            >
               {state.status.mcp.servers.map((server) => (
                 <McpServerRow
                   key={server.name}
@@ -142,8 +150,8 @@ export function IntegrationsSection({ language }: { language: Language }) {
                 />
               ))}
             </div>
-          </div>
-        </div>
+          )}
+        </>
       )}
     </section>
   );

@@ -126,6 +126,15 @@ export function appPage(page: Page) {
     },
     /** The select button of each bot row, in sidebar order (name + role). */
     botRows: () => page.locator("nav li > button:first-child"),
+    /** Opens the Usage dashboard from the sidebar (the drawer on a phone). */
+    async openUsage() {
+      const menu = page.getByRole("button", { name: "Abrir menu" });
+      if (await menu.isVisible()) await menu.click();
+      await page.getByRole("button", { name: "Uso", exact: true }).click();
+      const dashboard = page.getByRole("main", { name: "Uso" });
+      await expect(dashboard).toBeVisible();
+      return dashboard;
+    },
     async openSettingsTab(tab: string) {
       await page
         .getByRole("button", { name: "Configurações", exact: true })

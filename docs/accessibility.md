@@ -10,7 +10,9 @@ real model:
 
 - empty chat, and a chat with a streamed reply;
 - the desktop sidebar and the open mobile drawer (375x812);
-- every settings tab (Model, Connections, Security, Usage);
+- every settings tab (Model, Connections, Security);
+- the Usage dashboard (desktop and 375x812, with the reset panel open), also
+  under the graphite and light themes;
 - the bot edit modal and the team room.
 
 Serious and critical violations fail the test. Moderate and minor ones are
