@@ -89,3 +89,16 @@ export function breakdownRows(
     counts: entry.totals,
   }));
 }
+
+/** Lines with replies, and the names of the ones without (bots shown as one list). */
+export function splitIdleRows(rows: readonly BreakdownRow[]): {
+  active: BreakdownRow[];
+  idleLabels: string[];
+} {
+  return {
+    active: rows.filter((row) => row.counts.calls > 0),
+    idleLabels: rows
+      .filter((row) => row.counts.calls === 0)
+      .map((row) => row.label),
+  };
+}

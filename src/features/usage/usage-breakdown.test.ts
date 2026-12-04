@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { BotProfile } from "../bots/bot-types.ts";
-import { breakdownRows, type BreakdownRow } from "./usage-breakdown.ts";
+import {
+  breakdownRows,
+  splitIdleRows,
+  type BreakdownRow,
+} from "./usage-breakdown.ts";
 import { getUsageCopy } from "./usage-copy.ts";
 import type { UsageRecord } from "./usage-record.ts";
 
@@ -182,5 +186,25 @@ describe("breakdownRows, models under each bot", () => {
     assert.equal(idle?.counts.calls, 0);
     assert.equal(idle?.children, undefined);
     assert.equal(idle?.soleModel, undefined);
+  });
+});
+
+describe("splitIdleRows", () => {
+  it("keeps bots with replies as lines and names the idle ones, in order", () => {
+    const rows = breakdownRows("bot", input([record("b", 2, "m/two")]));
+    const { active, idleLabels } = splitIdleRows(rows);
+    assert.deepEqual(
+      active.map((row) => row.label),
+      ["Beta"],
+    );
+    assert.deepEqual(idleLabels, ["Alpha"]);
+  });
+
+  it("has no lines when nothing replied, so the empty message shows", () => {
+    const { active, idleLabels } = splitIdleRows(
+      breakdownRows("bot", input([])),
+    );
+    assert.equal(active.length, 0);
+    assert.deepEqual(idleLabels, ["Alpha", "Beta"]);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useId } from "react";
-import type { BreakdownRow } from "./usage-breakdown.ts";
+import { splitIdleRows, type BreakdownRow } from "./usage-breakdown.ts";
 import type { UsageCopy, UsageView } from "./usage-copy.ts";
 import { callsWithoutCostOf, type UsageTotals } from "./usage-counts.ts";
 import { costText } from "./usage-format.ts";
@@ -28,8 +28,9 @@ export function UsageBreakdown({
   rows: readonly BreakdownRow[];
 }) {
   const selectId = useId();
-  const visible =
-    view === "bot" ? rows : rows.filter((r) => r.counts.calls > 0);
+  const { active: visible, idleLabels } = splitIdleRows(rows);
+  // Bots with no replies share one line instead of a row each of zeros.
+  const idleBots = view === "bot" ? idleLabels : [];
   // A bot's model rows are lines of the table too.
   const lines = visible.reduce(
     (sum, row) => sum + 1 + (row.children?.length ?? 0),
@@ -147,6 +148,12 @@ export function UsageBreakdown({
             </tbody>
           </table>
         </div>
+      )}
+      {visible.length > 0 && idleBots.length > 0 && (
+        <p className="text-xs text-subtle">
+          <span className="font-medium text-muted">{copy.idleBots}</span>{" "}
+          {idleBots.join(", ")}
+        </p>
       )}
     </section>
   );

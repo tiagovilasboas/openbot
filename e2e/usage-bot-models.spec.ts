@@ -88,4 +88,10 @@ test("the bot view splits a bot's cost under it by model, and names a single mod
   await expect(engineering).toHaveCount(1);
   await expect(engineering).toContainText("openai/gpt-4o-mini");
   await expect(engineering).not.toContainText("modelo:");
+
+  // Bots with no replies are one line of names, not a row of zeros each.
+  await expect(dashboard.getByRole("row", { name: /Finance/ })).toHaveCount(0);
+  const idle = dashboard.getByText("Sem uso no período:").locator("..");
+  await expect(idle).toContainText("Finance");
+  await expect(idle).toContainText("Career");
 });
