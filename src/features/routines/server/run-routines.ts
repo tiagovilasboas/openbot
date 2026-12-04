@@ -10,7 +10,9 @@ import {
   type RunEnd,
   type RunOrigin,
 } from "./routine-runs-repository.ts";
+import { tickleSubscribersInBackground } from "../../notifications/server/tickle-subscribers.ts";
 import {
+  announceAfterWrite,
   deliverRunToThread,
   writeToThreadOf,
   type RoutineThreadPort,
@@ -76,7 +78,12 @@ export async function runClaimedRoutine(
   }
   const end = toEnd(result, routine, origin);
   finishRun(db, runId, routine.id, end, clock());
-  const threadPort = chain.threadPort ?? writeToThreadOf(db);
+  // A reply written to its thread wakes the subscribed browsers (Web Push).
+  const threadPort =
+    chain.threadPort ??
+    announceAfterWrite(writeToThreadOf(db), () =>
+      tickleSubscribersInBackground(db),
+    );
   deliverRunToThread(threadPort, routine, end);
   const visited = chain.visited ?? new Set<string>();
   visited.add(routine.id);

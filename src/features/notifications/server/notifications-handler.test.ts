@@ -15,7 +15,7 @@ import {
 import { listPushSubscriptions } from "./push-subscriptions-repository.ts";
 
 const T0 = Date.parse("2026-12-01T10:00:00Z");
-const EP = "https://push.example/abc";
+const EP = "https://fcm.googleapis.com/fcm/send/abc";
 const post = (path: string, body: unknown, method = "POST") =>
   new Request(`http://localhost:3000${path}`, {
     method,
@@ -67,6 +67,20 @@ test("subscription: invalid bodies and endpoints are 400", () =>
       const res = await handleSaveSubscription(post(SUB, body), db);
       assert.equal(res.status, 400, JSON.stringify(body).slice(0, 40));
       assert.deepEqual(await res.json(), { error: "invalid_endpoint" });
+    }
+    assert.deepEqual(listPushSubscriptions(db), []);
+  }));
+
+test("subscription: an https endpoint off the push-service allowlist is refused", () =>
+  withDb(async (db) => {
+    for (const endpoint of [
+      "https://push.example/abc",
+      "https://127.0.0.1/abc",
+      "https://evilpush.apple.com/abc",
+    ]) {
+      const res = await handleSaveSubscription(post(SUB, { endpoint }), db);
+      assert.equal(res.status, 400, endpoint);
+      assert.deepEqual(await res.json(), { error: "unsupported_push_service" });
     }
     assert.deepEqual(listPushSubscriptions(db), []);
   }));
