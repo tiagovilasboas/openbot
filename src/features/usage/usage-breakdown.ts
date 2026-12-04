@@ -18,6 +18,10 @@ export interface BreakdownRow {
   key: string;
   label: string;
   counts: UsageTotals;
+  /** Bot view: the models a bot used, when it used two or more. */
+  children?: BreakdownRow[];
+  /** Bot view: the label of the only model a bot used, when it used one. */
+  soleModel?: string;
 }
 
 export interface BreakdownInput {
@@ -34,6 +38,37 @@ export interface BreakdownInput {
 const byReplies = (a: BreakdownRow, b: BreakdownRow) =>
   b.counts.calls - a.counts.calls || a.label.localeCompare(b.label);
 
+/** One row per model, in `modelBreakdown` order (the cost rule). */
+function modelRows(
+  copy: UsageCopy,
+  records: readonly UsageRecord[],
+): BreakdownRow[] {
+  return modelBreakdown(records).map((entry) => ({
+    key: entry.model === "" ? "unknown" : entry.model,
+    label: modelLabel(copy, entry.model),
+    counts: { ...entry, callsWithoutCost: callsWithoutCostOf(entry) },
+  }));
+}
+
+/** A bot's total, with its models under it or the one model it used. */
+function botRow(
+  copy: UsageCopy,
+  bot: BotProfile,
+  records: readonly UsageRecord[],
+  period: UsagePeriod,
+  today: UsageDay,
+): BreakdownRow {
+  const own = recordsInPeriod(records, period, today, bot.id);
+  const models = modelRows(copy, own);
+  return {
+    key: bot.id,
+    label: bot.name,
+    counts: totalsOf(own),
+    ...(models.length >= 2 ? { children: models } : {}),
+    ...(models.length === 1 ? { soleModel: models[0].label } : {}),
+  };
+}
+
 /** The rows of the chosen view; bots most replies first, the rest as ranked. */
 export function breakdownRows(
   view: UsageView,
@@ -42,21 +77,11 @@ export function breakdownRows(
   const { copy, bots, records, local, serverRows, period, today } = input;
   if (view === "bot") {
     return bots
-      .map((bot) => ({
-        key: bot.id,
-        label: bot.name,
-        counts: totalsOf(recordsInPeriod(records, period, today, bot.id)),
-      }))
+      .map((bot) => botRow(copy, bot, records, period, today))
       .sort(byReplies);
   }
   if (view === "model") {
-    return modelBreakdown(recordsInPeriod(records, period, today)).map(
-      (entry) => ({
-        key: entry.model === "" ? "unknown" : entry.model,
-        label: modelLabel(copy, entry.model),
-        counts: { ...entry, callsWithoutCost: callsWithoutCostOf(entry) },
-      }),
-    );
+    return modelRows(copy, recordsInPeriod(records, period, today));
   }
   return originBreakdown(local, serverRows, period, today).map((entry) => ({
     key: entry.origin,
