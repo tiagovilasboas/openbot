@@ -3,6 +3,7 @@ import {
   bodyLimitFor,
   readBodyWithCap,
 } from "../../server-guard/body-limits.ts";
+import { isAllowedPushEndpoint } from "./push-hosts.ts";
 import {
   deletePushSubscription,
   savePushSubscription,
@@ -61,7 +62,10 @@ export async function handleSaveSubscription(
 ): Promise<Response> {
   const endpoint = await readEndpoint(request, SUBSCRIPTION_PATH);
   if (typeof endpoint !== "string") return endpoint;
-  // The push-service host allowlist (isAllowedPushEndpoint) goes here.
+  // Only the browsers' push services: the server will POST to this URL.
+  if (!isAllowedPushEndpoint(endpoint)) {
+    return json({ error: "unsupported_push_service" }, 400);
+  }
   savePushSubscription(db, endpoint, now());
   return json({ ok: true });
 }

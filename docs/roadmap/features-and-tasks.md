@@ -79,7 +79,7 @@ Este documento rastreia todas as features e casos de uso (UC-01 a UC-12) derivad
 ### Tarefas da Wave 4:
 
 - [x] **TASK-14.1** (#234): Suporte aos marcadores `routine_no_update` e `routine_report_failure`.
-- [ ] **TASK-14.2**: Execução agendada via Web Workers e notificação apenas quando houver novidade.
+- [x] **TASK-14.2**: Execução agendada e notificação apenas quando houver novidade. Entregue como agendador no servidor mais Web Push sem conteúdo: o service worker acorda e busca o aviso no servidor (#264, #265 e a ligação final).
 - [x] **TASK-15.1**: Endpoint HTTP local para disparos vindos de scripts bash/python do usuário.
 - [x] **TASK-16.1** (#240): Descoberta e execução sob demanda de ferramentas de servidores MCP locais.
 

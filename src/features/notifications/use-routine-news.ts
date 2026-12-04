@@ -4,6 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { resyncConversationsFromServer } from "../conversations/sync/browser-conversations-sync.ts";
 import { selectedThreadId } from "../threads/thread-selection.ts";
 import { notificationPort } from "./notification-port.ts";
+import { syncPushSubscription } from "./push-subscription.ts";
 import {
   openThreadFromMessage,
   openThreadFromSearch,
@@ -28,8 +29,8 @@ const unseen = () =>
 /**
  * Shows a system notification when the conversation sync brings in a new
  * routine reply the user is not looking at, opens the thread when the
- * notification is clicked, and (only while opted in) checks for news on a
- * slow timer while the app is out of sight.
+ * notification is clicked, and (only while opted in) subscribes to Web Push
+ * and checks for news on a slow timer while the app is out of sight.
  */
 export function useRoutineNews(
   activeBotId: string,
@@ -82,11 +83,23 @@ export function useRoutineNews(
     }
     const container =
       "serviceWorker" in navigator ? navigator.serviceWorker : undefined;
-    const onMessage = (event: MessageEvent) =>
+    const onMessage = (event: MessageEvent) => {
+      // A push arrived while this page is in front: bring the news in here.
+      if ((event.data as { type?: unknown } | null)?.type === "ROUTINE_NEWS") {
+        resyncConversationsFromServer();
+        return;
+      }
       open(openThreadFromMessage(event.data));
+    };
     container?.addEventListener("message", onMessage);
     return () => container?.removeEventListener("message", onMessage);
   }, []);
+
+  // Web Push: on lets the server wake this browser with the app closed; off
+  // unsubscribes. Where push is missing, the timer below still works.
+  useEffect(() => {
+    void syncPushSubscription(enabled);
+  }, [enabled]);
 
   // No other timer brings the server's threads in while the app is unseen.
   // The resync is throttled and never runs twice at once.

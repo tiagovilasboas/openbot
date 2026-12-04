@@ -32,6 +32,17 @@ export function writeToThreadOf(db: DatabaseSync): RoutineThreadPort {
   };
 }
 
+/** Calls `announce` after each reply the port wrote; a failed write stays quiet. */
+export function announceAfterWrite(
+  port: RoutineThreadPort,
+  announce: () => void,
+): RoutineThreadPort {
+  return (routine, output) => {
+    port(routine, output);
+    announce();
+  };
+}
+
 /**
  * Puts a run that reported something into its thread. A thread that cannot be
  * written is logged and skipped: the run itself is already recorded.

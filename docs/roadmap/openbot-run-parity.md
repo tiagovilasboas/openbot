@@ -239,9 +239,9 @@ Continua aberto: validação da CRW-2 com modelo real (requer chave de modelo re
 - **Uso (#254, #259, #260):** o Uso saiu de Configurações e virou um painel aberto pelo menu. A visão por Bot mostra o custo de cada bot dividido por modelo, e os bots sem uso no período aparecem numa linha só.
 - **Telas compactas (#254, #255, #256, #258):** Conexões, aba Segurança e editor do bot cabem numa tela sem rolagem. A aba Modelo virou uma conferência de conexão: a escolha do modelo fica nos seletores da conversa e do bot.
 - **Marca (#257):** o anel aberto, desenhado no traço de lápis da equipe, substitui o fantasma.
-- **TASK-14.2:** continua aberta. A rotina agendada roda no servidor (`routines/server/scheduler.ts`, a cada 60 s) e avisa só quando há novidade (`[[no-update]]`, `notifications/routine-news.ts`), mas nada usa Web Workers, que é o que a tarefa descreve.
+- **TASK-14.2:** entregue como Web Push. O agendador do servidor roda a rotina; uma resposta gravada na thread manda um toque sem conteúdo, assinado com VAPID, ao serviço de push do navegador (só hosts conhecidos, DNS fixado). O service worker acorda e busca o aviso em `POST /api/notifications/news`, com cursor por assinatura. Sem push no navegador, o timer da página continua valendo.
 
-Continuam abertos: TASK-10.1 (validação do PWA em aparelhos iOS e Android reais) e a validação da CRW-2 com modelo real.
+Continuam abertos: TASK-10.1 (validação do PWA em aparelhos iOS e Android reais, incluindo o Web Push) e a validação da CRW-2 com modelo real.
 
 ## Passe funcional (2026-11-20)
 

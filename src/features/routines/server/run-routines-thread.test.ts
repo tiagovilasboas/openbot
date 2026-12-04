@@ -4,7 +4,10 @@ import { readThread } from "../../conversations/server/conversations-repository.
 import { readThreadIndex } from "../../conversations/server/thread-index-repository.ts";
 import { routineThreadId } from "../routine-thread-id.ts";
 import { claimRoutine, listRuns } from "./routine-runs-repository.ts";
-import type { RoutineThreadPort } from "./routine-thread-writer.ts";
+import {
+  announceAfterWrite,
+  type RoutineThreadPort,
+} from "./routine-thread-writer.ts";
 import { saveRoutine } from "./routines-repository.ts";
 import { routine, withDb } from "./routines-test-db.ts";
 import { runClaimedRoutine, type RoutineRunner } from "./run-routines.ts";
@@ -100,3 +103,23 @@ test("a reported failure is a failed run and its reason reaches the thread", () 
     assert.deepEqual(calls, ["Token expired"]);
     assert.equal(listRuns(db, "rf")[0]?.status, "failed");
   }));
+
+test("announceAfterWrite announces each written reply, never a failed write", () => {
+  const announced: string[] = [];
+  const written: string[] = [];
+  const ok = announceAfterWrite(
+    (_r, output) => void written.push(output),
+    () => void announced.push("news"),
+  );
+  const broken = announceAfterWrite(
+    () => {
+      throw new Error("disk full");
+    },
+    () => void announced.push("never"),
+  );
+  const r = routine({ runInThread: true });
+  ok({ ...r, updatedAt: T0 } as never, "hi");
+  assert.throws(() => broken({ ...r, updatedAt: T0 } as never, "hi"));
+  assert.deepEqual(written, ["hi"]);
+  assert.deepEqual(announced, ["news"]);
+});
