@@ -33,7 +33,13 @@ export function SettingsProviderSelector({
   offProviders,
   onSelectProvider,
 }: SettingsProviderSelectorProps) {
-  const options: { id: ModelProviderType; name: string; hint: string }[] = [
+  /** `short` is the phone label, when the full name would not fit in a quarter row. */
+  const options: {
+    id: ModelProviderType;
+    name: string;
+    short?: string;
+    hint: string;
+  }[] = [
     {
       id: "router",
       name: content.providerRouter,
@@ -52,6 +58,7 @@ export function SettingsProviderSelector({
     {
       id: "chatgpt",
       name: content.providerChatGpt,
+      short: "ChatGPT",
       hint: content.providerChatGptHint,
     },
   ];
@@ -89,7 +96,7 @@ export function SettingsProviderSelector({
               tabIndex={selected || selectedIsOff ? 0 : -1}
               disabled={isOff}
               onClick={() => onSelectProvider(option.id)}
-              className={`flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 md:min-h-10 whitespace-nowrap rounded-[10px] px-3 text-sm font-medium transition-colors active:scale-[0.97] ${
+              className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-medium md:min-h-10 md:shrink-0 md:px-3 md:text-sm transition-colors active:scale-[0.97] ${
                 isOff
                   ? "text-muted opacity-60"
                   : selected
@@ -97,8 +104,18 @@ export function SettingsProviderSelector({
                     : "text-muted hover:text-foreground"
               }`}
             >
-              {selected && <CheckIcon className="size-4 text-bot-accent" />}
-              {option.name}
+              {/* On a phone the four choices share one row; the fill marks the pick. */}
+              {selected && (
+                <CheckIcon className="hidden size-4 text-bot-accent md:block" />
+              )}
+              {option.short ? (
+                <>
+                  <span className="md:hidden">{option.short}</span>
+                  <span className="hidden md:inline">{option.name}</span>
+                </>
+              ) : (
+                option.name
+              )}
               {isOff && (
                 <span className="sr-only">
                   {offProviderCopy[language].offReason}

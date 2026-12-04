@@ -107,7 +107,7 @@ export function SettingsModal({
       >
         {activeTab === "model" && (
           <div>
-            <div className="mb-3 grid grid-cols-2 gap-3 md:mb-3">
+            <div className="mb-3 grid grid-cols-2 gap-3 md:mb-2">
               {onLanguageChange && (
                 <LanguageSelect
                   language={language}

@@ -203,8 +203,8 @@ export function SettingsForm({
 
   return (
     <>
-      <div className="flex flex-col gap-3 md:gap-3">
-        <section className="flex flex-col gap-1.5 md:gap-2">
+      <div className="flex flex-col gap-3 md:gap-2.5">
+        <section className="flex flex-col gap-1.5">
           <SettingsProviderSelector
             heading={s.sectionProvider}
             provider={provider}
