@@ -33,7 +33,7 @@ No celular, a lista de bots é uma gaveta e o campo de mensagem fica ao alcance 
 
 ## A equipe
 
-Cada bot tem a própria conversa, prompt, avatar e skills. Trocar de bot troca a conversa, e cada histórico fica neste aparelho. Digite `@` para passar uma mensagem a outro bot e `/` para rodar uma das suas skills.
+Cada bot tem a própria conversa, prompt, avatar e skills. Trocar de bot troca a conversa, e cada histórico fica salvo no seu servidor. Digite `@` para passar uma mensagem a outro bot e `/` para rodar uma das suas skills.
 
 Nenhum agente vem pronto. Na primeira vez, o Open Bot abre o setup: você cria o agente principal e, se quiser, marca papéis abaixo para criar junto. Nenhum vem marcado, e quem já usa pode restaurar um backup pela mesma tela. O prompt de cada papel pede sua aprovação explícita antes de qualquer alteração externa.
 
@@ -88,30 +88,36 @@ Em Grupos, na barra lateral, Novo grupo põe vários bots num chat só. Cada um 
 
 ## O que ele faz hoje
 
-| Recurso                | Como funciona                                                                                                                                                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Conversa com um modelo | O servidor chama o provedor que você configurou. Veja [Escolha o modelo](#escolha-o-modelo).                                                                                                                                                            |
-| Issues e PRs do GitHub | Peça `dono/repo` ou cole um link do GitHub. Repositórios públicos funcionam sem token. Para os privados, conecte o GitHub em Configurações, na aba Conexões, ou defina `GITHUB_TOKEN` no `.env.local`.                                                  |
-| Briefing               | Resume dados reais do repositório. Sem modelo, monta o resumo com os mesmos dados.                                                                                                                                                                      |
-| Delegação              | O bot principal passa trabalho aos seus outros bots e traz um resumo só. Veja [Como a delegação funciona](#como-a-delegação-funciona).                                                                                                                  |
-| Failover               | Quando o modelo do router falha, o servidor tenta uma vez um modelo reserva, por padrão um modelo gratuito do OpenRouter, e a resposta mostra a troca.                                                                                                  |
-| Fila de mensagens      | O que você envia enquanto um bot responde espera a vez, na ordem.                                                                                                                                                                                       |
-| Skills                 | Cada bot guarda as próprias skills. Escreva uma ao editar o bot, ou cole um `SKILL.md`, e rode como `/comando`.                                                                                                                                         |
-| Corrigir o rumo        | Enquanto um bot responde, a última mensagem da fila pode passar na frente: a resposta para onde está e essa mensagem é respondida em seguida.                                                                                                           |
-| Pergunta lateral       | Pergunte sobre a conversa num painel ao lado. A resposta não fica salva e a thread continua como estava.                                                                                                                                                |
-| Conversas fixadas      | Fixe as conversas paralelas de um bot para elas ficarem primeiro na barra.                                                                                                                                                                              |
-| Voz                    | Dite uma mensagem e ouça uma resposta em voz alta com o motor de fala do navegador, quando ele oferece.                                                                                                                                                 |
-| Ferramentas de bot     | Com ferramentas ligadas, um bot pode criar ou alterar um bot da equipe (`create_bot`, `update_bot`, sempre com aprovação) e ler arquivos da própria pasta de trabalho (`workspace_list`, `workspace_read`, só leitura; defina `OPENBOT_WORKSPACE_DIR`). |
-| Rotinas encadeadas     | Uma rotina pode rodar logo depois de outra rotina do mesmo bot trazer novidade, com esse resultado como dado.                                                                                                                                           |
-| Links de instalação    | Copie um link que leva um bot no fragmento da URL. Quem abre vê um card de prévia e só instala depois de confirmar.                                                                                                                                     |
-| Ferramentas MCP        | Defina `OPENBOT_MCP_SERVERS` e os bots podem usar as ferramentas desses servidores MCP (Streamable HTTP). Toda chamada pede permissão, a menos que você libere, e o resultado chega ao modelo marcado como dado.                                        |
-| Biblioteca de arquivos | Com `OPENBOT_WORKSPACE_DIR`, o bot também grava arquivos de texto na pasta dele (`workspace_write`, pedindo antes), e o editor do bot lista e baixa esses arquivos.                                                                                     |
-| Esperas                | Um bot pode pausar e continuar depois (`schedule_wakeup`): num horário, quando uma rotina dele trouxer novidade, ou os dois. A espera é uma rotina de uma vez, numa thread própria.                                                                     |
-| Pastas                 | Coloque bots em pastas da barra lateral pelo editor do bot; Alt+1 a Alt+9 seguem a ordem mostrada.                                                                                                                                                      |
-| Estado das integrações | Configurações > Conexões mostra cada servidor MCP (no ar, quantas ferramentas), nunca tokens.                                                                                                                                                           |
-| Bot como arquivo       | Exporte um bot para um arquivo JSON com nome, instruções, visual e skills, e preencha o formulário de um bot novo com um arquivo. Conversas, chaves e senha não vão no arquivo, e as skills importadas ficam marcadas.                                  |
-| Bloqueio local         | Senha opcional que bloqueia o app neste aparelho. É um bloqueio de tela, não autenticação; só um hash PBKDF2 fica salvo.                                                                                                                                |
-| Três idiomas           | Português brasileiro, inglês e espanhol, com troca a qualquer momento.                                                                                                                                                                                  |
+| Recurso                   | Como funciona                                                                                                                                                                                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Conversa com um modelo    | O servidor chama o provedor que você configurou. Veja [Escolha o modelo](#escolha-o-modelo).                                                                                                                                                                |
+| Modelo por conversa e bot | Escolha o modelo no seletor de uma conversa ou no editor de um bot. Configurações, na aba Modelo, só confirma a conexão.                                                                                                                                    |
+| Entrar com o ChatGPT      | Conecte uma conta do ChatGPT em Conexões com OAuth, em vez de uma chave de API.                                                                                                                                                                             |
+| Endpoints próprios        | Adicione um endpoint seu, compatível com OpenAI, em Conexões, com a própria chave.                                                                                                                                                                          |
+| Uso                       | Abra Uso pelo menu para ver custo e chamadas por bot, por modelo ou por onde rodaram. Um bot que usou dois modelos mostra o custo dividido por modelo, e os bots sem uso no período ficam numa linha só.                                                    |
+| Temas                     | Escolha um tema de cores em Configurações, na aba Modelo: presets embutidos ou seus próprios arquivos JSON. Veja [Temas](docs/themes.md).                                                                                                                   |
+| Issues e PRs do GitHub    | Peça `dono/repo` ou cole um link do GitHub. Repositórios públicos funcionam sem token. Para os privados, conecte o GitHub em Configurações, na aba Conexões, ou defina `GITHUB_TOKEN` no `.env.local`.                                                      |
+| Briefing                  | Resume dados reais do repositório. Sem modelo, monta o resumo com os mesmos dados.                                                                                                                                                                          |
+| Delegação                 | O bot principal passa trabalho aos seus outros bots e traz um resumo só. Veja [Como a delegação funciona](#como-a-delegação-funciona).                                                                                                                      |
+| Failover                  | Quando o modelo do router falha, o servidor tenta uma vez um modelo reserva, por padrão um modelo gratuito do OpenRouter, e a resposta mostra a troca.                                                                                                      |
+| Fila de mensagens         | O que você envia enquanto um bot responde espera a vez, na ordem.                                                                                                                                                                                           |
+| Skills                    | Cada bot guarda as próprias skills. Escreva uma ao editar o bot, ou cole um `SKILL.md`, e rode como `/comando`.                                                                                                                                             |
+| Corrigir o rumo           | Enquanto um bot responde, a última mensagem da fila pode passar na frente: a resposta para onde está e essa mensagem é respondida em seguida.                                                                                                               |
+| Pergunta lateral          | Pergunte sobre a conversa num painel ao lado. A resposta não fica salva e a thread continua como estava.                                                                                                                                                    |
+| Conversas fixadas         | Fixe as conversas paralelas de um bot para elas ficarem primeiro na barra.                                                                                                                                                                                  |
+| Voz                       | Dite uma mensagem e ouça uma resposta em voz alta com o motor de fala do navegador, quando ele oferece.                                                                                                                                                     |
+| Ferramentas de bot        | Com ferramentas ligadas, um bot pode criar ou alterar um bot da equipe (`create_bot`, `update_bot`, sempre com aprovação) e ler arquivos da própria pasta de trabalho (`workspace_list`, `workspace_read`, só leitura; defina `OPENBOT_WORKSPACE_DIR`).     |
+| Rotinas encadeadas        | Uma rotina pode rodar logo depois de outra rotina do mesmo bot trazer novidade, com esse resultado como dado.                                                                                                                                               |
+| Links de instalação       | Copie um link que leva um bot no fragmento da URL. Quem abre vê um card de prévia e só instala depois de confirmar.                                                                                                                                         |
+| Ferramentas MCP           | Adicione servidores MCP em Configurações, Conexões, Integrações: teste, ligue ou desligue e entre com OAuth. `OPENBOT_MCP_SERVERS` continua valendo. Toda chamada pede permissão, a menos que você libere, e o resultado chega ao modelo marcado como dado. |
+| Biblioteca de arquivos    | Com `OPENBOT_WORKSPACE_DIR`, o bot também grava arquivos de texto na pasta dele (`workspace_write`, pedindo antes), e o editor do bot lista e baixa esses arquivos.                                                                                         |
+| Esperas                   | Um bot pode pausar e continuar depois (`schedule_wakeup`): num horário, quando uma rotina dele trouxer novidade, ou os dois. A espera é uma rotina de uma vez, numa thread própria.                                                                         |
+| Pastas                    | Coloque bots em pastas da barra lateral pelo editor do bot; Alt+1 a Alt+9 seguem a ordem mostrada.                                                                                                                                                          |
+| Bot como arquivo          | Exporte um bot para um arquivo JSON com nome, instruções, visual e skills, e preencha o formulário de um bot novo com um arquivo. Conversas, chaves e senha não vão no arquivo, e as skills importadas ficam marcadas.                                      |
+| Bloqueio local            | Senha opcional que bloqueia o app neste aparelho. É um bloqueio de tela, não autenticação; só um hash PBKDF2 fica salvo.                                                                                                                                    |
+| Três idiomas              | Português brasileiro, inglês e espanhol, com troca a qualquer momento.                                                                                                                                                                                      |
+
+![Painel de uso na visão por Bot: o custo de um bot dividido entre dois modelos e uma linha com os bots sem uso no período](docs/assets/readme/usage-pt.webp)
 
 ## Escolha o modelo
 
@@ -129,7 +135,7 @@ Cada bot também pode ter o próprio id de modelo (no formulário de edição do
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `OPENBOT_ALLOWED_MODELS` | Opcional, separada por vírgulas. Quando definida, um id de modelo de bot fora da lista recebe `400 model_not_allowed`. Sem ela, qualquer id bem formado passa. |
 
-Você também pode escolher o provedor em Configurações, na aba Modelo. As chaves ficam na aba Conexões: cada serviço tem a sua, testada antes de ser salva. Essa escolha tem prioridade sobre o `.env.local`. Ela fica salva no `localStorage` deste navegador e vai para o seu servidor a cada mensagem; num aparelho compartilhado, prefira guardar as chaves no `.env.local`.
+Você também pode escolher o modelo sem editar o `.env.local`: use o seletor numa conversa ou no editor de um bot. Configurações, na aba Modelo, só confere a conexão. As chaves ficam na aba Conexões: cada serviço tem a sua, testada antes de ser salva e guardada no seu servidor. Essa escolha tem prioridade sobre o `.env.local`.
 
 ## Instale no celular
 
@@ -156,11 +162,11 @@ Uma única resposta também é limitada a 200.000 caracteres. Passando disso, el
 
 ## Status e limites
 
-O Open Bot é um projeto inicial, na versão 0.1.0.
+O Open Bot é um projeto inicial. Veja a [página de releases](https://github.com/tiagovilasboas/openbot/releases) para a versão atual.
 
 - Os testes automatizados usam provedores simulados. Nenhum teste roda contra um modelo de verdade.
 - A instalação num iPhone ou Android físico ainda não foi verificada.
-- Bots, conversas, skills e Configurações ficam no `localStorage` deste navegador. Não há sincronização, mas você pode exportar e importar um arquivo de backup em Configurações (ele deixa de fora chaves, tokens e senhas).
+- Bots, conversas, skills e Configurações ficam salvos no seu servidor, então os aparelhos que usam o mesmo servidor os compartilham. O navegador guarda uma cópia local para uso offline. Você também pode exportar e importar um arquivo de backup em Configurações, com senha opcional (ele deixa de fora chaves, tokens e senhas).
 - As descrições da equipe ainda estão só em português, mesmo com a interface em inglês ou espanhol.
 - A delegação só rodou à mão contra um modelo gratuito. Nenhum teste automatizado chama um modelo real.
 - Ainda não existe integração com calendário.
@@ -187,9 +193,8 @@ O Open Bot nasceu de uma dor conhecida: o Grok Bot ficou caro demais para um bra
 
 ## O que este repositório não carrega
 
-- Uma instância hospedada ou cadastro. Você roda o seu próprio servidor.
+- Uma instância hospedada ou cadastro. Você roda o seu próprio servidor, e os seus aparelhos dividem os dados dele.
 - Modelos ou chaves de API. Você traz os seus.
-- Sincronização entre aparelhos.
 - Qualquer vínculo com o Grok Bot. O Open Bot é um projeto independente.
 
 ## Licença

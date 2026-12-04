@@ -233,6 +233,16 @@ validação da CRW-2 com modelo real.
 
 Continua aberto: validação da CRW-2 com modelo real (requer chave de modelo real).
 
+## Quinta rodada (2026-12-04)
+
+- **Temas (#252, #253):** presets embutidos (`true-black`, `graphite`, `light`), temas do usuário em arquivos JSON na pasta de dados e seletor em Configurações, na aba Modelo. O #253 trocou o texto dos botões de perigo por texto escuro, para atingir o contraste WCAG AA.
+- **Uso (#254, #259, #260):** o Uso saiu de Configurações e virou um painel aberto pelo menu. A visão por Bot mostra o custo de cada bot dividido por modelo, e os bots sem uso no período aparecem numa linha só.
+- **Telas compactas (#254, #255, #256, #258):** Conexões, aba Segurança e editor do bot cabem numa tela sem rolagem. A aba Modelo virou uma conferência de conexão: a escolha do modelo fica nos seletores da conversa e do bot.
+- **Marca (#257):** o anel aberto, desenhado no traço de lápis da equipe, substitui o fantasma.
+- **TASK-14.2:** continua aberta. A rotina agendada roda no servidor (`routines/server/scheduler.ts`, a cada 60 s) e avisa só quando há novidade (`[[no-update]]`, `notifications/routine-news.ts`), mas nada usa Web Workers, que é o que a tarefa descreve.
+
+Continuam abertos: TASK-10.1 (validação do PWA em aparelhos iOS e Android reais) e a validação da CRW-2 com modelo real.
+
 ## Passe funcional (2026-11-20)
 
 Sem feature nova: testes de ponta a ponta para o que entrou nas rodadas

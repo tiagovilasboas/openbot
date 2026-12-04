@@ -33,7 +33,7 @@ On a phone the bot list is a drawer and the composer sits in reach of your thumb
 
 ## The crew
 
-Each bot has its own conversation, prompt, avatar and skills. Switching bots switches the chat, and each history stays on this device. Type `@` to hand a message to another bot, and `/` to run one of your skills.
+Each bot has its own conversation, prompt, avatar and skills. Switching bots switches the chat, and each history is saved on your server. Type `@` to hand a message to another bot, and `/` to run one of your skills.
 
 No agent comes ready-made. On first launch Open Bot opens the setup: you create the main agent and, if you want, check roles below to create with it. None comes checked, and an existing user can restore a backup from the same screen. Every role prompt asks for your explicit approval before any external change.
 
@@ -88,30 +88,36 @@ Under Groups in the sidebar, New group puts several bots in one chat. Each answe
 
 ## What it does today
 
-| Capability            | How it works                                                                                                                                                                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chat with a model     | The server calls the provider you configured. See [Choose a model](#choose-a-model).                                                                                                                                                    |
-| GitHub issues and PRs | Ask for `owner/repo` or paste a GitHub link. Public repositories work without a token. For private ones, connect GitHub in Settings, under Connections, or set `GITHUB_TOKEN` in `.env.local`.                                          |
-| Briefing              | Summarizes real repository data. Without a model, it falls back to a summary built from the same data.                                                                                                                                  |
-| Delegation            | The main bot hands work to your other bots and brings back one summary. See [How delegation works](#how-delegation-works).                                                                                                              |
-| Failover              | When the router model fails, the server retries once on a fallback model, by default a free OpenRouter model, and the reply shows the switch.                                                                                           |
-| Message queue         | Messages you send while a bot is replying wait their turn, in order.                                                                                                                                                                    |
-| Skills                | Each bot keeps its own skills. Write one when you edit the bot, or paste a `SKILL.md`, and run it as a `/command`.                                                                                                                      |
-| Correct course        | While a bot replies, the newest queued message can jump ahead: the reply stops where it is and that message is answered next.                                                                                                           |
-| Side question         | Ask about the conversation in a side panel. The answer is not stored and the thread stays as it was.                                                                                                                                    |
-| Pinned conversations  | Pin a bot's side conversations so they stay first in the bar.                                                                                                                                                                           |
-| Voice                 | Dictate a message and have a reply read aloud with the browser's own speech engine, where the browser offers it.                                                                                                                        |
-| Bot tools             | With tools on, a bot can create or change a bot of the crew (`create_bot`, `update_bot`, always with approval) and read files in its own workspace folder (`workspace_list`, `workspace_read`, read only; set `OPENBOT_WORKSPACE_DIR`). |
-| Chained routines      | A routine can run right after another routine of the same bot reports something, with that result as data.                                                                                                                              |
-| Install links         | Copy a link that carries one bot in the URL fragment. Whoever opens it sees a preview card and installs only after confirming.                                                                                                          |
-| MCP tools             | Set `OPENBOT_MCP_SERVERS` and the bots can call the tools of those MCP servers (Streamable HTTP). Every call asks first unless you allow it, and results reach the model marked as data.                                                |
-| Files library         | With `OPENBOT_WORKSPACE_DIR`, a bot can also write text files to its folder (`workspace_write`, asking first), and the bot editor lists and downloads them.                                                                             |
-| Wake-ups              | A bot can pause and continue later (`schedule_wakeup`): at a time, when one of its routines reports something, or both. The wake-up is a one-time routine in its own thread.                                                            |
-| Folders               | Put bots in sidebar folders from the bot editor; Alt+1 to Alt+9 follow the order shown.                                                                                                                                                 |
-| Integration status    | Settings > Connections shows each MCP server (reachable, how many tools), never tokens.                                                                                                                                                 |
-| Bot as a file         | Export one bot to a JSON file with its name, instructions, look and skills, and fill a new bot's form from one. No chats, keys or password go in the file, and imported skills are marked as imported.                                  |
-| Local lock            | Optional password that locks the app on this device. It is a screen lock, not authentication; only a PBKDF2 hash is stored.                                                                                                             |
-| Three languages       | Brazilian Portuguese, English and Spanish, switchable at any time.                                                                                                                                                                      |
+| Capability             | How it works                                                                                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Chat with a model      | The server calls the provider you configured. See [Choose a model](#choose-a-model).                                                                                                                                                       |
+| Model per chat and bot | Pick the model in the picker of a chat or in a bot's editor. Settings, under Model, only confirms the connection.                                                                                                                          |
+| Sign in with ChatGPT   | Connect a ChatGPT account under Connections with OAuth instead of an API key.                                                                                                                                                              |
+| Custom endpoints       | Add your own OpenAI-compatible endpoint under Connections, with its own key.                                                                                                                                                               |
+| Usage                  | Open Usage from the menu to see cost and calls by bot, by model or by where they ran. A bot that used two models shows its cost split by model, and bots with no use in the period sit on one line.                                        |
+| Themes                 | Pick a color theme in Settings, under Model: built-in presets or your own JSON files. See [Themes](docs/themes.md).                                                                                                                        |
+| GitHub issues and PRs  | Ask for `owner/repo` or paste a GitHub link. Public repositories work without a token. For private ones, connect GitHub in Settings, under Connections, or set `GITHUB_TOKEN` in `.env.local`.                                             |
+| Briefing               | Summarizes real repository data. Without a model, it falls back to a summary built from the same data.                                                                                                                                     |
+| Delegation             | The main bot hands work to your other bots and brings back one summary. See [How delegation works](#how-delegation-works).                                                                                                                 |
+| Failover               | When the router model fails, the server retries once on a fallback model, by default a free OpenRouter model, and the reply shows the switch.                                                                                              |
+| Message queue          | Messages you send while a bot is replying wait their turn, in order.                                                                                                                                                                       |
+| Skills                 | Each bot keeps its own skills. Write one when you edit the bot, or paste a `SKILL.md`, and run it as a `/command`.                                                                                                                         |
+| Correct course         | While a bot replies, the newest queued message can jump ahead: the reply stops where it is and that message is answered next.                                                                                                              |
+| Side question          | Ask about the conversation in a side panel. The answer is not stored and the thread stays as it was.                                                                                                                                       |
+| Pinned conversations   | Pin a bot's side conversations so they stay first in the bar.                                                                                                                                                                              |
+| Voice                  | Dictate a message and have a reply read aloud with the browser's own speech engine, where the browser offers it.                                                                                                                           |
+| Bot tools              | With tools on, a bot can create or change a bot of the crew (`create_bot`, `update_bot`, always with approval) and read files in its own workspace folder (`workspace_list`, `workspace_read`, read only; set `OPENBOT_WORKSPACE_DIR`).    |
+| Chained routines       | A routine can run right after another routine of the same bot reports something, with that result as data.                                                                                                                                 |
+| Install links          | Copy a link that carries one bot in the URL fragment. Whoever opens it sees a preview card and installs only after confirming.                                                                                                             |
+| MCP tools              | Add MCP servers in Settings, Connections, Integrations: test them, switch them on or off and sign in with OAuth. `OPENBOT_MCP_SERVERS` still works. Every call asks first unless you allow it, and results reach the model marked as data. |
+| Files library          | With `OPENBOT_WORKSPACE_DIR`, a bot can also write text files to its folder (`workspace_write`, asking first), and the bot editor lists and downloads them.                                                                                |
+| Wake-ups               | A bot can pause and continue later (`schedule_wakeup`): at a time, when one of its routines reports something, or both. The wake-up is a one-time routine in its own thread.                                                               |
+| Folders                | Put bots in sidebar folders from the bot editor; Alt+1 to Alt+9 follow the order shown.                                                                                                                                                    |
+| Bot as a file          | Export one bot to a JSON file with its name, instructions, look and skills, and fill a new bot's form from one. No chats, keys or password go in the file, and imported skills are marked as imported.                                     |
+| Local lock             | Optional password that locks the app on this device. It is a screen lock, not authentication; only a PBKDF2 hash is stored.                                                                                                                |
+| Three languages        | Brazilian Portuguese, English and Spanish, switchable at any time.                                                                                                                                                                         |
+
+![Usage dashboard in the Bot view: one bot's cost split across two models, and a line listing the bots with no use in the period](docs/assets/readme/usage-en.webp)
 
 ## Choose a model
 
@@ -129,7 +135,7 @@ Each bot can also carry its own model id (in the bot's edit form, empty means th
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `OPENBOT_ALLOWED_MODELS` | Optional, comma separated. When set, a bot model id outside the list gets `400 model_not_allowed`. When unset, any well-formed id passes. |
 
-You can also choose the provider in Settings, under Model. Keys go under Connections: each service has its own key, tested before it is saved. That choice overrides `.env.local`. It is saved in this browser's `localStorage` and travels to your own server with each message, so prefer `.env.local` for keys on a shared device.
+You can also choose the model without editing `.env.local`: use the picker in a chat or in a bot's editor. Settings, under Model, only checks the connection. Keys go under Connections: each service has its own key, tested before it is saved and kept on your server. That choice overrides `.env.local`.
 
 ## Install on your phone
 
@@ -156,11 +162,11 @@ A single reply is also capped at 200,000 characters. Past that it is cut and the
 
 ## Status and limits
 
-Open Bot is an early project, at version 0.1.0.
+Open Bot is an early project. See the [releases page](https://github.com/tiagovilasboas/openbot/releases) for the current version.
 
 - Automated tests use stubbed providers. No test runs against a live model.
 - Installing on a physical iPhone or Android device has not been verified yet.
-- Bots, chats, skills and Settings live in this browser's `localStorage`. There is no sync, but you can export and import a backup file in Settings (it leaves out keys, tokens and passwords).
+- Bots, chats, skills and Settings are saved on your server, so devices that use the same server share them. The browser keeps a local copy for offline use. You can also export and import a backup file in Settings, with an optional passphrase (it leaves out keys, tokens and passwords).
 - The crew descriptions are still in Portuguese only, even with the English or Spanish interface.
 - Delegation has only run against a free model by hand. No automated test calls a live model.
 - No calendar integration exists yet.
@@ -187,9 +193,8 @@ Open Bot started with a familiar pain: Grok Bot was too expensive for a broke Br
 
 ## What this repository does not carry
 
-- A hosted instance or sign-up. You run your own server.
+- A hosted instance or sign-up. You run your own server, and your devices share its data.
 - Models or API keys. You bring your own.
-- Sync between devices.
 - Any affiliation with Grok Bot. Open Bot is an independent project.
 
 ## License
