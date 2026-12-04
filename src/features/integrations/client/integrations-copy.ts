@@ -4,6 +4,7 @@ import type { McpAuthMode } from "../../mcp/mcp-types.ts";
 export interface IntegrationsCopy {
   title: string;
   note: string;
+  moreInfo: string;
   loading: string;
   failed: string;
   refresh: string;
@@ -49,6 +50,7 @@ export interface IntegrationsCopy {
 export const INTEGRATIONS_COPY: Record<Language, IntegrationsCopy> = {
   pt: {
     title: "Integrações do servidor",
+    moreInfo: "Mais sobre as integrações",
     note: "Gerencie servidores MCP na interface ou via variáveis de ambiente. Tokens ficam apenas no cofre do servidor.",
     loading: "Verificando…",
     failed: "Não foi possível ler o estado.",
@@ -98,6 +100,7 @@ export const INTEGRATIONS_COPY: Record<Language, IntegrationsCopy> = {
   },
   en: {
     title: "Server integrations",
+    moreInfo: "More about integrations",
     note: "Manage MCP servers here or via environment variables. Tokens stay encrypted on the server.",
     loading: "Checking…",
     failed: "Could not read the state.",
@@ -146,6 +149,7 @@ export const INTEGRATIONS_COPY: Record<Language, IntegrationsCopy> = {
   },
   es: {
     title: "Integraciones del servidor",
+    moreInfo: "Más sobre las integraciones",
     note: "Administra servidores MCP aquí o mediante variables de entorno. Los tokens se guardan cifrados en el servidor.",
     loading: "Comprobando…",
     failed: "No se pudo leer el estado.",

@@ -2,7 +2,7 @@
 
 import { useRef, type KeyboardEvent } from "react";
 
-export type SettingsTabId = "model" | "connections" | "security" | "usage";
+export type SettingsTabId = "model" | "connections" | "security";
 
 export interface SettingsTabItem {
   id: SettingsTabId;

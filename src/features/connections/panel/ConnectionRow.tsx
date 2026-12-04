@@ -25,7 +25,7 @@ export function ConnectionRow({
       <button
         type="button"
         onClick={onOpen}
-        className="flex min-h-11 w-full items-center gap-3 px-3 py-1.5 text-left transition-colors hover:bg-surface-secondary active:bg-surface-secondary md:min-h-14 md:px-3.5 md:py-2"
+        className="flex min-h-11 w-full items-center gap-3 px-3 py-1.5 text-left transition-colors hover:bg-surface-secondary active:bg-surface-secondary md:min-h-12 md:px-3.5 md:py-1.5"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-foreground">

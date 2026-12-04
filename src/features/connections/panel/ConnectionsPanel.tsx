@@ -102,7 +102,7 @@ export function ConnectionsPanel({
       onBack={() => setOpenId(null)}
     />
   ) : (
-    <div className="flex flex-col gap-3 md:gap-4">
+    <div className="flex flex-col gap-2.5 md:gap-3">
       {GROUPS.map((group) => (
         <section key={group} className="flex flex-col gap-1.5">
           <h3 className="text-xs font-medium text-subtle md:text-[13px]">
@@ -186,7 +186,7 @@ export function ConnectionsPanel({
   );
 
   return (
-    <div className="flex flex-col gap-3 md:gap-4">
+    <div className="flex flex-col gap-2.5 md:gap-3">
       <ConnectNotice language={language} />
       {body}
     </div>

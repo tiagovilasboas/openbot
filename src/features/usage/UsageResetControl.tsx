@@ -33,7 +33,7 @@ export function UsageResetControl({
         disabled={disabled}
         aria-label={label}
         onClick={() => setConfirming(true)}
-        className="min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 text-sm font-medium text-danger transition-colors hover:bg-danger-soft active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+        className="min-h-10 shrink-0 whitespace-nowrap rounded-full border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-background active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
       >
         {text ?? label}
       </button>
@@ -41,7 +41,9 @@ export function UsageResetControl({
   }
   return (
     <div role="alert" className="flex flex-wrap items-center gap-1">
-      <span className="px-2 text-sm font-medium text-danger">{question}</span>
+      <span className="px-2 text-sm font-medium text-foreground">
+        {question}
+      </span>
       <button
         type="button"
         onClick={() => {

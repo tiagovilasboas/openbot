@@ -82,7 +82,7 @@ test("the desktop sidebar has no serious violations", async ({
   await audit(page, "desktop sidebar", testInfo, "nav");
 });
 
-for (const tab of ["Modelo", "Conexões", "Segurança", "Uso"]) {
+for (const tab of ["Modelo", "Conexões", "Segurança"]) {
   test(`settings tab ${tab} has no serious violations`, async ({
     page,
   }, testInfo) => {
@@ -92,6 +92,53 @@ for (const tab of ["Modelo", "Conexões", "Segurança", "Uso"]) {
     await audit(page, `settings ${tab}`, testInfo);
   });
 }
+
+/** A reply with usage counts, so the dashboard has numbers to audit. */
+async function openUsageWithData(
+  page: Page,
+  model: {
+    queue: (reply: {
+      text: string;
+      usage: { inputTokens: number; outputTokens: number };
+    }) => void;
+  },
+) {
+  model.queue({
+    text: "Counted reply",
+    usage: { inputTokens: 1200, outputTokens: 300 },
+  });
+  await page.goto("/");
+  await appPage(page).send("count me");
+  await expect(page.getByText("Counted reply")).toBeVisible();
+  const dashboard = await appPage(page).openUsage();
+  await expect(dashboard.getByRole("table")).toBeVisible();
+  // The reset panel, asking its question, is part of the screen too.
+  await dashboard
+    .getByRole("button", { name: "Zerar uso", exact: true })
+    .click();
+  await dashboard.getByRole("button", { name: "Zerar tudo" }).click();
+  await expect(dashboard.getByRole("alert")).toBeVisible();
+  // Settle the select and layout before axe samples colors.
+  await page.waitForTimeout(300);
+  return dashboard;
+}
+
+test("the usage dashboard has no serious violations", async ({
+  page,
+  model,
+}, testInfo) => {
+  await openUsageWithData(page, model);
+  await audit(page, "usage dashboard", testInfo);
+});
+
+test("the usage dashboard on a phone has no serious violations", async ({
+  page,
+  model,
+}, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openUsageWithData(page, model);
+  await audit(page, "mobile usage dashboard", testInfo);
+});
 
 test("the bot edit modal has no serious violations", async ({
   page,
@@ -177,6 +224,14 @@ for (const themeId of ["graphite", "light"]) {
       await expect(drawer.locator("li").first()).toBeVisible();
       await page.waitForTimeout(600);
       await audit(page, `${themeId} mobile sidebar`, testInfo);
+    });
+
+    test("the usage dashboard has no serious violations", async ({
+      page,
+      model,
+    }, testInfo) => {
+      await openUsageWithData(page, model);
+      await audit(page, `${themeId} usage dashboard`, testInfo);
     });
   });
 }
