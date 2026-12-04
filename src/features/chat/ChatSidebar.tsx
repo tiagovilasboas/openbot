@@ -21,7 +21,7 @@ const ICON_BUTTON =
 // Tailwind's md breakpoint: the drawer has no place on a desktop layout.
 const DESKTOP_QUERY = "(min-width: 48rem)";
 
-// From package.json, inlined by next.config.ts at build time.
+// The latest release tag, inlined by next.config.ts at build time.
 const APP_VERSION = process.env.APP_VERSION;
 
 function SidebarBrand({ name }: { name: string }) {
