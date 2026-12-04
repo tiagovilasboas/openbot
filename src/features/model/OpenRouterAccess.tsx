@@ -35,6 +35,11 @@ export function OpenRouterAccess({
         <p role="status" className="font-medium text-success">
           {s.openRouterConnected}
         </p>
+        {summary && (
+          <span aria-hidden="true" className="text-subtle">
+            ·
+          </span>
+        )}
         {summary}
       </div>
     );

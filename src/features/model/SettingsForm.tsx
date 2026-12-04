@@ -272,16 +272,19 @@ export function SettingsForm({
             />
           )}
 
-        <section aria-label={s.sectionConnection}>
-          <ConnectionTest
-            label={content.testConnection}
-            loadingLabel={content.testingConnection}
-            isTesting={isTesting}
-            result={connectionResult}
-            idleHint={s.testIdle}
-            onTest={() => void handleTest()}
-          />
-        </section>
+        {/* Nothing to test until the provider is connected and on. */}
+        {!(missingKeyProvider || chatgptBlocked || offProvider) && (
+          <section aria-label={s.sectionConnection}>
+            <ConnectionTest
+              label={content.testConnection}
+              loadingLabel={content.testingConnection}
+              isTesting={isTesting}
+              result={connectionResult}
+              idleHint={s.testIdle}
+              onTest={() => void handleTest()}
+            />
+          </section>
+        )}
       </div>
 
       {isActive && (

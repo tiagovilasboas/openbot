@@ -112,9 +112,6 @@ export function SettingsModelPresets({
 
     const summary = (
       <>
-        <span aria-hidden="true" className="text-subtle">
-          ·
-        </span>
         <span role="status" className="tabular-nums text-muted">
           {hasLoadedLive
             ? fillCopy(isAccountList ? s.freeModelsAccount : s.freeModelsLive, {
