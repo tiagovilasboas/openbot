@@ -3,6 +3,7 @@ import { parseModelId } from "../model/model-id.ts";
 export interface ModelChoiceSource {
   id: string;
   name: string;
+  contextLength?: number;
 }
 
 export interface ModelChoice {
@@ -12,6 +13,16 @@ export interface ModelChoice {
   /** The Settings default row, not a concrete model. */
   isDefault: boolean;
   isCurrent: boolean;
+  /** Context window in tokens, when the provider lists it. */
+  contextLength?: number;
+}
+
+/** "262144" -> "262k", "1000000" -> "1M"; empty when unknown. */
+export function formatContext(tokens?: number): string {
+  if (!tokens) return "";
+  if (tokens >= 1_000_000) return `${Math.round(tokens / 1_000_000)}M`;
+  if (tokens >= 1_000) return `${Math.round(tokens / 1_000)}k`;
+  return `${tokens}`;
 }
 
 /** Strips the "(free)" decoration the provider adds to display names. */
@@ -47,6 +58,7 @@ export function buildModelChoices(
       name: cleanName(model.name),
       isDefault: false,
       isCurrent: model.id === current,
+      contextLength: model.contextLength,
     });
   }
   return rows;

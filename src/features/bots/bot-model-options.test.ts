@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildModelChoices, readCustomModelId } from "./bot-model-options.ts";
+import {
+  buildModelChoices,
+  formatContext,
+  readCustomModelId,
+} from "./bot-model-options.ts";
 
 const FREE = [
   { id: "openrouter/free", name: "Auto Free Router" },
@@ -47,4 +51,16 @@ test("custom ids follow the edit form rule", () => {
     ok: false,
     reason: "invalid",
   });
+});
+
+test("context sizes read as 262k and 1M, and carry through to the rows", () => {
+  assert.equal(formatContext(262144), "262k");
+  assert.equal(formatContext(1_000_000), "1M");
+  assert.equal(formatContext(undefined), "");
+  const rows = buildModelChoices(
+    [{ id: "a:free", name: "A", contextLength: 131072 }],
+    undefined,
+    "Padrão",
+  );
+  assert.equal(rows[1].contextLength, 131072);
 });

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Language } from "@/features/language/language.ts";
+import { Disclosure } from "@/shared/ui/Disclosure.tsx";
 import { BUILTIN_THEMES } from "./presets.ts";
 import { DEFAULT_THEME_ID, type ThemeEntry } from "./theme-types.ts";
 import {
@@ -33,7 +34,7 @@ function ThemeOption({
       aria-checked={selected}
       aria-describedby={warn ? `theme-warning-${theme.id}` : undefined}
       onClick={() => saveThemeId(theme.id)}
-      className={`flex min-h-14 flex-col items-start gap-2 rounded-xl bg-surface p-3 text-left outline-2 -outline-offset-2 ${selected ? "outline-foreground" : "outline-transparent"}`}
+      className={`flex min-h-11 flex-col items-start gap-1 rounded-xl bg-surface px-3 py-2 text-left outline-2 -outline-offset-2 ${selected ? "outline-foreground" : "outline-transparent"}`}
     >
       <span aria-hidden="true" className="flex">
         {[
@@ -44,7 +45,7 @@ function ThemeOption({
         ].map((color, index) => (
           <span
             key={index}
-            className="-ml-1 size-5 rounded-full border border-border first:ml-0"
+            className="-ml-1 size-4 rounded-full border border-border first:ml-0"
             style={{ background: color }}
           />
         ))}
@@ -85,23 +86,25 @@ export function ThemePicker({ language }: { language: Language }) {
     />
   );
   return (
-    <section className="mb-4 md:mb-7">
-      <h3 className="mb-2 text-sm font-semibold text-foreground">
+    <section className="mb-3 md:mb-4">
+      <h3 className="mb-1.5 text-sm font-semibold text-foreground">
         {copy.title}
       </h3>
       <div
         role="radiogroup"
         aria-label={copy.groupLabel}
-        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+        className="grid grid-cols-3 gap-2"
       >
         {BUILTIN_THEMES.map((theme) =>
           option(theme, copy.builtinNames[theme.id] ?? theme.name),
         )}
         {user.themes.map((theme) => option(theme, theme.name))}
       </div>
-      <p className="mt-2 text-[13px] text-muted">
-        {copy.folderHint.replace("{path}", path)}
-      </p>
+      <Disclosure summary={copy.folderSummary}>
+        <p className="text-[13px] text-muted">
+          {copy.folderHint.replace("{path}", path)}
+        </p>
+      </Disclosure>
       {user.skipped.length > 0 && (
         <p role="status" className="mt-1 text-[13px] text-muted">
           {copy.skipped.replace("{count}", String(user.skipped.length))}

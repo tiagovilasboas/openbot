@@ -108,7 +108,7 @@ export function SettingsModal({
         {activeTab === "model" && (
           <div>
             {onLanguageChange && (
-              <section className="mb-4 flex items-center justify-between gap-3 md:mb-7">
+              <section className="mb-3 flex items-center justify-between gap-3 md:mb-4">
                 <h3 className="text-sm font-semibold text-foreground">
                   {s.sectionLanguage}
                 </h3>

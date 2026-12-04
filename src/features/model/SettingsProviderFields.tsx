@@ -105,20 +105,18 @@ export function SettingsProviderFields({
       routerUrl.includes(":3000") ||
       routerUrl.includes(":20128");
     return (
-      <div className="flex flex-col gap-3 md:gap-5">
+      <div className="flex flex-col gap-2 md:gap-3">
         <SettingsModelPresets
           provider="router"
           language={language}
           content={content}
           routerUrl={routerUrl}
-          routerModel={routerModel}
           localUrl={localUrl}
           localModel={localModel}
           onSelectRouterPreset={(url, model) => {
             setRouterUrl(url);
             if (model) setRouterModel(model);
           }}
-          onSelectRouterModel={(model) => setRouterModel(model)}
           onSelectLocalPreset={() => {}}
           onSelectLocalRouter={() => {}}
         />
@@ -131,13 +129,6 @@ export function SettingsProviderFields({
             inputMode="url"
             mono
           />
-          <TextRow
-            label={content.routerModelLabel}
-            value={routerModel}
-            onChange={setRouterModel}
-            placeholder={SETTINGS_FORM_DEFAULTS.routerModel}
-            mono
-          />
         </Disclosure>
       </div>
     );
@@ -145,17 +136,15 @@ export function SettingsProviderFields({
 
   if (provider === "local") {
     return (
-      <div className="flex flex-col gap-3 md:gap-5">
+      <div className="flex flex-col gap-2 md:gap-3">
         <SettingsModelPresets
           provider="local"
           language={language}
           content={content}
           routerUrl={routerUrl}
-          routerModel={routerModel}
           localUrl={localUrl}
           localModel={localModel}
           onSelectRouterPreset={() => {}}
-          onSelectRouterModel={() => {}}
           onSelectLocalPreset={(url, model) => {
             setLocalUrl(url);
             setLocalModel(model);

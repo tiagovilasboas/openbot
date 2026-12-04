@@ -6,6 +6,8 @@ export interface ThemesCopy {
   builtinNames: Record<string, string>;
   /** "{path}" is the folder the theme files are read from. */
   folderHint: string;
+  /** Summary line of the collapsed folder hint. */
+  folderSummary: string;
   lowContrast: string;
   skipped: string;
   loadError: string;
@@ -21,6 +23,7 @@ const COPY: Record<Language, ThemesCopy> = {
       graphite: "Grafite",
       light: "Claro",
     },
+    folderSummary: "Criar seus temas",
     folderHint:
       "Coloque arquivos .json na pasta {path} para criar seus temas. Veja docs/themes.md.",
     lowContrast: "Contraste baixo: algum texto pode ficar difícil de ler.",
@@ -36,6 +39,7 @@ const COPY: Record<Language, ThemesCopy> = {
       graphite: "Graphite",
       light: "Light",
     },
+    folderSummary: "Add your own themes",
     folderHint:
       "Put .json files in {path} to add your own themes. See docs/themes.md.",
     lowContrast: "Low contrast: some text may be hard to read.",
@@ -51,6 +55,7 @@ const COPY: Record<Language, ThemesCopy> = {
       graphite: "Grafito",
       light: "Claro",
     },
+    folderSummary: "Crear tus temas",
     folderHint:
       "Pon archivos .json en la carpeta {path} para crear tus temas. Mira docs/themes.md.",
     lowContrast: "Contraste bajo: algún texto puede ser difícil de leer.",

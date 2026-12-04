@@ -38,7 +38,7 @@ export function RoutineNewsSetting({ language }: { language: Language }) {
   }
 
   return (
-    <section className="mb-4 md:mb-7">
+    <section className="mb-3 md:mb-4">
       <button
         type="button"
         role="switch"
@@ -46,7 +46,7 @@ export function RoutineNewsSetting({ language }: { language: Language }) {
         aria-labelledby={labelId}
         aria-describedby={hintId}
         onClick={() => void toggle()}
-        className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-2 text-left"
+        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-1.5 text-left"
       >
         <span className="min-w-0">
           <span
@@ -55,7 +55,7 @@ export function RoutineNewsSetting({ language }: { language: Language }) {
           >
             {copy.label}
           </span>
-          <span id={hintId} className="block text-[13px] text-muted">
+          <span id={hintId} className="block text-xs text-muted md:text-[13px]">
             {copy.hint}
           </span>
         </span>

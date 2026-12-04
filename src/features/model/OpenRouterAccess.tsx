@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { Language } from "../language/language.ts";
 import type { chatCopy } from "@/features/chat/chat-copy.ts";
 import type { ChatLanguage } from "@/features/chat/respond-to-message.ts";
@@ -11,21 +12,27 @@ import { getSettingsCopy } from "./settings-copy.ts";
 interface OpenRouterAccessProps {
   language: ChatLanguage;
   content: (typeof chatCopy)[Language];
+  /** One-line facts (model count, catalog link) shown beside the status. */
+  summary?: ReactNode;
 }
 
 /** How the OpenRouter preset gets its key: already connected, or connect / paste one. */
-export function OpenRouterAccess({ language, content }: OpenRouterAccessProps) {
+export function OpenRouterAccess({
+  language,
+  content,
+  summary,
+}: OpenRouterAccessProps) {
   const s = getSettingsCopy(language);
   const { keys } = useSavedKeys();
 
   if (describeOpenRouterAccess(Boolean(keys.router)) === "connected") {
     return (
-      <p
-        role="status"
-        className="text-xs font-medium text-success md:text-[13px]"
-      >
-        {s.openRouterConnected}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-2 text-xs md:text-[13px]">
+        <p role="status" className="font-medium text-success">
+          {s.openRouterConnected}
+        </p>
+        {summary}
+      </div>
     );
   }
 
@@ -43,6 +50,11 @@ export function OpenRouterAccess({ language, content }: OpenRouterAccessProps) {
           {s.getKey}
         </a>
       </p>
+      {summary && (
+        <div className="flex flex-wrap items-center gap-x-2 text-xs md:text-[13px]">
+          {summary}
+        </div>
+      )}
     </div>
   );
 }
