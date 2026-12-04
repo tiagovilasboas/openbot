@@ -30,7 +30,7 @@ interface MemoryCopy {
 const PT: MemoryCopy = {
   title: "Memória",
   deviceNote:
-    "As anotações ficam só neste aparelho e são enviadas ao modelo a cada mensagem deste bot. Você vê, edita e apaga tudo aqui.",
+    "Ficam só neste aparelho e são enviadas ao modelo a cada mensagem.",
   switchLabel: "Usar memória",
   switchHint: "Vale para todos os bots. Desligada, nada é enviado.",
   empty: "Nenhuma anotação ainda.",
@@ -59,7 +59,7 @@ const PT: MemoryCopy = {
 const EN: MemoryCopy = {
   title: "Memory",
   deviceNote:
-    "Notes stay on this device only and are sent to the model with each message to this bot. You see, edit and delete everything here.",
+    "Kept on this device only and sent to the model with each message to this bot.",
   switchLabel: "Use memory",
   switchHint: "Applies to every bot. When off, nothing is sent.",
   empty: "No notes yet.",
@@ -87,7 +87,7 @@ const EN: MemoryCopy = {
 const ES: MemoryCopy = {
   title: "Memoria",
   deviceNote:
-    "Las notas se quedan solo en este dispositivo y se envían al modelo con cada mensaje a este bot. Aquí ves, editas y borras todo.",
+    "Se quedan solo en este dispositivo y se envían al modelo en cada mensaje.",
   switchLabel: "Usar memoria",
   switchHint: "Vale para todos los bots. Si está apagada, no se envía nada.",
   empty: "Aún no hay notas.",

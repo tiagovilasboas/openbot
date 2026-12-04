@@ -21,6 +21,10 @@ test("a saved note reaches the server and survives clearing the browser storage"
   const dialog = page.getByRole("dialog", { name: "Editar bot" });
 
   await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
+  await page
+    .getByRole("dialog", { name: "Editar bot" })
+    .getByRole("button", { name: /^Memória/ })
+    .click();
   const field = dialog.getByRole("textbox", { name: "Nova anotação" });
   const saved = page.waitForResponse(isNotesSave);
   await field.fill(NOTE);
@@ -38,5 +42,9 @@ test("a saved note reaches the server and survives clearing the browser storage"
   await page.evaluate(() => window.localStorage.clear());
   await page.reload();
   await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
+  await page
+    .getByRole("dialog", { name: "Editar bot" })
+    .getByRole("button", { name: /^Memória/ })
+    .click();
   await expect(dialog.getByText(NOTE)).toBeVisible();
 });

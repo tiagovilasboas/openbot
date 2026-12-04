@@ -87,7 +87,7 @@ function ClearAllControl({
 }
 
 /**
- * The bot's memory, in the open: every note listed, each one editable and
+ * The bot's memory (its title is the editor's chip): every note listed, each one editable and
  * deletable, plus the "use memory" switch. Changes save at once, apart from
  * the bot form's own Save button.
  */
@@ -105,10 +105,7 @@ export function MemorySection({ botId, language }: MemorySectionProps) {
 
   return (
     <section aria-label={copy.title} className="flex flex-col gap-3">
-      <div>
-        <h3 className="text-sm font-medium text-foreground">{copy.title}</h3>
-        <p className="text-[13px] text-muted">{copy.deviceNote}</p>
-      </div>
+      <p className="text-[13px] text-muted">{copy.deviceNote}</p>
 
       <MemorySwitch language={language} />
 

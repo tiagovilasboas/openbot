@@ -3,24 +3,18 @@
 import type { ChatLanguage } from "@/features/chat/respond-to-message.ts";
 import { BotTemplateImport } from "@/features/bot-sharing/BotTemplateFileControls.tsx";
 import { parseBackupModelsText } from "@/features/model/backup-models.ts";
-import { BotSkillsEditor } from "@/features/skills/BotSkillsEditor.tsx";
 import { BotToolsToggle } from "@/features/tools/client/BotToolsToggle.tsx";
-import { FormField, FIELD_CLASS } from "@/shared/ui/FormField.tsx";
+import { FormField } from "@/shared/ui/FormField.tsx";
 import { ResponsiveSheet } from "@/shared/ui/ResponsiveSheet.tsx";
 import { AutoTextarea } from "./AutoTextarea.tsx";
-import { BotGoalSection } from "./BotGoalSection.tsx";
 import { buildGoal } from "./bot-goal.ts";
-import { BotEditPreview } from "./BotEditPreview.tsx";
-import { BotAvatarPickers } from "./BotAvatarPickers.tsx";
-import { BotBackupModelsField } from "./BotBackupModelsField.tsx";
-import { BotEditDisclosure } from "./BotEditDisclosure.tsx";
 import { BotEditFooter } from "./BotEditFooter.tsx";
-import { BotEditSavedSections } from "./BotEditSavedSections.tsx";
+import { BotEditIdentity } from "./BotEditIdentity.tsx";
+import { BotEditSections } from "./BotEditSections.tsx";
 import { BotModelField, isBotModelIdValid } from "./BotModelField.tsx";
 import { BotTemplatePicker } from "./BotTemplatePicker.tsx";
-import { BOT_NAME_MAX_LENGTH, type BotProfile } from "./bot-types.ts";
+import type { BotProfile } from "./bot-types.ts";
 import { buildEditedBot } from "./build-edited-bot.ts";
-import { getBotEditSectionsCopy } from "./bot-edit-sections-copy.ts";
 import { getBotsCopy } from "./bots-copy.ts";
 import { useBotEditFields } from "./use-bot-edit-fields.ts";
 import { PromptBudgetNotice } from "./PromptBudgetNotice.tsx";
@@ -65,7 +59,6 @@ function BotEditForm({
 }: BotEditFormProps) {
   const isEditing = Boolean(bot?.id && bot.id !== "new");
   const copy = getBotsCopy(language);
-  const sections = getBotEditSectionsCopy(language);
 
   const {
     name,
@@ -134,20 +127,12 @@ function BotEditForm({
 
   return (
     <form
-      className="flex flex-col gap-3 md:gap-5"
+      className="flex flex-col gap-2 md:gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         handleSave();
       }}
     >
-      <BotEditPreview
-        name={name}
-        title={title}
-        avatarShape={avatarShape}
-        avatarColor={avatarColor}
-        language={language}
-      />
-
       {!isEditing && (
         <BotTemplatePicker
           language={language}
@@ -160,47 +145,24 @@ function BotEditForm({
         <BotTemplateImport language={language} onImport={handleImportFile} />
       )}
 
-      <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 md:gap-4">
-        <FormField label={copy.nameLabel}>
-          {(control) => (
-            <input
-              {...control}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={copy.namePlaceholder}
-              autoComplete="off"
-              maxLength={BOT_NAME_MAX_LENGTH}
-              className={FIELD_CLASS}
-            />
-          )}
-        </FormField>
-        <FormField label={copy.roleLabel}>
-          {(control) => (
-            <input
-              {...control}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={copy.rolePlaceholder}
-              autoComplete="off"
-              className={FIELD_CLASS}
-            />
-          )}
-        </FormField>
-      </div>
-
-      <BotAvatarPickers
+      <BotEditIdentity
+        name={name}
+        title={title}
         avatarShape={avatarShape}
         avatarColor={avatarColor}
         language={language}
-        onSelectShape={setAvatarShape}
-        onSelectColor={setAvatarColor}
+        onName={setName}
+        onTitle={setTitle}
+        onShape={setAvatarShape}
+        onColor={setAvatarColor}
       />
 
       <FormField label={copy.instructionsLabel}>
         {(control) => (
           <AutoTextarea
             {...control}
-            minRows={4}
+            minRows={2}
+            maxRows={7}
             value={description}
             onChange={setDescription}
             placeholder={copy.instructionsPlaceholder}
@@ -208,77 +170,58 @@ function BotEditForm({
         )}
       </FormField>
 
-      <FormField label={copy.workspaceLabel}>
-        {(control) => (
-          <AutoTextarea
-            {...control}
-            minRows={2}
-            value={workspaceContext}
-            onChange={setWorkspaceContext}
-            placeholder={copy.workspacePlaceholder}
+      <div
+        className={`grid gap-2 md:gap-3 ${isMain ? "" : "md:grid-cols-2 md:items-end"}`}
+      >
+        <BotModelField
+          value={modelId}
+          language={language}
+          onChange={setModelId}
+        />
+
+        {/* The main bot leads the crew, and a crew turn never uses tools. */}
+        {!isMain && (
+          <BotToolsToggle
+            enabled={toolsEnabled}
+            language={language}
+            onChange={setToolsEnabled}
           />
         )}
-      </FormField>
+      </div>
 
-      <BotModelField
-        value={modelId}
+      <BotEditSections
         language={language}
-        onChange={setModelId}
-      />
-
-      <BotEditDisclosure
-        title={sections.advancedModel}
-        defaultOpen={!backups.ok}
-      >
-        <BotBackupModelsField
-          value={backupModelsText}
-          language={language}
-          onChange={setBackupModelsText}
-        />
-      </BotEditDisclosure>
-
-      <BotSkillsEditor
-        language={language}
-        skills={skills}
-        onChange={setSkills}
         botId={isEditing && bot ? bot.id : undefined}
         modelId={modelId}
-      />
-
-      {/* The main bot leads the crew, and a crew turn never uses tools. */}
-      {!isMain && (
-        <BotToolsToggle
-          enabled={toolsEnabled}
-          language={language}
-          onChange={setToolsEnabled}
-        />
-      )}
-
-      <BotGoalSection
-        draft={goalDraft}
-        language={language}
-        onChange={setGoalDraft}
-        botId={isEditing && bot ? bot.id : undefined}
+        workspaceContext={workspaceContext}
+        onWorkspaceContext={setWorkspaceContext}
+        backupModelsText={backupModelsText}
+        backupCount={backups.ok ? backups.ids.length : null}
+        onBackupModelsText={setBackupModelsText}
+        skills={skills}
+        onSkills={setSkills}
+        goalDraft={goalDraft}
+        onGoalDraft={setGoalDraft}
+        saved={
+          isEditing && bot
+            ? {
+                bot,
+                language,
+                isMain,
+                canHide,
+                crewBots,
+                onMakeMain,
+                onHide: onHide && ((id) => closeAfter(onHide, id)),
+                onRestore: onRestore && ((id) => closeAfter(onRestore, id)),
+                onMoveToFolder:
+                  onMoveToFolder &&
+                  ((id, folder) => closeAfter(onMoveToFolder, id, folder)),
+              }
+            : undefined
+        }
       />
 
       <PromptBudgetNotice report={budgetReport} language={language} />
-
-      {isEditing && bot && (
-        <BotEditSavedSections
-          bot={bot}
-          language={language}
-          isMain={isMain}
-          canHide={canHide}
-          crewBots={crewBots}
-          onMakeMain={onMakeMain}
-          onHide={onHide && ((id) => closeAfter(onHide, id))}
-          onRestore={onRestore && ((id) => closeAfter(onRestore, id))}
-          onMoveToFolder={
-            onMoveToFolder &&
-            ((id, folder) => closeAfter(onMoveToFolder, id, folder))
-          }
-        />
-      )}
 
       <BotEditFooter
         language={language}

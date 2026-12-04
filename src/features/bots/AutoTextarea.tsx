@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { TEXTAREA_CLASS } from "@/shared/ui/FormField.tsx";
 
-/** Textarea that grows with its content (sheet body scrolls, not the field). */
+/** Textarea that grows with its content, up to `maxRows` when given. */
 export function AutoTextarea({
   value,
   onChange,
@@ -15,9 +15,11 @@ export function AutoTextarea({
   placeholder?: string;
   "aria-describedby"?: string;
   minRows: number;
+  /** Past this height the field scrolls instead of growing. */
+  maxRows?: number;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const { minRows, ...props } = rest;
+  const { minRows, maxRows, ...props } = rest;
 
   useEffect(() => {
     const el = ref.current;
@@ -33,8 +35,11 @@ export function AutoTextarea({
       rows={minRows}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={TEXTAREA_CLASS}
-      style={{ minHeight: `${minRows * 1.625 + 1.5}rem` }}
+      className={maxRows ? `${TEXTAREA_CLASS} overflow-y-auto` : TEXTAREA_CLASS}
+      style={{
+        minHeight: `${minRows * 1.625 + 1.5}rem`,
+        ...(maxRows && { maxHeight: `${maxRows * 1.625 + 1.5}rem` }),
+      }}
     />
   );
 }

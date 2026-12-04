@@ -13,9 +13,11 @@ test("a bot's memory is visible, sent as raw notes, editable and switchable", as
 
   async function openMemory() {
     await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
-    await expect(
-      dialog.getByText("As anotações ficam só neste aparelho"),
-    ).toBeVisible();
+    await page
+      .getByRole("dialog", { name: "Editar bot" })
+      .getByRole("button", { name: /^Memória/ })
+      .click();
+    await expect(dialog.getByText("Ficam só neste aparelho")).toBeVisible();
   }
   async function closeDialog() {
     await dialog.getByRole("button", { name: "Cancelar" }).first().click();
@@ -52,6 +54,10 @@ test("a bot's memory is visible, sent as raw notes, editable and switchable", as
 
   // Switched off: nothing is sent, and the note stays on the device.
   await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
+  await page
+    .getByRole("dialog", { name: "Editar bot" })
+    .getByRole("button", { name: /^Memória/ })
+    .click();
   await dialog.getByRole("switch", { name: "Usar memória" }).click();
   await expect(
     dialog.getByRole("switch", { name: "Usar memória" }),
@@ -64,6 +70,10 @@ test("a bot's memory is visible, sent as raw notes, editable and switchable", as
 
   // Back on, then delete the note: absent again.
   await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
+  await page
+    .getByRole("dialog", { name: "Editar bot" })
+    .getByRole("button", { name: /^Memória/ })
+    .click();
   await dialog.getByRole("switch", { name: "Usar memória" }).click();
   await dialog.getByRole("button", { name: "Excluir", exact: true }).click();
   await expect(dialog.getByText("Nenhuma anotação ainda.")).toBeVisible();
@@ -77,6 +87,10 @@ test("clear all asks first and empties the memory", async ({ page }) => {
   await page.goto("/");
   const dialog = page.getByRole("dialog", { name: "Editar bot" });
   await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
+  await page
+    .getByRole("dialog", { name: "Editar bot" })
+    .getByRole("button", { name: /^Memória/ })
+    .click();
   const note = dialog.getByRole("textbox", { name: "Nova anotação" });
   await note.fill("Um");
   await note.press("Enter");

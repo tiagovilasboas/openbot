@@ -66,8 +66,7 @@ const PT: BotsCopy = {
     "Diretrizes de repositório, caminhos ou escopo deste bot.",
   modelLabel: "Modelo deste bot (opcional)",
   modelPlaceholder: "ex: google/gemma-4-31b-it:free",
-  modelHelper:
-    "Vazio usa o modelo global das Configurações. O servidor pode limitar os modelos permitidos.",
+  modelHelper: "Vazio usa o modelo padrão do provedor.",
   modelInvalid:
     "Use só letras, números e os símbolos . _ : / - (até 100 caracteres).",
   save: "Salvar bot",
@@ -142,8 +141,7 @@ const EN: BotsCopy = {
   workspacePlaceholder: "Repository guidelines, paths or scope for this bot.",
   modelLabel: "This bot's model (optional)",
   modelPlaceholder: "e.g. google/gemma-4-31b-it:free",
-  modelHelper:
-    "Empty uses the global model from Settings. The server may limit the allowed models.",
+  modelHelper: "Empty uses the provider's default model.",
   modelInvalid:
     "Use only letters, numbers and the symbols . _ : / - (up to 100 characters).",
   save: "Save bot",
@@ -219,8 +217,7 @@ const ES: BotsCopy = {
   workspacePlaceholder: "Pautas del repositorio, rutas o alcance de este bot.",
   modelLabel: "Modelo de este bot (opcional)",
   modelPlaceholder: "ej.: google/gemma-4-31b-it:free",
-  modelHelper:
-    "Vacío usa el modelo global de Configuración. El servidor puede limitar los modelos permitidos.",
+  modelHelper: "Vacío usa el modelo predeterminado del proveedor.",
   modelInvalid:
     "Usa solo letras, números y los símbolos . _ : / - (hasta 100 caracteres).",
   save: "Guardar bot",
