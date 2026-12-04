@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   OffProviderNotice,
+  useConnectInPlace,
   useOffProviders,
 } from "@/features/connections/index.ts";
 import { providerTypeUsability } from "@/features/connections/copy.ts";
@@ -65,6 +66,7 @@ export function SettingsForm({
   const s = getSettingsCopy(language);
   const saved = useSavedKeys();
   const offProviders = useOffProviders();
+  const routerConnectsInPlace = useConnectInPlace("router");
   const [isConfirmingReset, setIsConfirmingReset] = useState(false);
   const [provider, setProvider] = useState<ModelProviderType>(
     currentConfig?.provider ?? "router",
@@ -259,13 +261,16 @@ export function SettingsForm({
           }}
         />
 
-        {missingKeyProvider && !offProvider && (
-          <MissingKeyNotice
-            provider={missingKeyProvider}
-            language={language}
-            onConnect={onOpenConnections}
-          />
-        )}
+        {/* The OpenRouter preset already shows "Connect with OpenRouter". */}
+        {missingKeyProvider &&
+          !offProvider &&
+          !(missingKeyProvider === "OpenRouter" && routerConnectsInPlace) && (
+            <MissingKeyNotice
+              provider={missingKeyProvider}
+              language={language}
+              onConnect={onOpenConnections}
+            />
+          )}
 
         <section aria-label={s.sectionConnection}>
           <ConnectionTest
