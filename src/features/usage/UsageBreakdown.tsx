@@ -1,13 +1,13 @@
 "use client";
 
-import { useId } from "react";
+import { Fragment, useId } from "react";
 import type { BreakdownRow } from "./usage-breakdown.ts";
 import type { UsageCopy, UsageView } from "./usage-copy.ts";
-import { callsWithoutCostOf } from "./usage-counts.ts";
+import { callsWithoutCostOf, type UsageTotals } from "./usage-counts.ts";
 import { costText } from "./usage-format.ts";
 
 const VIEWS: readonly UsageView[] = ["bot", "model", "origin"];
-/** More rows than this scroll inside the card instead of growing the page. */
+/** More lines than this scroll inside the card instead of growing the page. */
 const SCROLL_ABOVE_ROWS = 8;
 
 /**
@@ -28,9 +28,14 @@ export function UsageBreakdown({
   rows: readonly BreakdownRow[];
 }) {
   const selectId = useId();
-  const scrolls = rows.length > SCROLL_ABOVE_ROWS;
   const visible =
     view === "bot" ? rows : rows.filter((r) => r.counts.calls > 0);
+  // A bot's model rows are lines of the table too.
+  const lines = visible.reduce(
+    (sum, row) => sum + 1 + (row.children?.length ?? 0),
+    0,
+  );
+  const scrolls = lines > SCROLL_ABOVE_ROWS;
 
   return (
     <section
@@ -97,43 +102,88 @@ export function UsageBreakdown({
               </tr>
             </thead>
             <tbody>
-              {visible.map(({ key, label, counts }) => {
-                const gap = callsWithoutCostOf(counts);
-                return (
-                  <tr key={key} className="border-t border-border">
+              {visible.map((row) => (
+                <Fragment key={row.key}>
+                  <tr className="border-t border-border">
                     <th
                       scope="row"
                       className="max-w-[8rem] truncate py-1.5 pr-2 font-medium text-foreground sm:max-w-none"
-                      title={label}
+                      title={row.label}
                     >
-                      {label}
+                      {row.label}
+                      {row.soleModel !== undefined ? (
+                        <span className="block truncate text-[11px] font-normal text-muted">
+                          {row.soleModel}
+                        </span>
+                      ) : null}
                     </th>
-                    <td className="px-1 py-1.5 text-right text-foreground">
-                      {format(counts.inputTokens)}
-                    </td>
-                    <td className="px-1 py-1.5 text-right text-foreground">
-                      {format(counts.outputTokens)}
-                    </td>
-                    <td className="px-1 py-1.5 text-right text-foreground">
-                      {format(counts.calls)}
-                    </td>
-                    <td
-                      className="py-1.5 pl-1 text-right text-foreground"
-                      title={
-                        counts.costUsd !== undefined && gap > 0
-                          ? copy.costMissing(gap)
-                          : undefined
-                      }
-                    >
-                      {costText(copy, counts) ?? "–"}
-                    </td>
+                    <CountCells
+                      copy={copy}
+                      format={format}
+                      counts={row.counts}
+                    />
                   </tr>
-                );
-              })}
+                  {row.children?.map((child) => (
+                    <tr key={child.key}>
+                      <th
+                        scope="row"
+                        className="max-w-[8rem] truncate py-0.5 pl-4 pr-2 font-normal text-muted sm:max-w-none"
+                        title={child.label}
+                      >
+                        <span className="sr-only">
+                          {copy.modelRowPrefix(row.label)}
+                        </span>
+                        {child.label}
+                      </th>
+                      <CountCells
+                        copy={copy}
+                        format={format}
+                        counts={child.counts}
+                      />
+                    </tr>
+                  ))}
+                </Fragment>
+              ))}
             </tbody>
           </table>
         </div>
       )}
     </section>
+  );
+}
+
+/** The four number cells of a line: input, output, replies and cost. */
+function CountCells({
+  copy,
+  format,
+  counts,
+}: {
+  copy: UsageCopy;
+  format: (value: number) => string;
+  counts: UsageTotals;
+}) {
+  const gap = callsWithoutCostOf(counts);
+  return (
+    <>
+      <td className="px-1 py-1.5 text-right text-foreground">
+        {format(counts.inputTokens)}
+      </td>
+      <td className="px-1 py-1.5 text-right text-foreground">
+        {format(counts.outputTokens)}
+      </td>
+      <td className="px-1 py-1.5 text-right text-foreground">
+        {format(counts.calls)}
+      </td>
+      <td
+        className="py-1.5 pl-1 text-right text-foreground"
+        title={
+          counts.costUsd !== undefined && gap > 0
+            ? copy.costMissing(gap)
+            : undefined
+        }
+      >
+        {costText(copy, counts) ?? "–"}
+      </td>
+    </>
   );
 }

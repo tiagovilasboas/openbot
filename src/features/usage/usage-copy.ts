@@ -47,6 +47,8 @@ export interface UsageCopy {
   noRepliesInPeriod: string;
   unknownModel: string;
   otherModels: string;
+  /** Hidden prefix of a bot's model rows, so a screen reader hears the bot. */
+  modelRowPrefix: (botName: string) => string;
   /** Shown where the provider gave no USD figure; never a $0. */
   costNotReported: string;
   costMissing: (count: number) => string;
@@ -111,6 +113,7 @@ const PT: UsageCopy = {
   noRepliesInPeriod: "Nenhuma resposta neste período.",
   unknownModel: "Modelo não registrado",
   otherModels: "Outros modelos",
+  modelRowPrefix: (botName) => `${botName}, modelo: `,
   costNotReported: "custo não informado",
   costMissing: (count) =>
     count === 1
@@ -179,6 +182,7 @@ const EN: UsageCopy = {
   noRepliesInPeriod: "No replies in this period.",
   unknownModel: "Model not recorded",
   otherModels: "Other models",
+  modelRowPrefix: (botName) => `${botName}, model: `,
   costNotReported: "cost not reported",
   costMissing: (count) =>
     count === 1
@@ -247,6 +251,7 @@ const ES: UsageCopy = {
   noRepliesInPeriod: "Ninguna respuesta en este período.",
   unknownModel: "Modelo no registrado",
   otherModels: "Otros modelos",
+  modelRowPrefix: (botName) => `${botName}, modelo: `,
   costNotReported: "costo no informado",
   costMissing: (count) =>
     count === 1
