@@ -1,25 +1,24 @@
 import type { ReactElement } from "react";
 import {
-  GRAPHITE,
-  TILE_COLOR,
-  brandMarkSvg,
-} from "@/shared/brand/brand-mark-layers.ts";
+  RING,
+  isDetailed,
+  openRingSvg,
+  outlineFor,
+} from "@/shared/brand/open-ring-art.ts";
 
-// The Open Bot pencil sketch, drawn for raster install icons. Home screens
-// need an opaque icon, so silver graphite sits on the dark app tile. `tile`
-// keeps the rounded tile for "any" purpose icons; `bleed` paints the tile
-// color edge to edge and shrinks the mark into the maskable safe zone so
-// Android and iOS apply their own mask.
+// The Open Bot open ring, drawn for raster install icons. Home screens need
+// an opaque icon, so the mark sits on the dark app tile. `tile` keeps the
+// rounded tile for "any" purpose icons; `bleed` paints the tile color edge to
+// edge and shrinks the mark into the maskable safe zone so Android and iOS
+// apply their own mask. Small sizes drop the hatching, as the avatars do.
 export type AppIconVariant = "tile" | "bleed";
 
-// Below this size the hatching is mush, so the mark switches to its solid cut.
-const SOLID_BELOW = 64;
-
 function markDataUri(variant: AppIconVariant, size: number): string {
-  const svg = brandMarkSvg({
-    tile: variant === "bleed" ? "none" : "rounded",
-    cut: size < SOLID_BELOW ? "solid" : "line",
-    ink: GRAPHITE.onDark,
+  const svg = openRingSvg({
+    tile: variant === "tile",
+    detail: isDetailed(size),
+    outline: outlineFor(size),
+    clipId: "open-ring-clip",
   });
   return `data:image/svg+xml;base64,${btoa(svg)}`;
 }
@@ -38,7 +37,7 @@ export function renderAppIcon(
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: variant === "bleed" ? TILE_COLOR : "transparent",
+        background: variant === "bleed" ? RING.tile : "transparent",
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}

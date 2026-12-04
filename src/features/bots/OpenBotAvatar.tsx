@@ -1,12 +1,8 @@
 "use client";
 
-import { BotAvatar } from "./BotAvatar.tsx";
+import { OpenRingMark } from "@/shared/brand/OpenRingMark.tsx";
 
-// The Open Bot ghost in white, drawn like every crew member: graphite
-// outline, pencil hatches on the shade side and pill eyes.
-const BRAND_FILL = "#F4F5F7";
-
-/** The app's own mark in the shell, sized and styled like a bot avatar. */
+/** The app's own mark in the shell: the open ring, drawn like a crew member. */
 export function OpenBotAvatar({ size }: { size: number | string }) {
-  return <BotAvatar shape="ghost" color="cyan" fill={BRAND_FILL} size={size} />;
+  return <OpenRingMark size={size} />;
 }
