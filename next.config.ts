@@ -1,10 +1,12 @@
 import type { NextConfig } from "next";
-import packageJson from "./package.json";
+import { readReleaseVersion } from "./src/features/pwa/release-version.ts";
 import { buildStaticSecurityHeaders } from "./src/features/server-guard/security-headers.ts";
 
+const releaseVersion = readReleaseVersion();
+
 const nextConfig: NextConfig = {
-  // Inlined at build time: the sidebar shows the version next to the brand.
-  env: { APP_VERSION: packageJson.version },
+  // Inlined at build time: the sidebar shows the release next to the brand.
+  env: releaseVersion ? { APP_VERSION: releaseVersion } : {},
   // Loaded on demand by render_page; bundling would break its browser lookup.
   serverExternalPackages: ["playwright-core"],
   experimental: {
