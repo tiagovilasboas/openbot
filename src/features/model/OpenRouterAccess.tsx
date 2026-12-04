@@ -45,7 +45,7 @@ export function OpenRouterAccess({
           href="https://openrouter.ai/keys"
           target="_blank"
           rel="noreferrer"
-          className="text-bot-accent underline underline-offset-2"
+          className="text-foreground underline underline-offset-2"
         >
           {s.getKey}
         </a>

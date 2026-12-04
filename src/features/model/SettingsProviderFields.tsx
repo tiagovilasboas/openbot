@@ -151,15 +151,15 @@ export function SettingsProviderFields({
           }}
           onSelectLocalRouter={onUseLocalRouter}
         />
-        <div className="grid gap-3 min-[360px]:grid-cols-2 md:gap-4">
-          <TextRow
-            label={content.localUrlLabel}
-            value={localUrl}
-            onChange={setLocalUrl}
-            placeholder="http://localhost:11434"
-            inputMode="url"
-            mono
-          />
+        <TextRow
+          label={content.localUrlLabel}
+          value={localUrl}
+          onChange={setLocalUrl}
+          placeholder="http://localhost:11434"
+          inputMode="url"
+          mono
+        />
+        <Disclosure summary={s.sectionAdvanced} defaultOpen={!localModel}>
           <TextRow
             label={content.localModelLabel}
             value={localModel}
@@ -167,14 +167,14 @@ export function SettingsProviderFields({
             placeholder="llama3"
             mono
           />
-        </div>
+        </Disclosure>
       </div>
     );
   }
 
   if (provider === "anthropic") {
     return (
-      <div className="flex flex-col gap-3">
+      <Disclosure summary={s.sectionAdvanced} defaultOpen={!anthropicModel}>
         <TextRow
           label={content.anthropicModelLabel}
           value={anthropicModel}
@@ -182,7 +182,7 @@ export function SettingsProviderFields({
           placeholder={SETTINGS_FORM_DEFAULTS.anthropicModel}
           mono
         />
-      </div>
+      </Disclosure>
     );
   }
 
@@ -200,13 +200,6 @@ export function SettingsProviderFields({
           : s.chatgptStatusConnected;
     return (
       <div className="flex flex-col gap-3">
-        <TextRow
-          label={content.chatgptModelLabel}
-          value={chatgptModel}
-          onChange={setChatgptModel}
-          placeholder={SETTINGS_FORM_DEFAULTS.chatgptModel}
-          mono
-        />
         {chatgptStatus.loaded && (
           <div
             role="status"
@@ -229,6 +222,15 @@ export function SettingsProviderFields({
             )}
           </div>
         )}
+        <Disclosure summary={s.sectionAdvanced} defaultOpen={!chatgptModel}>
+          <TextRow
+            label={content.chatgptModelLabel}
+            value={chatgptModel}
+            onChange={setChatgptModel}
+            placeholder={SETTINGS_FORM_DEFAULTS.chatgptModel}
+            mono
+          />
+        </Disclosure>
       </div>
     );
   }

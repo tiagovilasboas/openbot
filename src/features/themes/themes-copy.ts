@@ -2,6 +2,8 @@ import type { Language } from "../language/language.ts";
 
 export interface ThemesCopy {
   title: string;
+  /** Label of the compact theme select. */
+  shortTitle: string;
   groupLabel: string;
   builtinNames: Record<string, string>;
   /** "{path}" is the folder the theme files are read from. */
@@ -17,6 +19,7 @@ export interface ThemesCopy {
 const COPY: Record<Language, ThemesCopy> = {
   pt: {
     title: "Tema de cores",
+    shortTitle: "Tema",
     groupLabel: "Temas disponíveis",
     builtinNames: {
       "true-black": "Preto puro",
@@ -33,6 +36,7 @@ const COPY: Record<Language, ThemesCopy> = {
   },
   en: {
     title: "Color theme",
+    shortTitle: "Theme",
     groupLabel: "Available themes",
     builtinNames: {
       "true-black": "True black",
@@ -49,6 +53,7 @@ const COPY: Record<Language, ThemesCopy> = {
   },
   es: {
     title: "Tema de colores",
+    shortTitle: "Tema",
     groupLabel: "Temas disponibles",
     builtinNames: {
       "true-black": "Negro puro",

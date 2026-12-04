@@ -79,7 +79,7 @@ export function ConnectWithProvider({
         disabled={isBusy}
         aria-busy={isBusy}
         onClick={() => void begin()}
-        className="min-h-10 w-full rounded-full bg-bot-accent px-5 text-sm font-medium text-accent-foreground transition-opacity active:scale-[0.97] disabled:opacity-60"
+        className="min-h-10 w-full rounded-full bg-bot-accent px-5 text-sm font-medium text-black transition-opacity active:scale-[0.97] disabled:opacity-60"
       >
         {fillCopy(needsReauth ? c.reconnectWith : c.connectWith, { name })}
       </button>

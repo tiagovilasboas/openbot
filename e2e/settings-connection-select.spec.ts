@@ -39,3 +39,28 @@ test("the router connection is one dropdown and Settings lists no models", async
   await page.getByRole("option", { name: /OpenRouter/ }).click();
   await expect(select).toContainText("OpenRouter");
 });
+
+test("language and theme share one row, and the info hints are reachable", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await appPage(page).openSettingsTab("Modelo");
+
+  const language = page.getByRole("button", { name: /Idioma$/ });
+  await expect(language).toContainText("Português");
+  await language.click();
+  await page.getByRole("option", { name: "English" }).click();
+  await expect(page.getByRole("button", { name: /Language$/ })).toContainText(
+    "English",
+  );
+
+  // The routine toggle is one line; its description is behind the info icon.
+  await page
+    .getByRole("button", { name: "About routine notifications" })
+    .click();
+  await expect(page.getByRole("note")).toContainText("system notification");
+
+  // Put the language back for the other specs sharing the server.
+  await page.getByRole("button", { name: /Language$/ }).click();
+  await page.getByRole("option", { name: "Português" }).click();
+});

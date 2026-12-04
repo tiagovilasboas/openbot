@@ -57,7 +57,7 @@ export const chatCopyEn = {
   settings: "Settings",
   usage: "Usage",
   settingsTitle: "OpenBot Settings",
-  settingsSubtitle: "Configure your AI model and external tool connections.",
+  settingsSubtitle: "Connections, appearance and security.",
   provider: "AI Provider",
   providerRouter: "Router",
   providerRouterHint:

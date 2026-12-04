@@ -1,34 +1,43 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { ListBox, Select } from "@heroui/react";
-import { CheckIcon } from "@/shared/ui/FieldIcons.tsx";
+import { CheckIcon } from "./FieldIcons.tsx";
 
-export interface ConnectionOption {
+export interface SelectOption {
   id: string;
   name: string;
-  description: string;
+  description?: string;
   badge?: string;
+  /** Shown before the name, e.g. a color swatch. */
+  leading?: ReactNode;
 }
 
-interface ConnectionSelectProps {
-  label: string;
+interface OptionSelectProps {
+  /** Accessible name when there is no visible label. */
+  label?: string;
+  /** The id of a visible label element. */
+  labelledBy?: string;
   placeholder: string;
-  options: ConnectionOption[];
-  /** The chosen option's id, or null when the URL matches none of them. */
+  options: SelectOption[];
+  /** The chosen option's id, or null when none matches. */
   selectedId: string | null;
   onSelect: (id: string) => void;
 }
 
-function OptionText({ option }: { option: ConnectionOption }) {
+function OptionText({ option }: { option: SelectOption }) {
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-3">
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      {option.leading}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-foreground">
           {option.name}
         </span>
-        <span className="block truncate text-xs text-muted">
-          {option.description}
-        </span>
+        {option.description && (
+          <span className="block truncate text-xs text-muted">
+            {option.description}
+          </span>
+        )}
       </span>
       {option.badge && (
         <span className="shrink-0 rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-foreground">
@@ -39,17 +48,19 @@ function OptionText({ option }: { option: ConnectionOption }) {
   );
 }
 
-/** The router connection as one dropdown: name, description and badge. */
-export function ConnectionSelect({
+/** A compact select menu for a short list: name, description, badge, swatch. */
+export function OptionSelect({
   label,
+  labelledBy,
   placeholder,
   options,
   selectedId,
   onSelect,
-}: ConnectionSelectProps) {
+}: OptionSelectProps) {
   return (
     <Select.Root
       aria-label={label}
+      aria-labelledby={labelledBy}
       placeholder={placeholder}
       selectedKey={selectedId}
       onSelectionChange={(key) => {
@@ -57,7 +68,7 @@ export function ConnectionSelect({
       }}
       className="w-full"
     >
-      <Select.Trigger className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-surface px-3 py-1.5 text-start outline-none transition-colors hover:bg-surface-secondary data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-bot-accent">
+      <Select.Trigger className="flex min-h-11 w-full items-center gap-2 rounded-xl md:min-h-10 border border-border bg-surface px-3 py-1.5 text-start outline-none transition-colors hover:bg-surface-secondary data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-bot-accent">
         <Select.Value className="flex min-w-0 flex-1 items-center text-sm text-muted">
           {({ isPlaceholder, selectedItem }) => {
             const option = options.find(
@@ -72,9 +83,14 @@ export function ConnectionSelect({
         </Select.Value>
         <Select.Indicator className="size-4 shrink-0 text-muted" />
       </Select.Trigger>
-      <Select.Popover className="max-h-72 w-(--trigger-width) overflow-auto rounded-xl border border-border bg-overlay p-1 shadow-lg">
-        <ListBox aria-label={label} items={options} className="outline-none">
-          {(option: ConnectionOption) => (
+      <Select.Popover className="max-h-72 w-(--trigger-width) min-w-48 overflow-auto rounded-xl border border-border bg-overlay p-1 shadow-lg">
+        <ListBox
+          aria-label={label}
+          aria-labelledby={labelledBy}
+          items={options}
+          className="outline-none"
+        >
+          {(option: SelectOption) => (
             <ListBox.Item
               id={option.id}
               textValue={option.name}

@@ -10,10 +10,7 @@ import {
   useOffCustomEndpoints,
 } from "@/features/connections/index.ts";
 import type { ModelProviderType } from "./model-config.ts";
-import {
-  ConnectionSelect,
-  type ConnectionOption,
-} from "./ConnectionSelect.tsx";
+import { OptionSelect, type SelectOption } from "@/shared/ui/OptionSelect.tsx";
 import { OpenRouterAccess } from "./OpenRouterAccess.tsx";
 import { PresetRow } from "./PresetRow.tsx";
 import { fillCopy, getSettingsCopy } from "./settings-copy.ts";
@@ -65,7 +62,7 @@ export function SettingsModelPresets({
     );
     const normalizedRouterUrl = normalizeEndpointUrl(routerUrl);
 
-    const options: ConnectionOption[] = [
+    const options: SelectOption[] = [
       {
         id: OPENROUTER_ID,
         name: s.presetOpenRouterName,
@@ -132,7 +129,7 @@ export function SettingsModelPresets({
           href="https://openrouter.ai/models?variant=free"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex min-h-6 items-center text-bot-accent underline underline-offset-2"
+          className="inline-flex min-h-6 items-center text-foreground underline underline-offset-2"
         >
           {s.allModels}
         </a>
@@ -141,7 +138,7 @@ export function SettingsModelPresets({
 
     return (
       <div className="flex flex-col gap-2">
-        <ConnectionSelect
+        <OptionSelect
           label={content.presetsLabel}
           placeholder={s.presetCustomPlaceholder}
           options={options}
