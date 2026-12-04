@@ -4,6 +4,7 @@ export { useConnectFlow } from "./panel/use-connect-flow.ts";
 export { useConnectReturn } from "./panel/use-connect-return.ts";
 export { ConnectProvider } from "./panel/ConnectProvider.tsx";
 export { ConnectWithProvider } from "./panel/ConnectWithProvider.tsx";
+export { useConnectInPlace } from "./panel/use-connect-in-place.ts";
 /** Chat reports the provider a running turn uses, so it cannot be switched off or disconnected meanwhile. */
 /** Pickers also read which providers are switched off, to leave them out. */
 /** The settings sync keeps the off list on the server, which refuses those providers. */

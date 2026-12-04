@@ -1,17 +1,16 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import type { ChatLanguage } from "@/features/chat/respond-to-message.ts";
 import { fillCopy } from "@/features/model/settings-copy.ts";
 import { dispatchConnect, startConnect } from "../client/index.ts";
 import {
   connectionMethods,
-  connectRoute,
   isInFlight,
   type ConnectionId,
 } from "../core/index.ts";
 import { getConnectionsCopy } from "./connections-copy.ts";
 import { useConnectFlow } from "./use-connect-flow.ts";
+import { useConnectInPlace } from "./use-connect-in-place.ts";
 
 interface ConnectWithProviderProps {
   id: ConnectionId;
@@ -20,19 +19,6 @@ interface ConnectWithProviderProps {
   needsReauth?: boolean;
   /** Runs just before the browser leaves for the provider's page. */
   onBegin?: () => void;
-}
-
-/** Whether this origin can take the provider's redirect back. After mount only. */
-function useOAuthRoute(id: ConnectionId): boolean {
-  return useSyncExternalStore(
-    subscribeNever,
-    () => connectRoute(id, window.location.origin).connect === "oauth",
-    () => false,
-  );
-}
-
-function subscribeNever(): () => void {
-  return () => {};
 }
 
 /** "Connect with X": opens the provider's page; the paste-key form is the other way. */
@@ -44,7 +30,7 @@ export function ConnectWithProvider({
   onBegin,
 }: ConnectWithProviderProps) {
   const c = getConnectionsCopy(language);
-  const isOAuth = useOAuthRoute(id);
+  const isOAuth = useConnectInPlace(id);
   const flow = useConnectFlow();
   const isBusy = flow.id === id && isInFlight(flow.state);
   const methods = connectionMethods(id);
@@ -79,7 +65,7 @@ export function ConnectWithProvider({
         disabled={isBusy}
         aria-busy={isBusy}
         onClick={() => void begin()}
-        className="min-h-10 w-full rounded-full bg-bot-accent px-5 text-sm font-medium text-accent-foreground transition-opacity active:scale-[0.97] disabled:opacity-60"
+        className="min-h-10 w-full rounded-full bg-bot-accent px-5 text-sm font-medium text-black transition-opacity active:scale-[0.97] disabled:opacity-60"
       >
         {fillCopy(needsReauth ? c.reconnectWith : c.connectWith, { name })}
       </button>

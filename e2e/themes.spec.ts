@@ -11,7 +11,8 @@ test("picking a theme in Settings applies it and survives a reload", async ({
   const darkBackground = await page.evaluate(bodyBackground);
 
   await appPage(page).openSettingsTab("Modelo");
-  await page.getByRole("radio", { name: "Claro" }).click();
+  await page.getByRole("button", { name: /Tema$/ }).click();
+  await page.getByRole("option", { name: "Claro" }).click();
   await expect(html).toHaveAttribute("data-theme", "light");
   await expect(html).not.toHaveClass(/dark/);
   expect(await page.evaluate(bodyBackground)).not.toBe(darkBackground);
@@ -20,7 +21,8 @@ test("picking a theme in Settings applies it and survives a reload", async ({
   await expect(html).toHaveAttribute("data-theme", "light");
 
   await appPage(page).openSettingsTab("Modelo");
-  await page.getByRole("radio", { name: "Preto puro" }).click();
+  await page.getByRole("button", { name: /Tema$/ }).click();
+  await page.getByRole("option", { name: "Preto puro" }).click();
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(html).toHaveClass(/dark/);
   // The default leaves no inline override behind: the stylesheet rules.

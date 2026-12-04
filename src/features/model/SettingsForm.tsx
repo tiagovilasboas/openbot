@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   OffProviderNotice,
+  useConnectInPlace,
   useOffProviders,
 } from "@/features/connections/index.ts";
 import { providerTypeUsability } from "@/features/connections/copy.ts";
@@ -65,6 +66,7 @@ export function SettingsForm({
   const s = getSettingsCopy(language);
   const saved = useSavedKeys();
   const offProviders = useOffProviders();
+  const routerConnectsInPlace = useConnectInPlace("router");
   const [isConfirmingReset, setIsConfirmingReset] = useState(false);
   const [provider, setProvider] = useState<ModelProviderType>(
     currentConfig?.provider ?? "router",
@@ -201,12 +203,10 @@ export function SettingsForm({
 
   return (
     <>
-      <div className="flex flex-col gap-4 md:gap-7">
-        <section className="flex flex-col gap-1.5 md:gap-2">
-          <h3 className="text-sm font-semibold text-foreground">
-            {s.sectionProvider}
-          </h3>
+      <div className="flex flex-col gap-3 md:gap-2.5">
+        <section className="flex flex-col gap-1.5">
           <SettingsProviderSelector
+            heading={s.sectionProvider}
             provider={provider}
             content={content}
             language={language}
@@ -261,24 +261,30 @@ export function SettingsForm({
           }}
         />
 
-        {missingKeyProvider && !offProvider && (
-          <MissingKeyNotice
-            provider={missingKeyProvider}
-            language={language}
-            onConnect={onOpenConnections}
-          />
-        )}
+        {/* The OpenRouter preset already shows "Connect with OpenRouter". */}
+        {missingKeyProvider &&
+          !offProvider &&
+          !(missingKeyProvider === "OpenRouter" && routerConnectsInPlace) && (
+            <MissingKeyNotice
+              provider={missingKeyProvider}
+              language={language}
+              onConnect={onOpenConnections}
+            />
+          )}
 
-        <section aria-label={s.sectionConnection}>
-          <ConnectionTest
-            label={content.testConnection}
-            loadingLabel={content.testingConnection}
-            isTesting={isTesting}
-            result={connectionResult}
-            idleHint={s.testIdle}
-            onTest={() => void handleTest()}
-          />
-        </section>
+        {/* Nothing to test until the provider is connected and on. */}
+        {!(missingKeyProvider || chatgptBlocked || offProvider) && (
+          <section aria-label={s.sectionConnection}>
+            <ConnectionTest
+              label={content.testConnection}
+              loadingLabel={content.testingConnection}
+              isTesting={isTesting}
+              result={connectionResult}
+              idleHint={s.testIdle}
+              onTest={() => void handleTest()}
+            />
+          </section>
+        )}
       </div>
 
       {isActive && (

@@ -10,23 +10,24 @@ import {
   useOffCustomEndpoints,
 } from "@/features/connections/index.ts";
 import type { ModelProviderType } from "./model-config.ts";
-import { FreeModelList } from "./FreeModelList.tsx";
+import { OptionSelect, type SelectOption } from "@/shared/ui/OptionSelect.tsx";
 import { OpenRouterAccess } from "./OpenRouterAccess.tsx";
 import { PresetRow } from "./PresetRow.tsx";
 import { fillCopy, getSettingsCopy } from "./settings-copy.ts";
 import { useFreeModels } from "./use-free-models.ts";
 import { useLocalServers } from "./use-local-servers.ts";
 
+const OPENROUTER_ID = "openrouter";
+const NINE_ROUTER_ID = "9router";
+
 export interface SettingsModelPresetsProps {
   provider: ModelProviderType;
   language: ChatLanguage;
   content: (typeof chatCopy)[Language];
   routerUrl: string;
-  routerModel: string;
   localUrl: string;
   localModel: string;
   onSelectRouterPreset: (url: string, model?: string) => void;
-  onSelectRouterModel: (model: string) => void;
   onSelectLocalPreset: (url: string, model: string) => void;
   /** An OpenAI-compatible local server (LM Studio) is used as the router. */
   onSelectLocalRouter: (url: string, model: string) => void;
@@ -37,11 +38,9 @@ export function SettingsModelPresets({
   language,
   content,
   routerUrl,
-  routerModel,
   localUrl,
   localModel,
   onSelectRouterPreset,
-  onSelectRouterModel,
   onSelectLocalPreset,
   onSelectLocalRouter,
 }: SettingsModelPresetsProps) {
@@ -63,94 +62,92 @@ export function SettingsModelPresets({
     );
     const normalizedRouterUrl = normalizeEndpointUrl(routerUrl);
 
+    const options: SelectOption[] = [
+      {
+        id: OPENROUTER_ID,
+        name: s.presetOpenRouterName,
+        description: s.presetOpenRouterDesc,
+        badge: s.badgeFree,
+      },
+      {
+        id: NINE_ROUTER_ID,
+        name: s.preset9RouterName,
+        description: s.preset9RouterDesc,
+        badge: s.badgeLocal,
+      },
+      ...enabledCustomEndpoints.map((endpoint) => ({
+        id: endpoint.id,
+        name: endpoint.name,
+        description: endpoint.defaultModel
+          ? `${endpoint.baseUrl} · ${endpoint.defaultModel}`
+          : endpoint.baseUrl,
+        badge: s.badgeCustom,
+      })),
+    ];
+    const custom = enabledCustomEndpoints.find(
+      (endpoint) =>
+        normalizedRouterUrl === normalizeEndpointUrl(endpoint.baseUrl),
+    );
+    const selectedId = isOpenRouter
+      ? OPENROUTER_ID
+      : is9Router
+        ? NINE_ROUTER_ID
+        : (custom?.id ?? null);
+
+    function choose(id: string) {
+      if (id === OPENROUTER_ID) {
+        onSelectRouterPreset("https://openrouter.ai/api/v1", "openrouter/free");
+      } else if (id === NINE_ROUTER_ID) {
+        onSelectRouterPreset("http://localhost:3000/v1", "o3-mini");
+      } else {
+        const endpoint = enabledCustomEndpoints.find((e) => e.id === id);
+        if (endpoint) {
+          onSelectRouterPreset(
+            endpoint.baseUrl,
+            endpoint.defaultModel ?? undefined,
+          );
+        }
+      }
+    }
+
+    const summary = (
+      <>
+        <span role="status" className="tabular-nums text-muted">
+          {hasLoadedLive
+            ? fillCopy(isAccountList ? s.freeModelsAccount : s.freeModelsLive, {
+                count: liveFreeModels.length,
+              })
+            : s.freeModelsLoading}
+        </span>
+        <span aria-hidden="true" className="text-subtle">
+          ·
+        </span>
+        <a
+          href="https://openrouter.ai/models?variant=free"
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-6 items-center text-foreground underline underline-offset-2"
+        >
+          {s.allModels}
+        </a>
+      </>
+    );
+
     return (
       <div className="flex flex-col gap-2">
-        <div
-          role="radiogroup"
-          aria-label={content.presetsLabel}
-          className="flex flex-col gap-1"
-        >
-          <PresetRow
-            name={s.presetOpenRouterName}
-            description={s.presetOpenRouterDesc}
-            badge={s.badgeFree}
-            selected={isOpenRouter}
-            onSelect={() =>
-              onSelectRouterPreset(
-                "https://openrouter.ai/api/v1",
-                "openrouter/free",
-              )
-            }
-          />
-          <PresetRow
-            name={s.preset9RouterName}
-            description={s.preset9RouterDesc}
-            badge={s.badgeLocal}
-            selected={is9Router}
-            onSelect={() =>
-              onSelectRouterPreset("http://localhost:3000/v1", "o3-mini")
-            }
-          />
-          {enabledCustomEndpoints.map((endpoint) => (
-            <PresetRow
-              key={endpoint.id}
-              name={endpoint.name}
-              description={
-                endpoint.defaultModel
-                  ? `${endpoint.baseUrl} · ${endpoint.defaultModel}`
-                  : endpoint.baseUrl
-              }
-              badge={s.badgeCustom}
-              selected={
-                !isOpenRouter &&
-                !is9Router &&
-                normalizedRouterUrl === normalizeEndpointUrl(endpoint.baseUrl)
-              }
-              onSelect={() =>
-                onSelectRouterPreset(
-                  endpoint.baseUrl,
-                  endpoint.defaultModel ?? undefined,
-                )
-              }
-            />
-          ))}
-        </div>
-
+        <OptionSelect
+          label={content.presetsLabel}
+          placeholder={s.presetCustomPlaceholder}
+          options={options}
+          selectedId={selectedId}
+          onSelect={choose}
+        />
         {isOpenRouter && (
-          <div className="flex animate-enter flex-col gap-2">
-            <OpenRouterAccess language={language} content={content} />
-
-            <div className="flex items-center justify-between gap-3">
-              <span
-                role="status"
-                className="text-xs font-medium tabular-nums text-muted md:text-[13px]"
-              >
-                {hasLoadedLive
-                  ? fillCopy(
-                      isAccountList ? s.freeModelsAccount : s.freeModelsLive,
-                      {
-                        count: liveFreeModels.length,
-                      },
-                    )
-                  : s.freeModelsLoading}
-              </span>
-              <a
-                href="https://openrouter.ai/models?variant=free"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-10 shrink-0 items-center text-xs text-bot-accent md:text-[13px] underline underline-offset-2 md:min-h-0"
-              >
-                {s.allModels}
-              </a>
-            </div>
-
-            <FreeModelList
-              language={language}
-              models={liveFreeModels}
-              selectedId={routerModel}
-              onSelect={onSelectRouterModel}
-            />
-          </div>
+          <OpenRouterAccess
+            language={language}
+            content={content}
+            summary={summary}
+          />
         )}
       </div>
     );

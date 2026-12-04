@@ -16,7 +16,11 @@ import { useFreeModels } from "../model/use-free-models.ts";
 import { FormField, FIELD_CLASS } from "@/shared/ui/FormField.tsx";
 import { ResponsiveSheet } from "@/shared/ui/ResponsiveSheet.tsx";
 import { MODEL_ID_MAX_LENGTH } from "../model/model-id.ts";
-import { buildModelChoices, readCustomModelId } from "./bot-model-options.ts";
+import {
+  buildModelChoices,
+  formatContext,
+  readCustomModelId,
+} from "./bot-model-options.ts";
 import { getBotModelPickerCopy } from "./bot-model-picker-copy.ts";
 
 interface BotModelPickerProps {
@@ -98,7 +102,13 @@ function PickerBody({
           <PresetRow
             key={choice.id || "default"}
             name={choice.name}
-            description={choice.isDefault ? copy.defaultDescription : choice.id}
+            description={
+              choice.isDefault
+                ? copy.defaultDescription
+                : formatContext(choice.contextLength)
+                  ? `${choice.id} · ${formatContext(choice.contextLength)}`
+                  : choice.id
+            }
             badge={
               !choice.isDefault && choice.id.endsWith(":free")
                 ? copy.freeBadge

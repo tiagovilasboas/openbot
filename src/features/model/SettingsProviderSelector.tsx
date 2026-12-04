@@ -8,6 +8,7 @@ import {
 import type { Language } from "../language/language.ts";
 import type { chatCopy } from "@/features/chat/chat-copy.ts";
 import { CheckIcon } from "@/shared/ui/FieldIcons.tsx";
+import { InfoHint } from "@/shared/ui/InfoHint.tsx";
 import type { ModelProviderType } from "./model-config.ts";
 
 const HINT_ID = "settings-provider-hint";
@@ -16,6 +17,8 @@ interface SettingsProviderSelectorProps {
   provider: ModelProviderType;
   content: (typeof chatCopy)[Language];
   language: Language;
+  /** The section title; the chosen provider's hint hangs off its info icon. */
+  heading: string;
   /** Providers switched off in Connections: shown, but not selectable. */
   offProviders: readonly ConnectionId[];
   onSelectProvider: (provider: ModelProviderType) => void;
@@ -26,10 +29,17 @@ export function SettingsProviderSelector({
   provider,
   content,
   language,
+  heading,
   offProviders,
   onSelectProvider,
 }: SettingsProviderSelectorProps) {
-  const options: { id: ModelProviderType; name: string; hint: string }[] = [
+  /** `short` is the phone label, when the full name would not fit in a quarter row. */
+  const options: {
+    id: ModelProviderType;
+    name: string;
+    short?: string;
+    hint: string;
+  }[] = [
     {
       id: "router",
       name: content.providerRouter,
@@ -48,6 +58,7 @@ export function SettingsProviderSelector({
     {
       id: "chatgpt",
       name: content.providerChatGpt,
+      short: "ChatGPT",
       hint: content.providerChatGptHint,
     },
   ];
@@ -55,8 +66,17 @@ export function SettingsProviderSelector({
   // A selected option that is off cannot hold the tab stop: let usable ones have it.
   const selectedIsOff = !providerTypeUsability(provider, offProviders).usable;
   const current = options.find((option) => option.id === provider);
+  const hintText = current
+    ? selectedIsOff
+      ? offProviderCopy[language].offReason
+      : current.hint
+    : "";
   return (
     <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-1">
+        <h3 className="text-sm font-semibold text-foreground">{heading}</h3>
+        {hintText && <InfoHint label={heading}>{hintText}</InfoHint>}
+      </div>
       <div
         role="radiogroup"
         aria-label={content.provider}
@@ -76,7 +96,7 @@ export function SettingsProviderSelector({
               tabIndex={selected || selectedIsOff ? 0 : -1}
               disabled={isOff}
               onClick={() => onSelectProvider(option.id)}
-              className={`flex min-h-11 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 text-sm font-medium transition-colors active:scale-[0.97] ${
+              className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] px-2 text-[13px] font-medium md:min-h-10 md:shrink-0 md:px-3 md:text-sm transition-colors active:scale-[0.97] ${
                 isOff
                   ? "text-muted opacity-60"
                   : selected
@@ -84,8 +104,18 @@ export function SettingsProviderSelector({
                     : "text-muted hover:text-foreground"
               }`}
             >
-              {selected && <CheckIcon className="size-4 text-bot-accent" />}
-              {option.name}
+              {/* On a phone the four choices share one row; the fill marks the pick. */}
+              {selected && (
+                <CheckIcon className="hidden size-4 text-bot-accent md:block" />
+              )}
+              {option.short ? (
+                <>
+                  <span className="md:hidden">{option.short}</span>
+                  <span className="hidden md:inline">{option.name}</span>
+                </>
+              ) : (
+                option.name
+              )}
               {isOff && (
                 <span className="sr-only">
                   {offProviderCopy[language].offReason}
@@ -96,11 +126,8 @@ export function SettingsProviderSelector({
         })}
       </div>
       {current && (
-        <p
-          id={HINT_ID}
-          className="line-clamp-2 text-xs text-muted md:text-[13px]"
-        >
-          {selectedIsOff ? offProviderCopy[language].offReason : current.hint}
+        <p id={HINT_ID} className="sr-only">
+          {hintText}
         </p>
       )}
     </div>

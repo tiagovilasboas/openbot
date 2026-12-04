@@ -26,18 +26,18 @@ export function ConnectionTest({
   onTest,
 }: ConnectionTestProps) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <button
         type="button"
         onClick={onTest}
         disabled={isTesting}
         aria-busy={isTesting}
-        className="flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-border bg-surface px-5 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+        className="flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-border bg-surface px-5 text-sm font-medium text-foreground transition-colors hover:bg-surface-secondary active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
       >
         {isTesting && <SpinnerIcon className="size-4" />}
         {isTesting ? loadingLabel : label}
       </button>
-      <div role="status" aria-live="polite">
+      <div role="status" aria-live="polite" className="min-w-0 flex-1 basis-40">
         {result ? (
           <p
             className={`flex items-start gap-2 rounded-xl px-3 py-2 text-[13px] ${

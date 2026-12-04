@@ -58,8 +58,7 @@ export const chatCopyPt = {
   settings: "Configurações",
   usage: "Uso",
   settingsTitle: "Configurações do OpenBot",
-  settingsSubtitle:
-    "Configure o modelo de IA e conexões externas com ferramentas.",
+  settingsSubtitle: "Conexões, aparência e segurança.",
   provider: "Provedor de IA",
   providerRouter: "Roteador",
   providerRouterHint:

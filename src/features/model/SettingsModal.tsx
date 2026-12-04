@@ -11,11 +11,11 @@ import { AutomationTokenSection } from "@/features/automation/client/AutomationT
 import { BackupSection } from "@/features/backup/BackupSection.tsx";
 import { ClearDeviceSection } from "@/features/device-cache/ClearDeviceSection.tsx";
 import { chatCopy } from "@/features/chat/chat-copy.ts";
-import { LanguageToggle } from "@/features/chat/LanguageToggle.tsx";
 import type { ChatLanguage } from "@/features/chat/respond-to-message.ts";
 import type { ClientModelConfig } from "./model-config.ts";
 import { RoutineNewsSetting } from "@/features/notifications/RoutineNewsSetting.tsx";
-import { ThemePicker } from "@/features/themes/ThemePicker.tsx";
+import { ThemeSelect } from "@/features/themes/ThemeSelect.tsx";
+import { LanguageSelect } from "@/features/language/LanguageSelect.tsx";
 import { Disclosure } from "@/shared/ui/Disclosure.tsx";
 import { ResponsiveSheet } from "@/shared/ui/ResponsiveSheet.tsx";
 import { SettingsForm } from "./SettingsForm.tsx";
@@ -107,19 +107,16 @@ export function SettingsModal({
       >
         {activeTab === "model" && (
           <div>
-            {onLanguageChange && (
-              <section className="mb-4 flex items-center justify-between gap-3 md:mb-7">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {s.sectionLanguage}
-                </h3>
-                <LanguageToggle
+            <div className="mb-3 grid grid-cols-2 gap-3 md:mb-2">
+              {onLanguageChange && (
+                <LanguageSelect
                   language={language}
+                  label={s.sectionLanguage}
                   onChange={onLanguageChange}
-                  density="full"
                 />
-              </section>
-            )}
-            <ThemePicker language={language} />
+              )}
+              <ThemeSelect language={language} />
+            </div>
             <RoutineNewsSetting language={language} />
             <SettingsForm
               key={
