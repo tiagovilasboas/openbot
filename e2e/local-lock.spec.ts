@@ -11,6 +11,11 @@ test("a local password locks the app after a reload until the right one is typed
   const app = appPage(page);
 
   await app.openSettingsTab("Segurança");
+  // The lock is one row; the form opens only when asked for.
+  const setup = page.getByRole("button", { name: "Definir senha" });
+  await expect(setup).toHaveAttribute("aria-expanded", "false");
+  await setup.click();
+  await expect(setup).toHaveAttribute("aria-expanded", "true");
   await page.getByLabel("Senha ou PIN", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Confirmar senha ou PIN").fill(PASSWORD);
   await page.getByRole("button", { name: "Ativar proteção" }).click();

@@ -6,7 +6,7 @@ import { clearDeviceCache, hasUnsyncedChanges } from "./clear-device-cache.ts";
 import { getDeviceCacheCopy } from "./device-cache-copy.ts";
 
 const BUTTON =
-  "min-h-11 w-full rounded-full px-6 text-sm font-semibold transition-opacity active:scale-[0.97] min-[360px]:w-fit";
+  "min-h-10 w-full rounded-full px-5 text-sm font-semibold transition-opacity active:scale-[0.97] min-[360px]:w-fit";
 const OUTLINE = `${BUTTON} border border-border text-foreground`;
 const DANGER = `${BUTTON} bg-danger text-white hover:opacity-90`;
 
@@ -27,16 +27,23 @@ export function ClearDeviceSection({ language }: { language: ChatLanguage }) {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="clear-device">
-      <div>
-        <h3
-          id="clear-device"
-          className="text-sm font-semibold text-foreground md:text-[15px]"
-        >
-          {c.title}
-        </h3>
-        <p className="text-xs text-subtle md:text-[13px]">{c.description}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1 basis-56">
+          <h3
+            id="clear-device"
+            className="text-sm font-semibold text-foreground md:text-[15px]"
+          >
+            {c.title}
+          </h3>
+          <p className="text-xs text-subtle md:text-[13px]">{c.description}</p>
+        </div>
+        {!confirming && (
+          <button type="button" onClick={ask} className={OUTLINE}>
+            {c.action}
+          </button>
+        )}
       </div>
-      {confirming ? (
+      {confirming && (
         <div
           role="alertdialog"
           aria-labelledby="clear-device-confirm"
@@ -71,10 +78,6 @@ export function ClearDeviceSection({ language }: { language: ChatLanguage }) {
             </button>
           </div>
         </div>
-      ) : (
-        <button type="button" onClick={ask} className={OUTLINE}>
-          {c.action}
-        </button>
       )}
     </section>
   );
