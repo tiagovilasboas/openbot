@@ -4,7 +4,6 @@ import type { Language } from "../language/language.ts";
 import { FormField, FIELD_CLASS } from "@/shared/ui/FormField.tsx";
 import { GoalRoutinesList } from "@/features/routines/client/GoalRoutinesList.tsx";
 import { AutoTextarea } from "./AutoTextarea.tsx";
-import { BotEditDisclosure } from "./BotEditDisclosure.tsx";
 import {
   GOAL_PROGRESS_MAX_LENGTH,
   GOAL_STATUSES,
@@ -22,7 +21,7 @@ interface BotGoalSectionProps {
   botId?: string;
 }
 
-/** The bot's goal, in a collapsed group like the other rare settings. */
+/** The bot's goal: the fields of its chip panel in the editor. */
 export function BotGoalSection({
   draft,
   language,
@@ -33,7 +32,7 @@ export function BotGoalSection({
   const set = (patch: Partial<GoalDraft>) => onChange({ ...draft, ...patch });
 
   return (
-    <BotEditDisclosure title={copy.section} defaultOpen={false}>
+    <>
       <FormField label={copy.titleLabel} helper={copy.helper}>
         {(control) => (
           <input
@@ -88,6 +87,6 @@ export function BotGoalSection({
         )}
       </FormField>
       {botId && <GoalRoutinesList botId={botId} language={language} />}
-    </BotEditDisclosure>
+    </>
   );
 }

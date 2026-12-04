@@ -26,6 +26,10 @@ test("a stated preference is offered after the reply and saved on request", asyn
   await expect(offer).toBeHidden();
 
   await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
+  await page
+    .getByRole("dialog", { name: "Editar bot" })
+    .getByRole("button", { name: /^Memória/ })
+    .click();
   const dialog = page.getByRole("dialog", { name: "Editar bot" });
   await expect(dialog.getByText(SECOND)).toBeVisible();
 });

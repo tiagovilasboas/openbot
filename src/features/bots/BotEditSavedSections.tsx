@@ -1,22 +1,22 @@
-"use client";
-
 import { BotTemplateExport } from "@/features/bot-sharing/BotTemplateFileControls.tsx";
 import { ChannelsSection } from "@/features/crew/channel/client/ChannelsSection.tsx";
 import { getChannelsCopy } from "@/features/crew/channel/client/channels-copy.ts";
 import type { Language } from "@/features/language/language.ts";
 import { MemorySection } from "@/features/memory/MemorySection.tsx";
+import { getMemoryCopy } from "@/features/memory/memory-copy.ts";
 import { WorkspaceFilesSection } from "@/features/workspace/client/WorkspaceFilesSection.tsx";
 import { getWorkspaceCopy } from "@/features/workspace/client/workspace-copy.ts";
 import { RoutinesSection } from "@/features/routines/client/RoutinesSection.tsx";
 import { getRoutinesCopy } from "@/features/routines/client/routines-copy.ts";
-import { BotEditDisclosure } from "./BotEditDisclosure.tsx";
+import type { BotEditTabItem } from "./BotEditTabs.tsx";
+import { MemorySummary, RoutinesSummary } from "./BotEditSummaries.tsx";
 import { BotHideControl } from "./BotHideControl.tsx";
 import { BotFolderControl } from "./BotFolderControl.tsx";
 import { BotMainControl } from "./BotMainControl.tsx";
 import type { BotProfile } from "./bot-types.ts";
 import { getBotEditSectionsCopy } from "./bot-edit-sections-copy.ts";
 
-interface BotEditSavedSectionsProps {
+export interface SavedSectionsProps {
   bot: BotProfile;
   language: Language;
   isMain: boolean;
@@ -30,11 +30,10 @@ interface BotEditSavedSectionsProps {
 }
 
 /**
- * What only a saved bot has: memory, routines, the crew's channels and the
- * rarely used options. Routines, channels and options start collapsed so
- * the editor stays short on a phone.
+ * What only a saved bot has: memory, routines, files, the crew's channels and
+ * the rarely used options, as panels of the editor's chip strip.
  */
-export function BotEditSavedSections({
+export function savedSectionItems({
   bot,
   language,
   isMain,
@@ -44,39 +43,55 @@ export function BotEditSavedSections({
   onHide,
   onRestore,
   onMoveToFolder,
-}: BotEditSavedSectionsProps) {
+}: SavedSectionsProps): BotEditTabItem[] {
   const sections = getBotEditSectionsCopy(language);
-  const routines = getRoutinesCopy(language);
-  const channels = getChannelsCopy(language);
   const canToggleHidden = onHide && onRestore && (bot.hidden || canHide);
 
-  return (
-    <>
-      <MemorySection botId={bot.id} language={language} />
-
-      <BotEditDisclosure title={routines.title}>
+  const items: BotEditTabItem[] = [
+    {
+      id: "memory",
+      title: getMemoryCopy(language).title,
+      summary: <MemorySummary botId={bot.id} language={language} />,
+      content: <MemorySection botId={bot.id} language={language} />,
+    },
+    {
+      id: "routines",
+      title: getRoutinesCopy(language).title,
+      summary: <RoutinesSummary botId={bot.id} language={language} />,
+      content: (
         <RoutinesSection
           botId={bot.id}
           language={language}
           goalActive={bot.goal?.status === "active"}
         />
-      </BotEditDisclosure>
+      ),
+    },
+    {
+      id: "files",
+      title: getWorkspaceCopy(language).title,
+      content: <WorkspaceFilesSection botId={bot.id} language={language} />,
+    },
+  ];
 
-      <BotEditDisclosure title={getWorkspaceCopy(language).title}>
-        <WorkspaceFilesSection botId={bot.id} language={language} />
-      </BotEditDisclosure>
+  if (isMain && crewBots) {
+    items.push({
+      id: "channels",
+      title: getChannelsCopy(language).title,
+      content: (
+        <ChannelsSection
+          leaderBotId={bot.id}
+          bots={crewBots}
+          language={language}
+        />
+      ),
+    });
+  }
 
-      {isMain && crewBots && (
-        <BotEditDisclosure title={channels.title}>
-          <ChannelsSection
-            leaderBotId={bot.id}
-            bots={crewBots}
-            language={language}
-          />
-        </BotEditDisclosure>
-      )}
-
-      <BotEditDisclosure title={sections.moreOptions}>
+  items.push({
+    id: "more",
+    title: sections.moreOptions,
+    content: (
+      <>
         {onMakeMain && (
           <BotMainControl
             language={language}
@@ -100,7 +115,8 @@ export function BotEditSavedSections({
           />
         )}
         <BotTemplateExport bot={bot} language={language} />
-      </BotEditDisclosure>
-    </>
-  );
+      </>
+    ),
+  });
+  return items;
 }

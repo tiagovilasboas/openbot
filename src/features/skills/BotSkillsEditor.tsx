@@ -73,29 +73,18 @@ export function BotSkillsEditor({
   }
 
   return (
-    <section aria-labelledby="bot-skills-title" className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h3
-            id="bot-skills-title"
-            className="text-[15px] font-medium text-foreground md:text-sm"
-          >
-            {c.sectionTitle}
-          </h3>
-          <p className="text-[13px] text-subtle">{c.sectionHint}</p>
-        </div>
-        {!isCreating && skills.length > 0 && (
-          <button
-            ref={addButtonRef}
-            type="button"
-            onClick={startCreating}
-            className={`${ADD_BUTTON} shrink-0`}
-          >
-            <PlusIcon className="size-4" />
-            {c.addSkill}
-          </button>
-        )}
-      </div>
+    <section aria-label={c.sectionTitle} className="flex flex-col gap-3">
+      {!isCreating && skills.length > 0 && (
+        <button
+          ref={addButtonRef}
+          type="button"
+          onClick={startCreating}
+          className={`${ADD_BUTTON} self-start`}
+        >
+          <PlusIcon className="size-4" />
+          {c.addSkill}
+        </button>
+      )}
 
       <div role="status" aria-live="polite">
         {notice && (

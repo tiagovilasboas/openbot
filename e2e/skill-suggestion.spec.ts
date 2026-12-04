@@ -32,6 +32,7 @@ test("a skill is suggested from the bot's own chats and added only on accept", a
   async function openEditor() {
     await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
     await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: /^Skills/ }).click();
   }
 
   // With fewer than five messages nothing is sent and the reason is plain.

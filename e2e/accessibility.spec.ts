@@ -149,6 +149,33 @@ test("the bot edit modal has no serious violations", async ({
   await audit(page, "bot edit", testInfo);
 });
 
+test("the bot edit modal with a section open has no serious violations", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
+  const dialog = page.getByRole("dialog", { name: "Editar bot" });
+  const chip = dialog.getByRole("button", { name: /^Memória/ });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-expanded", "true");
+  await page.waitForTimeout(600);
+  await audit(page, "bot edit, memory open", testInfo);
+});
+
+test("the bot edit sheet on a phone has no serious violations", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir menu" }).click();
+  await page.getByRole("button", { name: "Editar Security" }).click();
+  const dialog = page.getByRole("dialog", { name: "Editar bot" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /^Skills/ }).click();
+  await page.waitForTimeout(600);
+  await audit(page, "mobile bot edit, skills open", testInfo);
+});
+
 test("the team room has no serious violations", async ({
   page,
   model,
@@ -178,6 +205,17 @@ for (const themeId of ["graphite", "light"]) {
         (id) => window.localStorage.setItem("openbot_theme", id),
         themeId,
       );
+    });
+
+    test("the bot edit modal with a section open has no serious violations", async ({
+      page,
+    }, testInfo) => {
+      await page.goto("/");
+      await page.getByRole("button", { name: "Editar Chief of Staff" }).click();
+      const dialog = page.getByRole("dialog", { name: "Editar bot" });
+      await dialog.getByRole("button", { name: /^Memória/ }).click();
+      await page.waitForTimeout(600);
+      await audit(page, `${themeId} bot edit, memory open`, testInfo);
     });
 
     test("empty chat has no serious violations", async ({ page }, testInfo) => {
