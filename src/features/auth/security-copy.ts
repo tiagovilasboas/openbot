@@ -7,6 +7,9 @@ export const securityCopy = {
     description: "Proteja o OpenBot com uma senha ou PIN neste dispositivo.",
     offlineNote:
       "É um bloqueio de tela neste dispositivo, não autenticação nem criptografia dos seus dados. A senha nunca sai do navegador; só um hash (PBKDF2, 600.000 iterações SHA-256) fica salvo aqui.",
+    statusOff: "Desligado",
+    setupStart: "Definir senha",
+    changeStart: "Alterar senha",
     setupTitle: "Definir senha ou PIN",
     passwordLabel: "Senha ou PIN",
     passwordHelper: "Mínimo de 4 caracteres.",
@@ -53,6 +56,9 @@ export const securityCopy = {
     description: "Protect OpenBot with a password or PIN on this device.",
     offlineNote:
       "This is a screen lock on this device, not authentication or encryption of your data. The password never leaves the browser; only a hash (PBKDF2, 600,000 SHA-256 iterations) is stored here.",
+    statusOff: "Off",
+    setupStart: "Set password",
+    changeStart: "Change password",
     setupTitle: "Set a password or PIN",
     passwordLabel: "Password or PIN",
     passwordHelper: "At least 4 characters.",
@@ -99,6 +105,9 @@ export const securityCopy = {
       "Protege OpenBot con una contraseña o PIN en este dispositivo.",
     offlineNote:
       "Es un bloqueo de pantalla en este dispositivo, no autenticación ni cifrado de tus datos. La contraseña nunca sale del navegador; solo se guarda aquí un hash (PBKDF2, 600.000 iteraciones SHA-256).",
+    statusOff: "Desactivado",
+    setupStart: "Definir contraseña",
+    changeStart: "Cambiar contraseña",
     setupTitle: "Definir contraseña o PIN",
     passwordLabel: "Contraseña o PIN",
     passwordHelper: "Mínimo 4 caracteres.",

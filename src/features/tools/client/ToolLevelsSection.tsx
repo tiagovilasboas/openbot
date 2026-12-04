@@ -1,20 +1,51 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronRightIcon } from "@/shared/ui/FieldIcons.tsx";
 import type { ChatLanguage } from "../../chat/respond-to-message.ts";
-import { TOOL_LEVELS, type ToolLevel } from "../tool-policy.ts";
+import type { ToolLevel } from "../tool-policy.ts";
 import { fetchLevels, saveLevel, type ToolLevelEntry } from "./levels-api.ts";
 import { levelsCopy } from "./levels-copy.ts";
-import { toolLabel } from "./tools-copy.ts";
+import { ToolLevelRow } from "./ToolLevelRow.tsx";
+import {
+  COLLAPSE_ABOVE,
+  countChanged,
+  groupTools,
+  type ToolGroup,
+} from "./tool-source.ts";
 
-// Native radios give arrow-key navigation for free; the label is the 40px target.
-const OPTION =
-  "flex min-h-10 min-w-10 flex-1 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-medium text-subtle transition-colors has-[:checked]:bg-surface-tertiary has-[:checked]:text-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--bot-accent)";
+function GroupSummary({
+  group,
+  language,
+}: {
+  group: ToolGroup;
+  language: ChatLanguage;
+}) {
+  const copy = levelsCopy[language];
+  const { allow, block } = countChanged(group.tools);
+  const state =
+    allow + block === 0
+      ? copy.defaultSummary
+      : copy.changedSummary
+          .replace("{allow}", String(allow))
+          .replace("{block}", String(block));
+  return (
+    <>
+      <span className="text-sm font-medium">
+        {copy.groups[group.source]} ({group.tools.length})
+      </span>
+      <span className="ms-auto min-w-0 truncate text-xs text-subtle">
+        {state}
+      </span>
+    </>
+  );
+}
 
 /**
  * One level per tool, for every bot: ask, allow or block. The levels live on
  * the server, where the tool turn reads them on every call. A tool that does
- * not opt in to running without asking is not offered "allow".
+ * not opt in to running without asking is not offered "allow". Tools are
+ * grouped by source; a long list starts with the groups collapsed.
  */
 export function ToolLevelsSection({ language }: { language: ChatLanguage }) {
   const copy = levelsCopy[language];
@@ -34,7 +65,7 @@ export function ToolLevelsSection({ language }: { language: ChatLanguage }) {
     };
   }, []);
 
-  // The radios stay enabled while a save is out, so keyboard focus is kept;
+  // The selects stay enabled while a save is out, so keyboard focus is kept;
   // a second change is ignored until the first one answers.
   async function choose(name: string, level: ToolLevel) {
     if (busy) return;
@@ -49,11 +80,10 @@ export function ToolLevelsSection({ language }: { language: ChatLanguage }) {
     }
   }
 
+  const collapsed = (tools?.length ?? 0) > COLLAPSE_ABOVE;
+
   return (
-    <section
-      aria-labelledby="levels-title"
-      className="flex flex-col gap-2 md:gap-3"
-    >
+    <section aria-labelledby="levels-title" className="flex flex-col gap-1">
       <div>
         <h3 id="levels-title" className="text-sm font-semibold md:text-[15px]">
           {copy.title}
@@ -67,57 +97,43 @@ export function ToolLevelsSection({ language }: { language: ChatLanguage }) {
         </p>
       )}
 
-      {tools && (
-        <ul className="flex flex-col gap-1.5 md:gap-2">
-          {tools.map((tool) => (
-            <li
-              key={tool.name}
-              className="rounded-2xl bg-surface px-3 py-2 md:px-4"
+      {tools &&
+        groupTools(tools).map((group) => {
+          const rows = (
+            <ul aria-busy={busy} className="flex flex-col">
+              {group.tools.map((tool) => (
+                <ToolLevelRow
+                  key={tool.name}
+                  tool={tool}
+                  language={language}
+                  onChoose={(name, level) => void choose(name, level)}
+                />
+              ))}
+            </ul>
+          );
+          if (!collapsed) {
+            return (
+              <div key={group.source} className="rounded-2xl bg-surface px-3">
+                <h4 className="pt-2 text-xs font-semibold text-subtle">
+                  {copy.groups[group.source]}
+                </h4>
+                {rows}
+              </div>
+            );
+          }
+          return (
+            <details
+              key={group.source}
+              className="group rounded-2xl bg-surface px-3"
             >
-              <fieldset
-                aria-busy={busy}
-                className="flex flex-col gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2"
-              >
-                <legend className="sr-only">
-                  {toolLabel(tool.name, language)}
-                </legend>
-                <div className="min-w-0">
-                  <p
-                    aria-hidden="true"
-                    className="text-sm font-medium md:text-[15px]"
-                  >
-                    {toolLabel(tool.name, language)}
-                  </p>
-                  {!tool.canAllow && (
-                    <p className="text-xs text-subtle md:text-[13px]">
-                      {copy.noAllowHint}
-                    </p>
-                  )}
-                </div>
-                <div className="flex gap-1 rounded-full bg-background p-0.5 md:w-72">
-                  {TOOL_LEVELS.filter(
-                    (level) =>
-                      (level !== "allow" || tool.canAllow) &&
-                      (level !== "ask" || tool.canAsk),
-                  ).map((level) => (
-                    <label key={level} className={OPTION}>
-                      <input
-                        type="radio"
-                        name={`level-${tool.name}`}
-                        value={level}
-                        checked={tool.level === level}
-                        onChange={() => void choose(tool.name, level)}
-                        className="sr-only"
-                      />
-                      {copy.levels[level]}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            </li>
-          ))}
-        </ul>
-      )}
+              <summary className="flex min-h-10 md:min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg [&::-webkit-details-marker]:hidden">
+                <ChevronRightIcon className="size-4 shrink-0 transition-transform group-open:rotate-90" />
+                <GroupSummary group={group} language={language} />
+              </summary>
+              {rows}
+            </details>
+          );
+        })}
     </section>
   );
 }

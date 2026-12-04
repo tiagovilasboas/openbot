@@ -75,17 +75,20 @@ export function ToolGrantsSection({ language }: { language: ChatLanguage }) {
         <h3 id="grants-title" className="text-sm font-semibold md:text-[15px]">
           {copy.title}
         </h3>
-        <p className="text-xs text-subtle md:text-[13px]">{copy.description}</p>
+        {/* With nothing granted the empty line says it; keep the panel short. */}
+        {grants?.length === 0 ? (
+          <p className="text-xs text-subtle md:text-[13px]">{copy.empty}</p>
+        ) : (
+          <p className="text-xs text-subtle md:text-[13px]">
+            {copy.description}
+          </p>
+        )}
       </div>
 
       {failure && (
         <p role="alert" className="text-[13px] text-danger">
           {failure === "load" ? copy.loadFailed : copy.actionFailed}
         </p>
-      )}
-
-      {grants && grants.length === 0 && (
-        <p className="text-xs text-subtle md:text-[13px]">{copy.empty}</p>
       )}
 
       {grants && grants.length > 0 && (

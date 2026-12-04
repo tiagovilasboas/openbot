@@ -159,13 +159,13 @@ export function SettingsModal({
               onRemovePassword={onRemovePassword || (async () => false)}
               onChangePassword={onChangePassword || (async () => false)}
             />
-            <div className="mt-4 md:mt-6">
+            <div className="mt-2 md:mt-3">
               <Disclosure summary={s.sectionAdvanced}>
                 <BackupSection language={language} />
                 <AutomationTokenSection language={language} />
               </Disclosure>
             </div>
-            <div className="mt-4 md:mt-6">
+            <div className="mt-2 md:mt-3">
               <ClearDeviceSection language={language} />
             </div>
           </div>
